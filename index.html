@@ -545,6 +545,7 @@
     // 4 MINIT RASANBLEMAN (240s) + 1 MINIT TIRE BOUL LA (60s)
     const COLLECTING_DURATION_SEC = 240;
     const PLAYING_DURATION_SEC = 60;
+    const CLOCK_CACHE_KEY = "ang_live_clock_cache_v1";
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -617,13 +618,42 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    // REVÈY SENKRONIZE SOU TOUT EKRAN JWÈ YO (serverClockOffsetMs kalibre sou Firestore)
-    const initialBootNow = Date.now();
-    let sessionState = "collecting";
-    let syncedPhaseStartMs = initialBootNow;
-    let syncedDurationSec = COLLECTING_DURATION_SEC;
-    let syncedCycleId = 1;
-    let serverClockOffsetMs = 0;
+    // REVÈY SENKRONIZE STRIK SOU TOUT EKRAN JWÈ YO (MENM LÈ GEN RAFRECHISMAN)
+    function loadCachedClockState() {
+      try {
+        const raw = localStorage.getItem(CLOCK_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.phaseEndAtMs === "number" && !isNaN(parsed.phaseEndAtMs)) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function saveCachedClockState(phase, cycleId, startAtMs, endAtMs, offsetMs) {
+      try {
+        localStorage.setItem(CLOCK_CACHE_KEY, JSON.stringify({
+          phase,
+          cycleId,
+          startAtMs,
+          phaseEndAtMs: endAtMs,
+          offsetMs: typeof offsetMs === "number" ? offsetMs : 0
+        }));
+      } catch (e) {}
+    }
+
+    const cachedClock = loadCachedClockState();
+    const bootNow = Date.now();
+    let serverClockOffsetMs = (cachedClock && typeof cachedClock.offsetMs === "number") ? cachedClock.offsetMs : 0;
+    let sessionState = (cachedClock && cachedClock.phase === "playing") ? "playing" : "collecting";
+    let syncedCycleId = (cachedClock && parseInt(cachedClock.cycleId, 10) >= 1) ? parseInt(cachedClock.cycleId, 10) : 1;
+    let syncedDurationSec = getPhaseDurationSec(sessionState);
+    let syncedPhaseEndMs = (cachedClock && cachedClock.phaseEndAtMs > (bootNow - 600000))
+      ? cachedClock.phaseEndAtMs
+      : (bootNow + syncedDurationSec * 1000);
+    let syncedPhaseStartMs = syncedPhaseEndMs - (syncedDurationSec * 1000);
+
     let lastHandledPhaseEndKey = "";
     let isAdvancingPhase = false;
     let hasReceivedRemoteClock = false;
@@ -683,8 +713,9 @@
 
     function getRemainingSyncedSeconds() {
       const maxDur = getPhaseDurationSec(sessionState);
-      const elapsedSec = Math.floor((getMasterNowMs() - syncedPhaseStartMs) / 1000);
-      return Math.max(0, Math.min(maxDur, syncedDurationSec - elapsedSec));
+      const remMs = syncedPhaseEndMs - getMasterNowMs();
+      if (remMs <= 0) return 0;
+      return Math.min(maxDur, Math.ceil(remMs / 1000));
     }
 
     function exitArenaBackToSetup() {
@@ -731,13 +762,17 @@
       const safeDurSec = getPhaseDurationSec(safePhase);
       const safeCycle = Math.max(1, parseInt(cycleId, 10) || 1);
       const nowMasterMs = (typeof startMs === "number" && !isNaN(startMs)) ? startMs : getMasterNowMs();
+      const computedEndMs = nowMasterMs + (safeDurSec * 1000);
 
       sessionState = safePhase;
       syncedCycleId = safeCycle;
       syncedDurationSec = safeDurSec;
       syncedPhaseStartMs = nowMasterMs;
+      syncedPhaseEndMs = computedEndMs;
       lastHandledPhaseEndKey = "";
       isAdvancingPhase = false;
+
+      saveCachedClockState(safePhase, safeCycle, nowMasterMs, computedEndMs, serverClockOffsetMs);
 
       const cycleNumEl = document.getElementById('admin-cycle-num');
       if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
@@ -749,6 +784,8 @@
           cycleId: safeCycle,
           startAtMs: nowMasterMs,
           startedAtMs: nowMasterMs,
+          phaseEndAtMs: computedEndMs,
+          endAtMs: computedEndMs,
           durationSec: safeDurSec,
           serverStartedAt: firebase.firestore.FieldValue.serverTimestamp(),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -788,17 +825,25 @@
           const data = doc.data() || {};
           const remotePhase = data.phase === "playing" ? "playing" : "collecting";
           const phaseDurSec = getPhaseDurationSec(remotePhase);
+          const phaseDurMs = phaseDurSec * 1000;
           const remoteCycle = Math.max(1, parseInt(data.cycleId, 10) || 1);
 
           let remoteStartMs = typeof data.startAtMs === "number" && !isNaN(data.startAtMs)
             ? data.startAtMs
             : (typeof data.startedAtMs === "number" && !isNaN(data.startedAtMs) ? data.startedAtMs : Date.now());
 
-          // Kalibre lè aparèy jwè a parapò ak lè sèvè Firestore la pou tout ekran mache menm jan
           if (!doc.metadata.hasPendingWrites && data.serverStartedAt && typeof data.serverStartedAt.toMillis === "function") {
             const serverMs = data.serverStartedAt.toMillis();
             serverClockOffsetMs = serverMs - remoteStartMs;
             remoteStartMs = serverMs;
+          }
+
+          let remoteEndMs = typeof data.phaseEndAtMs === "number" && !isNaN(data.phaseEndAtMs)
+            ? data.phaseEndAtMs
+            : (typeof data.endAtMs === "number" && !isNaN(data.endAtMs) ? data.endAtMs : (remoteStartMs + phaseDurMs));
+
+          if (remoteEndMs <= remoteStartMs || (remoteEndMs - remoteStartMs) > (phaseDurMs + 5000)) {
+            remoteEndMs = remoteStartMs + phaseDurMs;
           }
 
           const phaseOrCycleChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
@@ -806,6 +851,9 @@
           syncedCycleId = remoteCycle;
           syncedDurationSec = phaseDurSec;
           syncedPhaseStartMs = remoteStartMs;
+          syncedPhaseEndMs = remoteEndMs;
+
+          saveCachedClockState(remotePhase, remoteCycle, remoteStartMs, remoteEndMs, serverClockOffsetMs);
 
           const cycleNumEl = document.getElementById('admin-cycle-num');
           if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
