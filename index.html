@@ -544,9 +544,7 @@
 
     // 4 MINIT RASANBLEMAN (240s) + 1 MINIT TIRE BOUL LA (60s)
     const COLLECTING_DURATION_SEC = 240;
-    const COLLECTING_DURATION_MS = COLLECTING_DURATION_SEC * 1000;
     const PLAYING_DURATION_SEC = 60;
-    const PLAYING_DURATION_MS = PLAYING_DURATION_SEC * 1000;
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -619,13 +617,13 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    // REVÈY SENKRONIZE : kòmanse imedyatman sou 04:00 (240s)
+    // REVÈY SENKRONIZE SOU TOUT EKRAN JWÈ YO (serverClockOffsetMs kalibre sou Firestore)
     const initialBootNow = Date.now();
     let sessionState = "collecting";
     let syncedPhaseStartMs = initialBootNow;
-    let syncedPhaseEndMs = initialBootNow + COLLECTING_DURATION_MS;
     let syncedDurationSec = COLLECTING_DURATION_SEC;
     let syncedCycleId = 1;
+    let serverClockOffsetMs = 0;
     let lastHandledPhaseEndKey = "";
     let isAdvancingPhase = false;
     let hasReceivedRemoteClock = false;
@@ -679,16 +677,14 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    function getMasterNowMs() {
+      return Date.now() + serverClockOffsetMs;
+    }
+
     function getRemainingSyncedSeconds() {
       const maxDur = getPhaseDurationSec(sessionState);
-      const now = Date.now();
-      if (typeof syncedPhaseEndMs !== "number" || isNaN(syncedPhaseEndMs) || syncedPhaseEndMs <= now - 3600000) {
-        syncedPhaseStartMs = now;
-        syncedPhaseEndMs = now + (maxDur * 1000);
-      }
-      const remMs = syncedPhaseEndMs - now;
-      if (remMs <= 0) return 0;
-      return Math.min(maxDur, Math.ceil(remMs / 1000));
+      const elapsedSec = Math.floor((getMasterNowMs() - syncedPhaseStartMs) / 1000);
+      return Math.max(0, Math.min(maxDur, syncedDurationSec - elapsedSec));
     }
 
     function exitArenaBackToSetup() {
@@ -730,19 +726,16 @@
       if (c3) c3.classList.remove('off');
     }
 
-    async function writeMasterPhaseClock(phase, cycleId, startMs = Date.now()) {
+    async function writeMasterPhaseClock(phase, cycleId, startMs = null) {
       const safePhase = phase === "playing" ? "playing" : "collecting";
       const safeDurSec = getPhaseDurationSec(safePhase);
-      const safeDurMs = safeDurSec * 1000;
-      const safeStartMs = (typeof startMs === "number" && !isNaN(startMs)) ? startMs : Date.now();
-      const safeEndMs = safeStartMs + safeDurMs;
       const safeCycle = Math.max(1, parseInt(cycleId, 10) || 1);
+      const nowMasterMs = (typeof startMs === "number" && !isNaN(startMs)) ? startMs : getMasterNowMs();
 
       sessionState = safePhase;
       syncedCycleId = safeCycle;
       syncedDurationSec = safeDurSec;
-      syncedPhaseStartMs = safeStartMs;
-      syncedPhaseEndMs = safeEndMs;
+      syncedPhaseStartMs = nowMasterMs;
       lastHandledPhaseEndKey = "";
       isAdvancingPhase = false;
 
@@ -754,11 +747,12 @@
         await db.collection("game_sessions").doc("live_clock").set({
           phase: safePhase,
           cycleId: safeCycle,
-          startAtMs: safeStartMs,
-          endAtMs: safeEndMs,
+          startAtMs: nowMasterMs,
+          startedAtMs: nowMasterMs,
           durationSec: safeDurSec,
+          serverStartedAt: firebase.firestore.FieldValue.serverTimestamp(),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        }, { merge: true });
       } catch (e) {}
     }
 
@@ -768,12 +762,12 @@
         await settleGroupSessionIntoReserve(grp, nextCycle);
       }
       resetLocalPlayerForNewGathering();
-      await writeMasterPhaseClock("collecting", nextCycle, Date.now());
+      await writeMasterPhaseClock("collecting", nextCycle, getMasterNowMs());
       alert("🔄 Nouvo rasanbleman 4 minit (Sik #" + nextCycle + ") louvri sou tout ekran!");
     }
 
     async function forceStartShootingMinute() {
-      await writeMasterPhaseClock("playing", syncedCycleId, Date.now());
+      await writeMasterPhaseClock("playing", syncedCycleId, getMasterNowMs());
       alert("🟢 Faz tire 1 minit lan louvri kounye a sou tout ekran!");
     }
 
@@ -794,25 +788,17 @@
           const data = doc.data() || {};
           const remotePhase = data.phase === "playing" ? "playing" : "collecting";
           const phaseDurSec = getPhaseDurationSec(remotePhase);
-          const phaseDurMs = phaseDurSec * 1000;
           const remoteCycle = Math.max(1, parseInt(data.cycleId, 10) || 1);
-          const now = Date.now();
 
           let remoteStartMs = typeof data.startAtMs === "number" && !isNaN(data.startAtMs)
             ? data.startAtMs
-            : (typeof data.startedAtMs === "number" && !isNaN(data.startedAtMs) ? data.startedAtMs : now);
-          let remoteEndMs = typeof data.endAtMs === "number" && !isNaN(data.endAtMs)
-            ? data.endAtMs
-            : (remoteStartMs + phaseDurMs);
+            : (typeof data.startedAtMs === "number" && !isNaN(data.startedAtMs) ? data.startedAtMs : Date.now());
 
-          if (remoteEndMs <= remoteStartMs || (remoteEndMs - remoteStartMs) > (phaseDurMs + 5000)) {
-            remoteEndMs = remoteStartMs + phaseDurMs;
-          }
-
-          // Si sèvè a gen yon ansyen sik ki deja ekspire depi lontan lè yon nouvo aparèy konekte, rekòmanse sik rasanbleman 4 minit la pwòp
-          if (remoteEndMs < now - 15000 && !doc.metadata.hasPendingWrites) {
-            await writeMasterPhaseClock("collecting", remoteCycle + 1, now);
-            return;
+          // Kalibre lè aparèy jwè a parapò ak lè sèvè Firestore la pou tout ekran mache menm jan
+          if (!doc.metadata.hasPendingWrites && data.serverStartedAt && typeof data.serverStartedAt.toMillis === "function") {
+            const serverMs = data.serverStartedAt.toMillis();
+            serverClockOffsetMs = serverMs - remoteStartMs;
+            remoteStartMs = serverMs;
           }
 
           const phaseOrCycleChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
@@ -820,7 +806,6 @@
           syncedCycleId = remoteCycle;
           syncedDurationSec = phaseDurSec;
           syncedPhaseStartMs = remoteStartMs;
-          syncedPhaseEndMs = remoteEndMs;
 
           const cycleNumEl = document.getElementById('admin-cycle-num');
           if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
@@ -856,7 +841,7 @@
       try {
         if (completedPhase === "collecting") {
           closeBlockedPopup();
-          await writeMasterPhaseClock("playing", finishedCycleId, Date.now());
+          await writeMasterPhaseClock("playing", finishedCycleId, getMasterNowMs());
         } else if (completedPhase === "playing") {
           closeBlockedPopup();
           if (isCodeValidated && chances > 0) {
@@ -876,7 +861,7 @@
           await new Promise(resolve => setTimeout(resolve, 10500));
 
           if (syncedCycleId === finishedCycleId) {
-            await writeMasterPhaseClock("collecting", finishedCycleId + 1, Date.now());
+            await writeMasterPhaseClock("collecting", finishedCycleId + 1, getMasterNowMs());
           }
         }
       } finally {
@@ -951,7 +936,6 @@
       } catch (e) {}
     }
 
-    // Demare revèy la imedyatman epi kenbe l ap tik chak 200ms
     renderSyncedClockTick();
     setInterval(() => {
       renderSyncedClockTick();
@@ -1265,7 +1249,7 @@
         logoClickCount = 0;
         const pin = prompt("Antre PIN Sekrè Pwopriyetè a :");
         if (pin === "482915") { openAdminPanel(); }
-        else if (pin !== null) { alert("PIN pa bon! Aksè refize."); }
+        else if(pin !== null) { alert("PIN pa bon! Aksè refize."); }
       }
     }
 
