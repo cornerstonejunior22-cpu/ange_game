@@ -542,10 +542,8 @@
       "100": 200
     };
 
-    // 4 MINIT RASANBLEMAN (240s) + 1 MINIT TIRE BOUL LA (60s)
-    const COLLECTING_DURATION_SEC = 240;
-    const PLAYING_DURATION_SEC = 60;
-    const CLOCK_CACHE_KEY = "ange_strict_clock_v2";
+    const COLLECTING_DURATION_SEC = 240; // 4 minit rasanbleman
+    const PLAYING_DURATION_SEC = 60;    // 1 minit tire boul la
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -618,45 +616,13 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    // REVÈY SENKRONIZE STRIK SOU TOUT EKRAN JWÈ YO (MENM LÈ GEN RAFRECHISMAN)
-    function saveStrictClockCache() {
-      try {
-        localStorage.setItem(CLOCK_CACHE_KEY, JSON.stringify({
-          phase: sessionState,
-          cycleId: syncedCycleId,
-          startAtMs: syncedPhaseStartMs,
-          phaseEndAtMs: syncedPhaseEndMs,
-          offsetMs: serverClockOffsetMs
-        }));
-      } catch (e) {}
-    }
-
-    function loadStrictClockCache() {
-      try {
-        const raw = localStorage.getItem(CLOCK_CACHE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.phaseEndAtMs === "number" && !isNaN(parsed.phaseEndAtMs)) {
-          return parsed;
-        }
-      } catch (e) {}
-      return null;
-    }
-
-    const cachedClock = loadStrictClockCache();
-    const bootNow = Date.now();
-    let serverClockOffsetMs = (cachedClock && typeof cachedClock.offsetMs === "number") ? cachedClock.offsetMs : 0;
-    let sessionState = (cachedClock && cachedClock.phase === "playing") ? "playing" : "collecting";
-    let syncedCycleId = (cachedClock && parseInt(cachedClock.cycleId, 10) >= 1) ? parseInt(cachedClock.cycleId, 10) : 1;
-    let syncedDurationSec = getPhaseDurationSec(sessionState);
-    let syncedPhaseEndMs = (cachedClock && cachedClock.phaseEndAtMs > (bootNow - 600000))
-      ? cachedClock.phaseEndAtMs
-      : (bootNow + syncedDurationSec * 1000);
-    let syncedPhaseStartMs = syncedPhaseEndMs - (syncedDurationSec * 1000);
-
-    let lastHandledPhaseEndKey = "";
-    let isAdvancingPhase = false;
-    let hasReceivedRemoteClock = false;
+    // ETA REVÈY AJISTE KI TOUJOU DESANN
+    let localPhase = "collecting"; // "collecting" | "playing"
+    let localCycle = 1;
+    let localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
+    let clockOffsetMs = 0;
+    let phaseSwitchInProgress = false;
+    let lastCompletedPhaseKey = "";
 
     let isAppAvailable = true;
     let nextAvailableHour = "---";
@@ -708,12 +674,12 @@
     }
 
     function getMasterNowMs() {
-      return Date.now() + serverClockOffsetMs;
+      return Date.now() + clockOffsetMs;
     }
 
     function getRemainingSyncedSeconds() {
-      const maxDur = getPhaseDurationSec(sessionState);
-      const remMs = syncedPhaseEndMs - getMasterNowMs();
+      const maxDur = getPhaseDurationSec(localPhase);
+      const remMs = localEndMs - getMasterNowMs();
       if (remMs <= 0) return 0;
       return Math.min(maxDur, Math.ceil(remMs / 1000));
     }
@@ -757,140 +723,58 @@
       if (c3) c3.classList.remove('off');
     }
 
-    async function writeMasterPhaseClock(phase, cycleId, startMs = null) {
+    async function pushClockState(phase, cycle, durationSec) {
       const safePhase = phase === "playing" ? "playing" : "collecting";
-      const safeDurSec = getPhaseDurationSec(safePhase);
-      const safeCycle = Math.max(1, parseInt(cycleId, 10) || 1);
-      const nowMasterMs = (typeof startMs === "number" && !isNaN(startMs)) ? startMs : getMasterNowMs();
-      const computedEndMs = nowMasterMs + (safeDurSec * 1000);
+      const safeCycle = Math.max(1, parseInt(cycle, 10) || 1);
+      const safeDur = Math.max(1, parseInt(durationSec, 10) || getPhaseDurationSec(safePhase));
+      const nowMs = getMasterNowMs();
+      const nextEndMs = nowMs + (safeDur * 1000);
 
-      sessionState = safePhase;
-      syncedCycleId = safeCycle;
-      syncedDurationSec = safeDurSec;
-      syncedPhaseStartMs = nowMasterMs;
-      syncedPhaseEndMs = computedEndMs;
-      lastHandledPhaseEndKey = "";
-      isAdvancingPhase = false;
-
-      saveStrictClockCache();
-
-      const cycleNumEl = document.getElementById('admin-cycle-num');
-      if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
-      renderSyncedClockTick();
+      localPhase = safePhase;
+      localCycle = safeCycle;
+      localEndMs = nextEndMs;
+      lastCompletedPhaseKey = "";
+      updateClockTexts();
 
       try {
-        await db.collection("game_sessions").doc("live_clock").set({
-          phase: safePhase,
-          cycleId: safeCycle,
-          startAtMs: nowMasterMs,
-          startedAtMs: nowMasterMs,
-          phaseEndAtMs: computedEndMs,
-          endAtMs: computedEndMs,
-          durationSec: safeDurSec,
-          serverStartedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
+        if (typeof db !== "undefined" && db && typeof db.collection === "function") {
+          await db.collection("game_sessions").doc("live_clock").set({
+            phase: localPhase,
+            cycleId: localCycle,
+            durationSec: safeDur,
+            phaseEndAtMs: localEndMs,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
       } catch (e) {}
     }
 
     async function startNewGatheringCycle() {
-      const nextCycle = syncedCycleId + 1;
+      const nextCycle = localCycle + 1;
       for (const grp of ["1250", "250", "100"]) {
-        await settleGroupSessionIntoReserve(grp, nextCycle);
+        try { await settleGroupSessionIntoReserve(grp, nextCycle); } catch (e) {}
       }
       resetLocalPlayerForNewGathering();
-      await writeMasterPhaseClock("collecting", nextCycle, getMasterNowMs());
-      alert("🔄 Nouvo rasanbleman 4 minit (Sik #" + nextCycle + ") louvri sou tout ekran!");
+      await pushClockState("collecting", nextCycle, COLLECTING_DURATION_SEC);
     }
 
     async function forceStartShootingMinute() {
-      await writeMasterPhaseClock("playing", syncedCycleId, getMasterNowMs());
-      alert("🟢 Faz tire 1 minit lan louvri kounye a sou tout ekran!");
+      await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
     }
 
-    function listenMasterClock() {
-      const clockRef = db.collection("game_sessions").doc("live_clock");
+    async function switchToNextPhase() {
+      if (phaseSwitchInProgress) return;
+      const doneKey = `${localPhase}_${localCycle}`;
+      if (lastCompletedPhaseKey === doneKey) return;
 
-      clockRef.onSnapshot({ includeMetadataChanges: true }, async (doc) => {
-        try {
-          if (!doc.exists) {
-            if (!doc.metadata.fromCache && !hasReceivedRemoteClock) {
-              hasReceivedRemoteClock = true;
-              await writeMasterPhaseClock("collecting", 1, Date.now());
-            }
-            return;
-          }
-
-          hasReceivedRemoteClock = true;
-          const data = doc.data() || {};
-          const remotePhase = data.phase === "playing" ? "playing" : "collecting";
-          const phaseDurSec = getPhaseDurationSec(remotePhase);
-          const phaseDurMs = phaseDurSec * 1000;
-          const remoteCycle = Math.max(1, parseInt(data.cycleId, 10) || 1);
-
-          let remoteStartMs = typeof data.startAtMs === "number" && !isNaN(data.startAtMs)
-            ? data.startAtMs
-            : (typeof data.startedAtMs === "number" && !isNaN(data.startedAtMs) ? data.startedAtMs : Date.now());
-
-          if (!doc.metadata.hasPendingWrites && data.serverStartedAt && typeof data.serverStartedAt.toMillis === "function") {
-            const serverMs = data.serverStartedAt.toMillis();
-            serverClockOffsetMs = serverMs - remoteStartMs;
-            remoteStartMs = serverMs;
-          }
-
-          let remoteEndMs = typeof data.phaseEndAtMs === "number" && !isNaN(data.phaseEndAtMs)
-            ? data.phaseEndAtMs
-            : (typeof data.endAtMs === "number" && !isNaN(data.endAtMs) ? data.endAtMs : (remoteStartMs + phaseDurMs));
-
-          if (remoteEndMs <= remoteStartMs || (remoteEndMs - remoteStartMs) > (phaseDurMs + 5000)) {
-            remoteEndMs = remoteStartMs + phaseDurMs;
-          }
-
-          const phaseOrCycleChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
-          sessionState = remotePhase;
-          syncedCycleId = remoteCycle;
-          syncedDurationSec = phaseDurSec;
-          syncedPhaseStartMs = remoteStartMs;
-          syncedPhaseEndMs = remoteEndMs;
-
-          saveStrictClockCache();
-
-          const cycleNumEl = document.getElementById('admin-cycle-num');
-          if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
-
-          if (phaseOrCycleChanged) {
-            lastHandledPhaseEndKey = "";
-            isAdvancingPhase = false;
-            if (remotePhase === "playing") {
-              closeBlockedPopup();
-              document.getElementById('winner-banner-modal').style.display = 'none';
-            } else if (remotePhase === "collecting") {
-              closeBlockedPopup();
-              document.getElementById('winner-banner-modal').style.display = 'none';
-              resetLocalPlayerForNewGathering();
-            }
-          }
-
-          renderSyncedClockTick();
-        } catch (err) {
-          renderSyncedClockTick();
-        }
-      });
-    }
-
-    async function handlePhaseCompleted(completedPhase, finishedCycleId) {
-      if (isAdvancingPhase) return;
-      const key = `${completedPhase}_${finishedCycleId}`;
-      if (lastHandledPhaseEndKey === key) return;
-
-      isAdvancingPhase = true;
-      lastHandledPhaseEndKey = key;
+      phaseSwitchInProgress = true;
+      lastCompletedPhaseKey = doneKey;
 
       try {
-        if (completedPhase === "collecting") {
+        if (localPhase === "collecting") {
           closeBlockedPopup();
-          await writeMasterPhaseClock("playing", finishedCycleId, getMasterNowMs());
-        } else if (completedPhase === "playing") {
+          await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
+        } else if (localPhase === "playing") {
           closeBlockedPopup();
           if (isCodeValidated && chances > 0) {
             hasUserLostAllChances = true;
@@ -904,90 +788,129 @@
           }
 
           exitArenaBackToSetup();
-          await determineSessionWinnerAtEnd(finishedCycleId);
+          if (typeof determineSessionWinnerAtEnd === "function") {
+            try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
+          }
 
           await new Promise(resolve => setTimeout(resolve, 10500));
 
-          if (syncedCycleId === finishedCycleId) {
-            await writeMasterPhaseClock("collecting", finishedCycleId + 1, getMasterNowMs());
+          if (localCycle === parseInt(doneKey.split("_")[1], 10)) {
+            await pushClockState("collecting", localCycle + 1, COLLECTING_DURATION_SEC);
           }
         }
       } finally {
-        isAdvancingPhase = false;
+        setTimeout(() => {
+          phaseSwitchInProgress = false;
+        }, 500);
       }
     }
 
-    function renderSyncedClockTick() {
+    function updateClockTexts() {
       try {
-        const remSec = getRemainingSyncedSeconds();
-        const timeText = formatMMSS(remSec);
-        const shootBtn = document.getElementById('shoot-btn-3d');
-        const timerLabel = document.getElementById('timer-label');
-        const timerValEl = document.getElementById('timer');
-        const arenaTimerEl = document.getElementById('arena-timer-display');
-        const statusInd = document.getElementById('game-status-indicator');
-        const adminPhaseEl = document.getElementById('admin-clock-phase');
-        const adminDispEl = document.getElementById('admin-clock-display');
+        const rem = getRemainingSyncedSeconds();
+        const label = formatMMSS(rem);
 
-        if (timerValEl) timerValEl.innerText = timeText;
-        if (arenaTimerEl) arenaTimerEl.innerText = timeText;
-        if (adminDispEl) adminDispEl.innerText = timeText;
+        const t1 = document.getElementById("timer");
+        const t2 = document.getElementById("arena-timer-display");
+        const t3 = document.getElementById("admin-clock-display");
+        const lbl = document.getElementById("timer-label");
+        const ind = document.getElementById("game-status-indicator");
+        const admPhase = document.getElementById("admin-clock-phase");
+        const admCycle = document.getElementById("admin-cycle-num");
+        const shootBtn = document.getElementById("shoot-btn-3d");
 
-        if (sessionState === "collecting") {
-          if (timerLabel) timerLabel.innerText = "Tan Rasanbleman (4 minit):";
-          if (statusInd) statusInd.innerText = "🔴 RASANBLEMAN AP FÈ (4 MIN)...";
-          if (adminPhaseEl) adminPhaseEl.innerText = "RASANBLEMAN (4 MIN)";
+        if (t1) t1.textContent = label;
+        if (t2) t2.textContent = label;
+        if (t3) t3.textContent = label;
+        if (admCycle) admCycle.textContent = String(localCycle);
+
+        if (localPhase === "collecting") {
+          if (lbl) lbl.textContent = "Tan Rasanbleman (4 minit):";
+          if (ind) ind.textContent = "🔴 RASANBLEMAN AP FÈ (4 MIN)...";
+          if (admPhase) admPhase.textContent = "RASANBLEMAN (4 MIN)";
 
           if (shootBtn) {
             shootBtn.disabled = true;
-            shootBtn.classList.remove('active-shoot');
+            shootBtn.classList.remove("active-shoot");
             shootBtn.innerText = "TANN LÈ A RIVE...";
           }
+        } else {
+          if (lbl) lbl.textContent = "Tan K ap Rete pou Tire (1 min):";
+          if (ind) ind.textContent = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
+          if (admPhase) admPhase.textContent = "TIRE BOUL LA (1 MIN)";
 
-          if (remSec <= 0) {
-            handlePhaseCompleted("collecting", syncedCycleId);
-          }
-        } else if (sessionState === "playing") {
-          if (timerLabel) timerLabel.innerText = "Tan K ap Rete pou Tire (1 min):";
-          if (statusInd) statusInd.innerText = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
-          if (adminPhaseEl) adminPhaseEl.innerText = "TIRE BOUL LA (1 MIN)";
-
-          if (remSec > 0) {
-            const winModal = document.getElementById('winner-banner-modal');
-            if (winModal) winModal.style.display = 'none';
+          if (rem > 0) {
+            const winModal = document.getElementById("winner-banner-modal");
+            if (winModal) winModal.style.display = "none";
             if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) {
               shootBtn.disabled = false;
-              shootBtn.classList.add('active-shoot');
+              shootBtn.classList.add("active-shoot");
               shootBtn.innerText = "TIRE BOUL LA!";
             } else if (shootBtn && !isCodeValidated) {
               shootBtn.disabled = true;
-              shootBtn.classList.remove('active-shoot');
+              shootBtn.classList.remove("active-shoot");
               shootBtn.innerText = "SESYON AP JWE...";
             } else if (shootBtn && chances <= 0 && !ball.isShot) {
               shootBtn.disabled = true;
-              shootBtn.classList.remove('active-shoot');
+              shootBtn.classList.remove("active-shoot");
               shootBtn.innerText = "CHANS FINI";
             }
           } else {
             if (shootBtn) {
               shootBtn.disabled = true;
-              shootBtn.classList.remove('active-shoot');
+              shootBtn.classList.remove("active-shoot");
               shootBtn.innerText = "SESYON FINI";
             }
-            if (isCodeValidated && chances > 0) {
-              hasUserLostAllChances = true;
-              chances = 0;
-            }
-            handlePhaseCompleted("playing", syncedCycleId);
           }
+        }
+
+        if (rem <= 0 && !phaseSwitchInProgress) {
+          switchToNextPhase();
         }
       } catch (e) {}
     }
 
-    renderSyncedClockTick();
-    setInterval(() => {
-      renderSyncedClockTick();
-    }, 200);
+    function connectFirestoreClock() {
+      try {
+        if (typeof db === "undefined" || !db || typeof db.collection !== "function") return;
+        db.collection("game_sessions").doc("live_clock").onSnapshot((snap) => {
+          if (!snap.exists) {
+            pushClockState("collecting", 1, COLLECTING_DURATION_SEC);
+            return;
+          }
+          const d = snap.data() || {};
+          const remotePhase = d.phase === "playing" ? "playing" : "collecting";
+          const remoteCycle = Math.max(1, parseInt(d.cycleId, 10) || 1);
+          const maxAllowedMs = getPhaseDurationSec(remotePhase) * 1000;
+
+          if (typeof d.phaseEndAtMs === "number" && !isNaN(d.phaseEndAtMs)) {
+            const nowMs = getMasterNowMs();
+            if (d.phaseEndAtMs > nowMs && d.phaseEndAtMs <= nowMs + maxAllowedMs + 3000) {
+              const changed = (localPhase !== remotePhase) || (localCycle !== remoteCycle);
+              localPhase = remotePhase;
+              localCycle = remoteCycle;
+              localEndMs = d.phaseEndAtMs;
+              if (changed) {
+                lastCompletedPhaseKey = "";
+                if (remotePhase === "playing") {
+                  closeBlockedPopup();
+                  document.getElementById("winner-banner-modal").style.display = "none";
+                } else if (remotePhase === "collecting") {
+                  closeBlockedPopup();
+                  document.getElementById("winner-banner-modal").style.display = "none";
+                  resetLocalPlayerForNewGathering();
+                }
+              }
+              updateClockTexts();
+            }
+          }
+        }, () => {});
+      } catch (e) {}
+    }
+
+    updateClockTexts();
+    connectFirestoreClock();
+    setInterval(updateClockTexts, 250);
 
     function amountToWordsHT(rawAmount) {
       const num = parseInt(String(rawAmount).replace(/\D/g, ''), 10) || 0;
@@ -1052,7 +975,7 @@
       if (!codeUpper) return false;
       const gStats = groupSessionStats[String(grp)];
       if (!gStats) return false;
-      const sameCycle = (parseInt(gStats.cycleId, 10) || syncedCycleId) === syncedCycleId;
+      const sameCycle = (parseInt(gStats.cycleId, 10) || localCycle) === localCycle;
       const inUsed = sameCycle && Array.isArray(gStats.usedCodes) && gStats.usedCodes.includes(codeUpper);
       const inConsumed = Array.isArray(gStats.consumedCodes) && gStats.consumedCodes.includes(codeUpper);
       return inUsed || inConsumed;
@@ -1064,7 +987,7 @@
     }
 
     function isShootingMinuteActive() {
-      return sessionState === "playing" && getRemainingSyncedSeconds() > 0;
+      return localPhase === "playing" && getRemainingSyncedSeconds() > 0;
     }
 
     function triggerSessionLockedPopup(inputEl) {
@@ -1080,7 +1003,7 @@
 
     function handleRequestFieldInteract(inputEl) {
       if (!checkAppAvailability(inputEl)) return;
-      if (isShootingMinuteActive() || sessionState !== "collecting") {
+      if (isShootingMinuteActive() || localPhase !== "collecting") {
         triggerSessionLockedPopup(inputEl);
       }
     }
@@ -1137,7 +1060,7 @@
       myShotsUsed = 0;
       const docRef = await db.collection("session_players").add({
         group: String(group),
-        cycleId: parseInt(cycleId, 10) || syncedCycleId,
+        cycleId: parseInt(cycleId, 10) || localCycle,
         playerName: name,
         playerPhone: phone,
         code: code,
@@ -1146,7 +1069,7 @@
         joinedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       currentPlayerSessionDocId = docRef.id;
-      validatedPlayerCycleId = parseInt(cycleId, 10) || syncedCycleId;
+      validatedPlayerCycleId = parseInt(cycleId, 10) || localCycle;
     }
 
     async function recordPlayerShotOrEnd(forceFinish = false) {
@@ -1182,9 +1105,9 @@
       }
     }
 
-    async function getStrictActiveSessionPlayers(grp, targetCycleId = syncedCycleId) {
+    async function getStrictActiveSessionPlayers(grp, targetCycleId = localCycle) {
       const targetGroup = String(grp);
-      const activeCycle = parseInt(targetCycleId, 10) || syncedCycleId;
+      const activeCycle = parseInt(targetCycleId, 10) || localCycle;
 
       const [playersSnap, blockDoc] = await Promise.all([
         db.collection("session_players")
@@ -1374,7 +1297,7 @@
         winnerAutoHideTimer = null;
       }
       const grp = currentWinnerGroup || userGroup || "1250";
-      localStorage.setItem("winner_dismissed_" + grp + "_cycle_" + syncedCycleId, "true");
+      localStorage.setItem("winner_dismissed_" + grp + "_cycle_" + localCycle, "true");
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
     }
@@ -1439,8 +1362,8 @@
 
         blockRef.onSnapshot(doc => {
           const d = doc.exists ? doc.data() : {};
-          const docCycle = parseInt(d.cycleId, 10) || syncedCycleId;
-          const isCurrentCycle = (docCycle === syncedCycleId) && (d.settled !== true);
+          const docCycle = parseInt(d.cycleId, 10) || localCycle;
+          const isCurrentCycle = (docCycle === localCycle) && (d.settled !== true);
 
           const count = isCurrentCycle ? (parseInt(d.playersCount, 10) || 0) : 0;
           const usedCodes = isCurrentCycle && Array.isArray(d.usedCodes) ? d.usedCodes : [];
@@ -1476,14 +1399,14 @@
     async function settleGroupSessionIntoReserve(grp, nextCycleId = null) {
       const blockRef = db.collection("game_blocks").doc("block_" + grp);
       const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
-      let settledCycleId = syncedCycleId;
+      let settledCycleId = localCycle;
 
       await db.runTransaction(async (transaction) => {
         const blockDoc = await transaction.get(blockRef);
         const resDoc = await transaction.get(reserveRef);
 
         const d = blockDoc.exists ? blockDoc.data() : {};
-        settledCycleId = parseInt(d.cycleId, 10) || syncedCycleId;
+        settledCycleId = parseInt(d.cycleId, 10) || localCycle;
         const count = d.settled === true ? 0 : (parseInt(d.playersCount, 10) || 0);
         const alreadySettled = d.settled === true;
         const currentReserve = resDoc.exists ? (parseFloat(resDoc.data().amount) || 0) : 0;
@@ -1525,7 +1448,7 @@
 
     async function clearGroupSession(grp) {
       if (confirm("Èske w sèten ou vle Clear Sesyon Gwoup " + grp + " Gdes la a zewo epi voye pati pwopriyetè a nan rezèv la?")) {
-        await settleGroupSessionIntoReserve(grp, syncedCycleId + 1);
+        await settleGroupSessionIntoReserve(grp, localCycle + 1);
         alert("Sesyon Gwoup " + grp + " Gdes la netwaye a 0 epi rezèv pwopriyetè a mete ajou san fay!");
       }
     }
@@ -2046,7 +1969,7 @@
     async function submitPaymentRequest() {
       if (!checkAppAvailability()) return;
 
-      if (isShootingMinuteActive() || sessionState !== "collecting") {
+      if (isShootingMinuteActive() || localPhase !== "collecting") {
         triggerSessionLockedPopup();
         return;
       }
@@ -2064,7 +1987,7 @@
         playerName: name,
         playerPhone: phone,
         groupPrice: group,
-        cycleId: syncedCycleId,
+        cycleId: localCycle,
         referralEmployeeId: refEmpId,
         sentToClient: false,
         consumed: false,
@@ -2122,7 +2045,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      listenMasterClock();
       const savedReqId = localStorage.getItem('my_request_id');
       const latestConfId = localStorage.getItem('latest_confirmed_request_id');
       if (savedReqId) {
@@ -2170,7 +2092,7 @@
     }
 
     async function validateCode() {
-      if (isShootingMinuteActive() || sessionState !== "collecting") {
+      if (isShootingMinuteActive() || localPhase !== "collecting") {
         clearClientCodeBox(true);
         triggerSessionLockedPopup();
         return;
@@ -2198,7 +2120,7 @@
       }
 
       const blockRef = db.collection("game_blocks").doc("block_" + userGroup);
-      const joinCycleId = syncedCycleId;
+      const joinCycleId = localCycle;
       let joinedOk = false;
 
       await db.runTransaction(async (transaction) => {
@@ -2260,7 +2182,7 @@
       document.getElementById('game-arena').classList.add('full-screen-mode');
       document.getElementById('arena-timer-display').style.display = 'block';
       resizeCanvas();
-      renderSyncedClockTick();
+      updateClockTexts();
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
@@ -2284,11 +2206,11 @@
           if (doc.exists) {
             const data = doc.data();
             const targetGrp = data.group || grp;
-            const winCycle = parseInt(data.cycleId, 10) || syncedCycleId;
+            const winCycle = parseInt(data.cycleId, 10) || localCycle;
             populateWinnerModalsFromData(targetGrp, data);
 
             const alreadyDismissed = localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true";
-            if (!alreadyDismissed && winCycle === syncedCycleId && sessionState === "playing" && getRemainingSyncedSeconds() <= 0) {
+            if (!alreadyDismissed && winCycle === localCycle && localPhase === "playing" && getRemainingSyncedSeconds() <= 0) {
               showWinnerModalWithAutoHide(targetGrp, data);
             }
           } else {
@@ -2311,16 +2233,16 @@
         paidAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      await settleGroupSessionIntoReserve(targetGroup, syncedCycleId + 1);
+      await settleGroupSessionIntoReserve(targetGroup, localCycle + 1);
 
       document.getElementById('winner-banner-modal').style.display = 'none';
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
       alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye, sesyon an retounen a 0, epi rezèv pwopriyetè a sove nèt.");
     }
 
-    async function finalizeSessionWinnerOnce(grp, targetCycleId = syncedCycleId) {
+    async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
       const targetGroup = String(grp || userGroup || "1250");
-      const activeCycle = parseInt(targetCycleId, 10) || syncedCycleId;
+      const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
       const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
 
@@ -2399,7 +2321,7 @@
       }
     }
 
-    async function determineSessionWinnerAtEnd(finishedCycleId = syncedCycleId) {
+    async function determineSessionWinnerAtEnd(finishedCycleId = localCycle) {
       const activeGroup = document.getElementById('group-select')
         ? (document.getElementById('group-select').value || userGroup || "1250")
         : (userGroup || "1250");
@@ -2533,7 +2455,7 @@
 
       recordPlayerShotOrEnd(false);
 
-      const shotCycleId = validatedPlayerCycleId || syncedCycleId;
+      const shotCycleId = validatedPlayerCycleId || localCycle;
       const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
       const userPhone = validatedPlayerPhone || document.getElementById('player-phone').value.trim();
       const userCode = validatedPlayerCode || "";
