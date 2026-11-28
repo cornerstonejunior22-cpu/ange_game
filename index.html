@@ -545,7 +545,7 @@
     // 4 MINIT RASANBLEMAN (240s) + 1 MINIT TIRE BOUL LA (60s)
     const COLLECTING_DURATION_SEC = 240;
     const PLAYING_DURATION_SEC = 60;
-    const CLOCK_CACHE_KEY = "ang_live_clock_cache_v1";
+    const CLOCK_CACHE_KEY = "ange_strict_clock_v2";
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -619,7 +619,19 @@
     let lastShootPointerMs = 0;
 
     // REVÈY SENKRONIZE STRIK SOU TOUT EKRAN JWÈ YO (MENM LÈ GEN RAFRECHISMAN)
-    function loadCachedClockState() {
+    function saveStrictClockCache() {
+      try {
+        localStorage.setItem(CLOCK_CACHE_KEY, JSON.stringify({
+          phase: sessionState,
+          cycleId: syncedCycleId,
+          startAtMs: syncedPhaseStartMs,
+          phaseEndAtMs: syncedPhaseEndMs,
+          offsetMs: serverClockOffsetMs
+        }));
+      } catch (e) {}
+    }
+
+    function loadStrictClockCache() {
       try {
         const raw = localStorage.getItem(CLOCK_CACHE_KEY);
         if (!raw) return null;
@@ -631,19 +643,7 @@
       return null;
     }
 
-    function saveCachedClockState(phase, cycleId, startAtMs, endAtMs, offsetMs) {
-      try {
-        localStorage.setItem(CLOCK_CACHE_KEY, JSON.stringify({
-          phase,
-          cycleId,
-          startAtMs,
-          phaseEndAtMs: endAtMs,
-          offsetMs: typeof offsetMs === "number" ? offsetMs : 0
-        }));
-      } catch (e) {}
-    }
-
-    const cachedClock = loadCachedClockState();
+    const cachedClock = loadStrictClockCache();
     const bootNow = Date.now();
     let serverClockOffsetMs = (cachedClock && typeof cachedClock.offsetMs === "number") ? cachedClock.offsetMs : 0;
     let sessionState = (cachedClock && cachedClock.phase === "playing") ? "playing" : "collecting";
@@ -772,7 +772,7 @@
       lastHandledPhaseEndKey = "";
       isAdvancingPhase = false;
 
-      saveCachedClockState(safePhase, safeCycle, nowMasterMs, computedEndMs, serverClockOffsetMs);
+      saveStrictClockCache();
 
       const cycleNumEl = document.getElementById('admin-cycle-num');
       if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
@@ -853,7 +853,7 @@
           syncedPhaseStartMs = remoteStartMs;
           syncedPhaseEndMs = remoteEndMs;
 
-          saveCachedClockState(remotePhase, remoteCycle, remoteStartMs, remoteEndMs, serverClockOffsetMs);
+          saveStrictClockCache();
 
           const cycleNumEl = document.getElementById('admin-cycle-num');
           if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
