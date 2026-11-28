@@ -213,8 +213,8 @@
 
   <div id="blocked-screen" onclick="closeBlockedPopup()">
     <div class="blocked-box" onclick="event.stopPropagation()">
-      <h3 style="color: #ff4500; margin-bottom: 15px;">🔒 SESYON TIRE A AP DEWOULE</h3>
-      <p style="font-size: 14px; color: #fff;">Rasanbleman 4 minit la fini, jwèt la kòmanse. Nouvo moun ki vle rasanble ap oblije tann sesyon k ap jwe a fini pou yon lòt rasanbleman louvri!</p>
+      <h3 style="color: #ff4500; margin-bottom: 15px;">🔒 SESYON TIRE A AP DEWOULE (1 MIN)</h3>
+      <p style="font-size: 14px; color: #fff;">Rasanbleman 4 minit la fini, faz tire 1 minit la kòmanse. Nouvo moun ki vle rasanble ap oblije tann 1 minit tire a fini pou yon lòt rasanbleman 4 minit louvri!</p>
       <button class="btn-action" style="margin-top: 16px; padding: 8px 16px; font-size: 13px; background: #007bff; color: #fff;" onclick="closeBlockedPopup()">OK</button>
     </div>
   </div>
@@ -341,15 +341,15 @@
     <h3 style="color: #ffd700; margin-bottom: 15px;">Panèl Sekrè Pwopriyetè</h3>
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1a170a;">
-      <div class="group-title">⏱️ Kontwòl Lè Senkronize (Tout Ekran)</div>
+      <div class="group-title">⏱️ Revèy Senkronize (4 Min Rasanbleman / 1 Min Tire)</div>
       <div style="font-size:12px; color:#ccc; margin-bottom:8px;">
         Sesyon Nimewo : <b style="color:#ffd700;">#<span id="admin-cycle-num">1</span></b> |
-        Eta : <b style="color:#00ffcc;"><span id="admin-clock-phase">RASANBLEMAN (4 MIN)</span></b> |
+        Faz Aktyèl : <b style="color:#00ffcc;"><span id="admin-clock-phase">RASANBLEMAN (4 MIN)</span></b> |
         Lè Aktyèl : <b style="color:#ffd700;"><span id="admin-clock-display">04:00</span></b>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn-pay" style="background:#007bff;" onclick="startNewGatheringCycle()">🔄 Louvri Nouvo Rasanbleman (4 Min)</button>
-        <button class="btn-pay" style="background:#28a745;" onclick="syncMasterClock('playing', 60)">🟢 Louvri 1 Min Tire Kounye a</button>
+        <button class="btn-pay" style="background:#28a745;" onclick="forceStartShootingMinute()">🟢 Pase Dirèk nan Tire (1 Min)</button>
       </div>
     </div>
 
@@ -542,11 +542,18 @@
       "100": 200
     };
 
+    // 4 MINIT RASANBLEMAN (240s) + 1 MINIT TIRE BOUL LA (60s)
     const COLLECTING_DURATION_SEC = 240;
+    const COLLECTING_DURATION_MS = COLLECTING_DURATION_SEC * 1000;
     const PLAYING_DURATION_SEC = 60;
+    const PLAYING_DURATION_MS = PLAYING_DURATION_SEC * 1000;
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
+    }
+
+    function getPhaseDurationMs(phase) {
+      return getPhaseDurationSec(phase) * 1000;
     }
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -616,13 +623,15 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
+    // ETA REVÈY SENKRONIZE : "collecting" (4 min) -> "playing" (1 min)
     let sessionState = "collecting";
     let syncedPhaseStartMs = Date.now();
+    let syncedPhaseEndMs = Date.now() + COLLECTING_DURATION_MS;
     let syncedDurationSec = COLLECTING_DURATION_SEC;
     let syncedCycleId = 1;
-    let serverClockOffsetMs = 0;
+    let clockSkewOffsetMs = 0;
     let lastHandledPhaseEndKey = "";
-    let isAdvancingCycle = false;
+    let isAdvancingPhase = false;
 
     let isAppAvailable = true;
     let nextAvailableHour = "---";
@@ -665,15 +674,14 @@
     }
 
     function getMasterNowMs() {
-      return Date.now() + serverClockOffsetMs;
+      return Date.now() + clockSkewOffsetMs;
     }
 
     function getRemainingSyncedSeconds() {
       const maxDur = getPhaseDurationSec(sessionState);
-      const effectiveDur = Math.min(syncedDurationSec || maxDur, maxDur);
-      const elapsedSec = Math.floor((getMasterNowMs() - syncedPhaseStartMs) / 1000);
-      if (elapsedSec < 0) return effectiveDur;
-      return Math.max(0, effectiveDur - elapsedSec);
+      const remMs = syncedPhaseEndMs - getMasterNowMs();
+      if (remMs <= 0) return 0;
+      return Math.min(maxDur, Math.ceil(remMs / 1000));
     }
 
     function exitArenaBackToSetup() {
@@ -692,7 +700,7 @@
       if (shootBtn) {
         shootBtn.disabled = true;
         shootBtn.classList.remove('active-shoot');
-        shootBtn.innerText = "SESYON FINI";
+        shootBtn.innerText = "TANN LÈ A RIVE...";
       }
 
       const arena = document.getElementById('game-arena');
@@ -715,28 +723,35 @@
       if (c3) c3.classList.remove('off');
     }
 
-    async function syncMasterClock(phase, durationSec, nextCycleId = null) {
+    async function writeMasterPhaseClock(phase, cycleId, startMs = Date.now()) {
       const clockRef = db.collection("game_sessions").doc("live_clock");
       const safePhase = phase === "playing" ? "playing" : "collecting";
-      const safeDuration = Math.min(parseInt(durationSec, 10) || getPhaseDurationSec(safePhase), getPhaseDurationSec(safePhase));
-      const localNowMs = Date.now();
-      const targetCycle = nextCycleId || syncedCycleId;
+      const safeDurSec = getPhaseDurationSec(safePhase);
+      const safeDurMs = safeDurSec * 1000;
+      const safeStartMs = Number(startMs) || Date.now();
+      const safeEndMs = safeStartMs + safeDurMs;
+      const safeCycle = Math.max(1, parseInt(cycleId, 10) || 1);
 
       sessionState = safePhase;
-      syncedPhaseStartMs = localNowMs + serverClockOffsetMs;
-      syncedDurationSec = safeDuration;
-      syncedCycleId = targetCycle;
+      syncedCycleId = safeCycle;
+      syncedDurationSec = safeDurSec;
+      syncedPhaseStartMs = safeStartMs;
+      syncedPhaseEndMs = safeEndMs;
       lastHandledPhaseEndKey = "";
+      isAdvancingPhase = false;
+
+      const cycleNumEl = document.getElementById('admin-cycle-num');
+      if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
       renderSyncedClockTick();
 
       await clockRef.set({
         phase: safePhase,
-        startedAtMs: localNowMs + serverClockOffsetMs,
-        startedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        durationSec: safeDuration,
-        cycleId: targetCycle,
+        cycleId: safeCycle,
+        startAtMs: safeStartMs,
+        endAtMs: safeEndMs,
+        durationSec: safeDurSec,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
+      });
     }
 
     async function startNewGatheringCycle() {
@@ -744,8 +759,14 @@
       for (const grp of ["1250", "250", "100"]) {
         await settleGroupSessionIntoReserve(grp, nextCycle);
       }
-      await syncMasterClock("collecting", COLLECTING_DURATION_SEC, nextCycle);
+      resetLocalPlayerForNewGathering();
+      await writeMasterPhaseClock("collecting", nextCycle, Date.now());
       alert("🔄 Nouvo rasanbleman 4 minit (Sik #" + nextCycle + ") louvri sou tout ekran!");
+    }
+
+    async function forceStartShootingMinute() {
+      await writeMasterPhaseClock("playing", syncedCycleId, Date.now());
+      alert("🟢 Faz tire 1 minit lan louvri kounye a sou tout ekran!");
     }
 
     function listenMasterClock() {
@@ -754,64 +775,56 @@
       clockRef.onSnapshot({ includeMetadataChanges: true }, async (doc) => {
         if (!doc.exists) {
           if (doc.metadata.fromCache) return;
-          const initNow = Date.now();
-          sessionState = "collecting";
-          syncedPhaseStartMs = initNow;
-          syncedDurationSec = COLLECTING_DURATION_SEC;
-          syncedCycleId = 1;
-          renderSyncedClockTick();
-
-          await clockRef.set({
-            phase: "collecting",
-            startedAtMs: initNow,
-            startedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            durationSec: COLLECTING_DURATION_SEC,
-            cycleId: 1,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
+          await writeMasterPhaseClock("collecting", 1, Date.now());
           return;
         }
 
         const data = doc.data();
         const remotePhase = data.phase === "playing" ? "playing" : "collecting";
-        const phaseCapSec = getPhaseDurationSec(remotePhase);
-        const rawDur = parseInt(data.durationSec, 10) || phaseCapSec;
-        const remoteDuration = Math.min(rawDur, phaseCapSec);
-        const remoteCycle = parseInt(data.cycleId, 10) || 1;
+        const phaseDurSec = getPhaseDurationSec(remotePhase);
+        const phaseDurMs = phaseDurSec * 1000;
+        const remoteCycle = Math.max(1, parseInt(data.cycleId, 10) || 1);
 
-        let authoritativeStartMs = typeof data.startedAtMs === "number" ? data.startedAtMs : Date.now();
-        if (!doc.metadata.hasPendingWrites && data.startedAt && typeof data.startedAt.toMillis === "function") {
-          const serverStartMs = data.startedAt.toMillis();
-          serverClockOffsetMs = serverStartMs - authoritativeStartMs;
-          authoritativeStartMs = serverStartMs;
+        let remoteStartMs = typeof data.startAtMs === "number"
+          ? data.startAtMs
+          : (typeof data.startedAtMs === "number" ? data.startedAtMs : Date.now());
+        let remoteEndMs = typeof data.endAtMs === "number"
+          ? data.endAtMs
+          : (remoteStartMs + phaseDurMs);
+
+        if (remoteEndMs <= remoteStartMs || (remoteEndMs - remoteStartMs) > (phaseDurMs + 5000)) {
+          remoteEndMs = remoteStartMs + phaseDurMs;
         }
 
-        const nowCheckMs = Date.now() + serverClockOffsetMs;
-        const rawElapsedSec = Math.floor((nowCheckMs - authoritativeStartMs) / 1000);
-
-        if (rawElapsedSec > phaseCapSec + 20 || authoritativeStartMs > nowCheckMs + 60000) {
-          if (!doc.metadata.fromCache) {
-            await syncMasterClock(remotePhase, phaseCapSec, remoteCycle);
+        if (!doc.metadata.hasPendingWrites && data.updatedAt && typeof data.updatedAt.toMillis === "function") {
+          const serverMs = data.updatedAt.toMillis();
+          const localApproxMs = typeof data.startAtMs === "number" ? data.startAtMs : serverMs;
+          if (Math.abs(serverMs - Date.now()) < 86400000) {
+            clockSkewOffsetMs = 0;
+          } else {
+            clockSkewOffsetMs = serverMs - localApproxMs;
           }
-          return;
         }
 
-        const phaseChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
+        const phaseOrCycleChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
         sessionState = remotePhase;
-        syncedPhaseStartMs = authoritativeStartMs;
-        syncedDurationSec = remoteDuration;
         syncedCycleId = remoteCycle;
+        syncedDurationSec = phaseDurSec;
+        syncedPhaseStartMs = remoteStartMs;
+        syncedPhaseEndMs = remoteEndMs;
 
         const cycleNumEl = document.getElementById('admin-cycle-num');
         if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
 
-        if (phaseChanged) {
+        if (phaseOrCycleChanged) {
           lastHandledPhaseEndKey = "";
-          isAdvancingCycle = false;
-          if (sessionState === "playing") {
+          isAdvancingPhase = false;
+          if (remotePhase === "playing") {
             closeBlockedPopup();
             document.getElementById('winner-banner-modal').style.display = 'none';
-          } else if (sessionState === "collecting") {
+          } else if (remotePhase === "collecting") {
+            closeBlockedPopup();
+            document.getElementById('winner-banner-modal').style.display = 'none';
             resetLocalPlayerForNewGathering();
           }
         }
@@ -820,30 +833,44 @@
       });
     }
 
-    async function handlePlayingPhaseCompleted() {
-      if (isAdvancingCycle) return;
-      isAdvancingCycle = true;
-      const finishedCycleId = syncedCycleId;
+    async function handlePhaseCompleted(completedPhase, finishedCycleId) {
+      if (isAdvancingPhase) return;
+      const key = `${completedPhase}_${finishedCycleId}`;
+      if (lastHandledPhaseEndKey === key) return;
+
+      isAdvancingPhase = true;
+      lastHandledPhaseEndKey = key;
+
       try {
-        closeBlockedPopup();
-        if (isCodeValidated && chances > 0) {
-          hasUserLostAllChances = true;
-          chances = 0;
-          const c1 = document.getElementById('c1');
-          const c2 = document.getElementById('c2');
-          const c3 = document.getElementById('c3');
-          if (c1) c1.classList.add('off');
-          if (c2) c2.classList.add('off');
-          if (c3) c3.classList.add('off');
-        }
-        exitArenaBackToSetup();
-        await determineSessionWinnerAtEnd(finishedCycleId);
-        await new Promise(resolve => setTimeout(resolve, 10500));
-        if (syncedCycleId === finishedCycleId) {
-          await syncMasterClock("collecting", COLLECTING_DURATION_SEC, finishedCycleId + 1);
+        if (completedPhase === "collecting") {
+          // 4 minit rasanbleman fini -> pase otomatikman nan 1 minit tire boul la
+          closeBlockedPopup();
+          await writeMasterPhaseClock("playing", finishedCycleId, Date.now());
+        } else if (completedPhase === "playing") {
+          // 1 minit tire boul la fini -> deziyen gayan, montre pop-up 10s, epi rekòmanse rasanbleman 4 minit
+          closeBlockedPopup();
+          if (isCodeValidated && chances > 0) {
+            hasUserLostAllChances = true;
+            chances = 0;
+            const c1 = document.getElementById('c1');
+            const c2 = document.getElementById('c2');
+            const c3 = document.getElementById('c3');
+            if (c1) c1.classList.add('off');
+            if (c2) c2.classList.add('off');
+            if (c3) c3.classList.add('off');
+          }
+
+          exitArenaBackToSetup();
+          await determineSessionWinnerAtEnd(finishedCycleId);
+
+          await new Promise(resolve => setTimeout(resolve, 10500));
+
+          if (syncedCycleId === finishedCycleId) {
+            await writeMasterPhaseClock("collecting", finishedCycleId + 1, Date.now());
+          }
         }
       } finally {
-        isAdvancingCycle = false;
+        isAdvancingPhase = false;
       }
     }
 
@@ -872,16 +899,12 @@
         }
 
         if (remSec <= 0) {
-          const endKey = `collecting_${syncedCycleId}`;
-          if (lastHandledPhaseEndKey !== endKey) {
-            lastHandledPhaseEndKey = endKey;
-            syncMasterClock("playing", PLAYING_DURATION_SEC, syncedCycleId);
-          }
+          handlePhaseCompleted("collecting", syncedCycleId);
         }
       } else if (sessionState === "playing") {
         if (timerLabel) timerLabel.innerText = "Tan K ap Rete pou Tire (1 min):";
         if (statusInd) statusInd.innerText = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
-        if (adminPhaseEl) adminPhaseEl.innerText = "TIRE (1 MIN)";
+        if (adminPhaseEl) adminPhaseEl.innerText = "TIRE BOUL LA (1 MIN)";
 
         if (remSec > 0) {
           document.getElementById('winner-banner-modal').style.display = 'none';
@@ -908,12 +931,7 @@
             hasUserLostAllChances = true;
             chances = 0;
           }
-
-          const endKey = `playing_${syncedCycleId}`;
-          if (lastHandledPhaseEndKey !== endKey) {
-            lastHandledPhaseEndKey = endKey;
-            handlePlayingPhaseCompleted();
-          }
+          handlePhaseCompleted("playing", syncedCycleId);
         }
       }
     }
@@ -1009,7 +1027,7 @@
 
     function handleRequestFieldInteract(inputEl) {
       if (!checkAppAvailability(inputEl)) return;
-      if (isShootingMinuteActive()) {
+      if (isShootingMinuteActive() || sessionState !== "collecting") {
         triggerSessionLockedPopup(inputEl);
       }
     }
@@ -1975,12 +1993,7 @@
     async function submitPaymentRequest() {
       if (!checkAppAvailability()) return;
 
-      if (isShootingMinuteActive()) {
-        triggerSessionLockedPopup();
-        return;
-      }
-
-      if (sessionState !== "collecting") {
+      if (isShootingMinuteActive() || sessionState !== "collecting") {
         triggerSessionLockedPopup();
         return;
       }
@@ -2194,6 +2207,7 @@
       document.getElementById('game-arena').classList.add('full-screen-mode');
       document.getElementById('arena-timer-display').style.display = 'block';
       resizeCanvas();
+      renderSyncedClockTick();
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
@@ -2456,7 +2470,7 @@
 
     async function shootBall3D() {
       if (!isCodeValidated) { alert("Antre kòd ou a anvan!"); return; }
-      if (!isShootingMinuteActive()) { alert("Tann sesyon tire a louvri!"); return; }
+      if (!isShootingMinuteActive()) { alert("Tann sesyon tire 1 minit lan louvri!"); return; }
       if (chances <= 0 || ball.isShot) return;
 
       const shootBtn = document.getElementById('shoot-btn-3d');
