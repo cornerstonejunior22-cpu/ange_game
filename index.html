@@ -552,10 +552,6 @@
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
     }
 
-    function getPhaseDurationMs(phase) {
-      return getPhaseDurationSec(phase) * 1000;
-    }
-
     const urlParams = new URLSearchParams(window.location.search);
     const urlEmpKey = (urlParams.get('emp_key') || "").trim();
     const urlRefEmp = (urlParams.get('ref_emp') || "").trim();
@@ -623,15 +619,16 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    // ETA REVÈY SENKRONIZE : "collecting" (4 min) -> "playing" (1 min)
+    // REVÈY SENKRONIZE : kòmanse imedyatman sou 04:00 (240s)
+    const initialBootNow = Date.now();
     let sessionState = "collecting";
-    let syncedPhaseStartMs = Date.now();
-    let syncedPhaseEndMs = Date.now() + COLLECTING_DURATION_MS;
+    let syncedPhaseStartMs = initialBootNow;
+    let syncedPhaseEndMs = initialBootNow + COLLECTING_DURATION_MS;
     let syncedDurationSec = COLLECTING_DURATION_SEC;
     let syncedCycleId = 1;
-    let clockSkewOffsetMs = 0;
     let lastHandledPhaseEndKey = "";
     let isAdvancingPhase = false;
+    let hasReceivedRemoteClock = false;
 
     let isAppAvailable = true;
     let nextAvailableHour = "---";
@@ -643,6 +640,15 @@
     let employeesCache = [];
     let allRequestsCache = [];
     let selectedEmployeePageIndex = 0;
+
+    let player = { x: 0, y: 0, targetX: 0, targetY: 0, isShooting: false, jumpOffset: 0 };
+    let ball = {
+      x: 0, y: 0, isShot: false, isGoal: false, progress: 0,
+      dribbleOffset: 0, dribbleDir: 1,
+      arcHeight: 110, bounceVX: 0, bounceVY: 0
+    };
+    let frameCount = 0;
+    let netShake = 0;
 
     const groupSessionStats = {
       "1250": { count: 0, totalPot: 0, winnerPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerCode: "" },
@@ -673,13 +679,14 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function getMasterNowMs() {
-      return Date.now() + clockSkewOffsetMs;
-    }
-
     function getRemainingSyncedSeconds() {
       const maxDur = getPhaseDurationSec(sessionState);
-      const remMs = syncedPhaseEndMs - getMasterNowMs();
+      const now = Date.now();
+      if (typeof syncedPhaseEndMs !== "number" || isNaN(syncedPhaseEndMs) || syncedPhaseEndMs <= now - 3600000) {
+        syncedPhaseStartMs = now;
+        syncedPhaseEndMs = now + (maxDur * 1000);
+      }
+      const remMs = syncedPhaseEndMs - now;
       if (remMs <= 0) return 0;
       return Math.min(maxDur, Math.ceil(remMs / 1000));
     }
@@ -709,7 +716,7 @@
       if (arena) arena.classList.remove('full-screen-mode');
       if (setup) setup.style.display = 'block';
       if (arenaTimer) arenaTimer.style.display = 'none';
-      resizeCanvas();
+      if (typeof resizeCanvas === 'function') resizeCanvas();
     }
 
     function resetLocalPlayerForNewGathering() {
@@ -724,11 +731,10 @@
     }
 
     async function writeMasterPhaseClock(phase, cycleId, startMs = Date.now()) {
-      const clockRef = db.collection("game_sessions").doc("live_clock");
       const safePhase = phase === "playing" ? "playing" : "collecting";
       const safeDurSec = getPhaseDurationSec(safePhase);
       const safeDurMs = safeDurSec * 1000;
-      const safeStartMs = Number(startMs) || Date.now();
+      const safeStartMs = (typeof startMs === "number" && !isNaN(startMs)) ? startMs : Date.now();
       const safeEndMs = safeStartMs + safeDurMs;
       const safeCycle = Math.max(1, parseInt(cycleId, 10) || 1);
 
@@ -744,14 +750,16 @@
       if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
       renderSyncedClockTick();
 
-      await clockRef.set({
-        phase: safePhase,
-        cycleId: safeCycle,
-        startAtMs: safeStartMs,
-        endAtMs: safeEndMs,
-        durationSec: safeDurSec,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      try {
+        await db.collection("game_sessions").doc("live_clock").set({
+          phase: safePhase,
+          cycleId: safeCycle,
+          startAtMs: safeStartMs,
+          endAtMs: safeEndMs,
+          durationSec: safeDurSec,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (e) {}
     }
 
     async function startNewGatheringCycle() {
@@ -773,63 +781,67 @@
       const clockRef = db.collection("game_sessions").doc("live_clock");
 
       clockRef.onSnapshot({ includeMetadataChanges: true }, async (doc) => {
-        if (!doc.exists) {
-          if (doc.metadata.fromCache) return;
-          await writeMasterPhaseClock("collecting", 1, Date.now());
-          return;
-        }
-
-        const data = doc.data();
-        const remotePhase = data.phase === "playing" ? "playing" : "collecting";
-        const phaseDurSec = getPhaseDurationSec(remotePhase);
-        const phaseDurMs = phaseDurSec * 1000;
-        const remoteCycle = Math.max(1, parseInt(data.cycleId, 10) || 1);
-
-        let remoteStartMs = typeof data.startAtMs === "number"
-          ? data.startAtMs
-          : (typeof data.startedAtMs === "number" ? data.startedAtMs : Date.now());
-        let remoteEndMs = typeof data.endAtMs === "number"
-          ? data.endAtMs
-          : (remoteStartMs + phaseDurMs);
-
-        if (remoteEndMs <= remoteStartMs || (remoteEndMs - remoteStartMs) > (phaseDurMs + 5000)) {
-          remoteEndMs = remoteStartMs + phaseDurMs;
-        }
-
-        if (!doc.metadata.hasPendingWrites && data.updatedAt && typeof data.updatedAt.toMillis === "function") {
-          const serverMs = data.updatedAt.toMillis();
-          const localApproxMs = typeof data.startAtMs === "number" ? data.startAtMs : serverMs;
-          if (Math.abs(serverMs - Date.now()) < 86400000) {
-            clockSkewOffsetMs = 0;
-          } else {
-            clockSkewOffsetMs = serverMs - localApproxMs;
+        try {
+          if (!doc.exists) {
+            if (!doc.metadata.fromCache && !hasReceivedRemoteClock) {
+              hasReceivedRemoteClock = true;
+              await writeMasterPhaseClock("collecting", 1, Date.now());
+            }
+            return;
           }
-        }
 
-        const phaseOrCycleChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
-        sessionState = remotePhase;
-        syncedCycleId = remoteCycle;
-        syncedDurationSec = phaseDurSec;
-        syncedPhaseStartMs = remoteStartMs;
-        syncedPhaseEndMs = remoteEndMs;
+          hasReceivedRemoteClock = true;
+          const data = doc.data() || {};
+          const remotePhase = data.phase === "playing" ? "playing" : "collecting";
+          const phaseDurSec = getPhaseDurationSec(remotePhase);
+          const phaseDurMs = phaseDurSec * 1000;
+          const remoteCycle = Math.max(1, parseInt(data.cycleId, 10) || 1);
+          const now = Date.now();
 
-        const cycleNumEl = document.getElementById('admin-cycle-num');
-        if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
+          let remoteStartMs = typeof data.startAtMs === "number" && !isNaN(data.startAtMs)
+            ? data.startAtMs
+            : (typeof data.startedAtMs === "number" && !isNaN(data.startedAtMs) ? data.startedAtMs : now);
+          let remoteEndMs = typeof data.endAtMs === "number" && !isNaN(data.endAtMs)
+            ? data.endAtMs
+            : (remoteStartMs + phaseDurMs);
 
-        if (phaseOrCycleChanged) {
-          lastHandledPhaseEndKey = "";
-          isAdvancingPhase = false;
-          if (remotePhase === "playing") {
-            closeBlockedPopup();
-            document.getElementById('winner-banner-modal').style.display = 'none';
-          } else if (remotePhase === "collecting") {
-            closeBlockedPopup();
-            document.getElementById('winner-banner-modal').style.display = 'none';
-            resetLocalPlayerForNewGathering();
+          if (remoteEndMs <= remoteStartMs || (remoteEndMs - remoteStartMs) > (phaseDurMs + 5000)) {
+            remoteEndMs = remoteStartMs + phaseDurMs;
           }
-        }
 
-        renderSyncedClockTick();
+          // Si sèvè a gen yon ansyen sik ki deja ekspire depi lontan lè yon nouvo aparèy konekte, rekòmanse sik rasanbleman 4 minit la pwòp
+          if (remoteEndMs < now - 15000 && !doc.metadata.hasPendingWrites) {
+            await writeMasterPhaseClock("collecting", remoteCycle + 1, now);
+            return;
+          }
+
+          const phaseOrCycleChanged = (sessionState !== remotePhase) || (syncedCycleId !== remoteCycle);
+          sessionState = remotePhase;
+          syncedCycleId = remoteCycle;
+          syncedDurationSec = phaseDurSec;
+          syncedPhaseStartMs = remoteStartMs;
+          syncedPhaseEndMs = remoteEndMs;
+
+          const cycleNumEl = document.getElementById('admin-cycle-num');
+          if (cycleNumEl) cycleNumEl.innerText = String(syncedCycleId);
+
+          if (phaseOrCycleChanged) {
+            lastHandledPhaseEndKey = "";
+            isAdvancingPhase = false;
+            if (remotePhase === "playing") {
+              closeBlockedPopup();
+              document.getElementById('winner-banner-modal').style.display = 'none';
+            } else if (remotePhase === "collecting") {
+              closeBlockedPopup();
+              document.getElementById('winner-banner-modal').style.display = 'none';
+              resetLocalPlayerForNewGathering();
+            }
+          }
+
+          renderSyncedClockTick();
+        } catch (err) {
+          renderSyncedClockTick();
+        }
       });
     }
 
@@ -843,11 +855,9 @@
 
       try {
         if (completedPhase === "collecting") {
-          // 4 minit rasanbleman fini -> pase otomatikman nan 1 minit tire boul la
           closeBlockedPopup();
           await writeMasterPhaseClock("playing", finishedCycleId, Date.now());
         } else if (completedPhase === "playing") {
-          // 1 minit tire boul la fini -> deziyen gayan, montre pop-up 10s, epi rekòmanse rasanbleman 4 minit
           closeBlockedPopup();
           if (isCodeValidated && chances > 0) {
             hasUserLostAllChances = true;
@@ -875,66 +885,77 @@
     }
 
     function renderSyncedClockTick() {
-      const remSec = getRemainingSyncedSeconds();
-      const timeText = formatMMSS(remSec);
-      const shootBtn = document.getElementById('shoot-btn-3d');
-      const timerLabel = document.getElementById('timer-label');
-      const statusInd = document.getElementById('game-status-indicator');
-      const adminPhaseEl = document.getElementById('admin-clock-phase');
-      const adminDispEl = document.getElementById('admin-clock-display');
+      try {
+        const remSec = getRemainingSyncedSeconds();
+        const timeText = formatMMSS(remSec);
+        const shootBtn = document.getElementById('shoot-btn-3d');
+        const timerLabel = document.getElementById('timer-label');
+        const timerValEl = document.getElementById('timer');
+        const arenaTimerEl = document.getElementById('arena-timer-display');
+        const statusInd = document.getElementById('game-status-indicator');
+        const adminPhaseEl = document.getElementById('admin-clock-phase');
+        const adminDispEl = document.getElementById('admin-clock-display');
 
-      document.getElementById('timer').innerText = timeText;
-      document.getElementById('arena-timer-display').innerText = timeText;
-      if (adminDispEl) adminDispEl.innerText = timeText;
+        if (timerValEl) timerValEl.innerText = timeText;
+        if (arenaTimerEl) arenaTimerEl.innerText = timeText;
+        if (adminDispEl) adminDispEl.innerText = timeText;
 
-      if (sessionState === "collecting") {
-        if (timerLabel) timerLabel.innerText = "Tan Rasanbleman (4 minit):";
-        if (statusInd) statusInd.innerText = "🔴 RASANBLEMAN AP FÈ (4 MIN)...";
-        if (adminPhaseEl) adminPhaseEl.innerText = "RASANBLEMAN (4 MIN)";
+        if (sessionState === "collecting") {
+          if (timerLabel) timerLabel.innerText = "Tan Rasanbleman (4 minit):";
+          if (statusInd) statusInd.innerText = "🔴 RASANBLEMAN AP FÈ (4 MIN)...";
+          if (adminPhaseEl) adminPhaseEl.innerText = "RASANBLEMAN (4 MIN)";
 
-        if (shootBtn) {
-          shootBtn.disabled = true;
-          shootBtn.classList.remove('active-shoot');
-          shootBtn.innerText = "TANN LÈ A RIVE...";
-        }
-
-        if (remSec <= 0) {
-          handlePhaseCompleted("collecting", syncedCycleId);
-        }
-      } else if (sessionState === "playing") {
-        if (timerLabel) timerLabel.innerText = "Tan K ap Rete pou Tire (1 min):";
-        if (statusInd) statusInd.innerText = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
-        if (adminPhaseEl) adminPhaseEl.innerText = "TIRE BOUL LA (1 MIN)";
-
-        if (remSec > 0) {
-          document.getElementById('winner-banner-modal').style.display = 'none';
-          if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) {
-            shootBtn.disabled = false;
-            shootBtn.classList.add('active-shoot');
-            shootBtn.innerText = "TIRE BOUL LA!";
-          } else if (shootBtn && !isCodeValidated) {
-            shootBtn.disabled = true;
-            shootBtn.classList.remove('active-shoot');
-            shootBtn.innerText = "SESYON AP JWE...";
-          } else if (shootBtn && chances <= 0 && !ball.isShot) {
-            shootBtn.disabled = true;
-            shootBtn.classList.remove('active-shoot');
-            shootBtn.innerText = "CHANS FINI";
-          }
-        } else {
           if (shootBtn) {
             shootBtn.disabled = true;
             shootBtn.classList.remove('active-shoot');
-            shootBtn.innerText = "SESYON FINI";
+            shootBtn.innerText = "TANN LÈ A RIVE...";
           }
-          if (isCodeValidated && chances > 0) {
-            hasUserLostAllChances = true;
-            chances = 0;
+
+          if (remSec <= 0) {
+            handlePhaseCompleted("collecting", syncedCycleId);
           }
-          handlePhaseCompleted("playing", syncedCycleId);
+        } else if (sessionState === "playing") {
+          if (timerLabel) timerLabel.innerText = "Tan K ap Rete pou Tire (1 min):";
+          if (statusInd) statusInd.innerText = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
+          if (adminPhaseEl) adminPhaseEl.innerText = "TIRE BOUL LA (1 MIN)";
+
+          if (remSec > 0) {
+            const winModal = document.getElementById('winner-banner-modal');
+            if (winModal) winModal.style.display = 'none';
+            if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) {
+              shootBtn.disabled = false;
+              shootBtn.classList.add('active-shoot');
+              shootBtn.innerText = "TIRE BOUL LA!";
+            } else if (shootBtn && !isCodeValidated) {
+              shootBtn.disabled = true;
+              shootBtn.classList.remove('active-shoot');
+              shootBtn.innerText = "SESYON AP JWE...";
+            } else if (shootBtn && chances <= 0 && !ball.isShot) {
+              shootBtn.disabled = true;
+              shootBtn.classList.remove('active-shoot');
+              shootBtn.innerText = "CHANS FINI";
+            }
+          } else {
+            if (shootBtn) {
+              shootBtn.disabled = true;
+              shootBtn.classList.remove('active-shoot');
+              shootBtn.innerText = "SESYON FINI";
+            }
+            if (isCodeValidated && chances > 0) {
+              hasUserLostAllChances = true;
+              chances = 0;
+            }
+            handlePhaseCompleted("playing", syncedCycleId);
+          }
         }
-      }
+      } catch (e) {}
     }
+
+    // Demare revèy la imedyatman epi kenbe l ap tik chak 200ms
+    renderSyncedClockTick();
+    setInterval(() => {
+      renderSyncedClockTick();
+    }, 200);
 
     function amountToWordsHT(rawAmount) {
       const num = parseInt(String(rawAmount).replace(/\D/g, ''), 10) || 0;
@@ -2358,32 +2379,21 @@
       await finalizeSessionWinnerOnce(activeGroup, finishedCycleId);
     }
 
-    setInterval(() => {
-      renderSyncedClockTick();
-    }, 250);
-
     const canvas = document.getElementById('game-canvas');
     const ctx = canvas.getContext('2d');
     function resizeCanvas() {
       const arena = document.getElementById('game-arena');
+      if (!arena || !canvas) return;
       canvas.width = arena.clientWidth;
       canvas.height = arena.clientHeight;
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
-    let player = { x: 0, y: 0, targetX: 0, targetY: 0, isShooting: false, jumpOffset: 0 };
-    let ball = {
-      x: 0, y: 0, isShot: false, isGoal: false, progress: 0,
-      dribbleOffset: 0, dribbleDir: 1,
-      arcHeight: 110, bounceVX: 0, bounceVY: 0
-    };
-    let frameCount = 0;
-    let netShake = 0;
-
     function getPosCoords(posNum) {
       const btn = document.getElementById('pos-' + posNum);
       const arena = document.getElementById('game-arena');
+      if (!btn || !arena) return { x: 120, y: 240 };
       const arenaRect = arena.getBoundingClientRect();
       const btnRect = btn.getBoundingClientRect();
       return { x: btnRect.left - arenaRect.left + btnRect.width / 2, y: btnRect.top - arenaRect.top + btnRect.height / 2 };
@@ -2392,7 +2402,8 @@
     function selectPos3D(p, ev) {
       if (ev) ev.preventDefault();
       document.querySelectorAll('.pos-btn-3d').forEach(btn => btn.classList.remove('active'));
-      document.getElementById('pos-' + p).classList.add('active');
+      const activeBtn = document.getElementById('pos-' + p);
+      if (activeBtn) activeBtn.classList.add('active');
       currentPos = p;
       const coords = getPosCoords(p);
       player.targetX = coords.x; player.targetY = coords.y;
@@ -2545,118 +2556,120 @@
     }
 
     function gameLoop() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      frameCount++;
+      try {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        frameCount++;
 
-      let dx = player.targetX - player.x;
-      let dy = player.targetY - player.y;
-      let dist = Math.hypot(dx, dy);
-      if (dist > 2) {
-        player.x += (dx / dist) * 4;
-        player.y += (dy / dist) * 4;
-      }
+        let dx = player.targetX - player.x;
+        let dy = player.targetY - player.y;
+        let dist = Math.hypot(dx, dy);
+        if (dist > 2) {
+          player.x += (dx / dist) * 4;
+          player.y += (dy / dist) * 4;
+        }
 
-      player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 25 : 0;
-      let py = player.y - player.jumpOffset;
+        player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 25 : 0;
+        let py = player.y - player.jumpOffset;
 
-      ctx.beginPath();
-      ctx.ellipse(player.x, player.y + 12, 18, 6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-      ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 12, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+        ctx.fill();
 
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(player.x - 10, py + 2, 7, 5);
-      ctx.fillRect(player.x + 3, py + 2, 7, 5);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(player.x - 10, py + 2, 7, 5);
+        ctx.fillRect(player.x + 3, py + 2, 7, 5);
 
-      ctx.fillStyle = "#8d5524";
-      ctx.fillRect(player.x - 8, py - 18, 5, 20);
-      ctx.fillRect(player.x + 3, py - 18, 5, 20);
+        ctx.fillStyle = "#8d5524";
+        ctx.fillRect(player.x - 8, py - 18, 5, 20);
+        ctx.fillRect(player.x + 3, py - 18, 5, 20);
 
-      ctx.fillStyle = "#0056b3";
-      ctx.fillRect(player.x - 11, py - 30, 22, 14);
+        ctx.fillStyle = "#0056b3";
+        ctx.fillRect(player.x - 11, py - 30, 22, 14);
 
-      ctx.fillStyle = "#007bff";
-      ctx.fillRect(player.x - 10, py - 58, 20, 28);
-      ctx.fillStyle = "#ffd700";
-      ctx.font = "bold 11px sans-serif";
-      ctx.fillText("10", player.x - 6, py - 40);
+        ctx.fillStyle = "#007bff";
+        ctx.fillRect(player.x - 10, py - 58, 20, 28);
+        ctx.fillStyle = "#ffd700";
+        ctx.font = "bold 11px sans-serif";
+        ctx.fillText("10", player.x - 6, py - 40);
 
-      ctx.beginPath();
-      ctx.arc(player.x, py - 68, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#8d5524";
-      ctx.fill();
+        ctx.beginPath();
+        ctx.arc(player.x, py - 68, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#8d5524";
+        ctx.fill();
 
-      ctx.strokeStyle = "#8d5524";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      if (player.isShooting) {
-        ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 14, py - 75);
-        ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 14, py - 75);
-      } else {
-        let dribbleArmY = py - 32 + (ball.dribbleOffset * 22);
-        ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 13, py - 32);
-        ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 15, dribbleArmY);
-      }
-      ctx.stroke();
-
-      const hoop = getHoopPosition();
-      drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
-
-      if (!ball.isShot) {
-        ball.dribbleOffset += 0.25 * ball.dribbleDir;
-        if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
-        let bx = player.x + 16;
-        let by = py - 28 + (ball.dribbleOffset * 28);
-        drawBasketball(bx, by, 8);
-      } else {
-        ball.progress += 0.025;
-        if (ball.progress <= 1) {
-          let currX = ball.startX + (ball.targetX - ball.startX) * ball.progress;
-          let currY = ball.startY + (ball.targetY - ball.startY) * ball.progress - (Math.sin(ball.progress * Math.PI) * ball.arcHeight);
-          let radius = 10 - (ball.progress * 4);
-          drawBasketball(currX, currY, Math.max(radius, 4));
-          if (ball.isGoal && ball.progress > 0.85) netShake = Math.sin(frameCount * 0.8) * 6;
-        } else if (ball.isGoal && ball.progress <= 1.4) {
-          let dropProgress = (ball.progress - 1) / 0.4;
-          let dropX = hoop.x;
-          let dropY = (hoop.y + 5) + (dropProgress * 25);
-          drawBasketball(dropX, dropY, 6);
-          netShake = Math.sin(frameCount * 0.8) * (6 * (1 - dropProgress));
-        } else if (!ball.isGoal && ball.progress <= 1.35) {
-          let bounceP = (ball.progress - 1) / 0.35;
-          let bx = ball.targetX + (ball.bounceVX * bounceP);
-          let by = ball.targetY + (ball.bounceVY * bounceP) + (bounceP * bounceP * 35);
-          drawBasketball(bx, by, 6);
+        ctx.strokeStyle = "#8d5524";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        if (player.isShooting) {
+          ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 14, py - 75);
+          ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 14, py - 75);
         } else {
-          ball.isShot = false;
-          player.isShooting = false;
-          netShake = 0;
-          const shootBtn = document.getElementById('shoot-btn-3d');
-          if (chances > 0 && isShootingMinuteActive()) {
-            if (shootBtn) {
-              shootBtn.disabled = false;
-              shootBtn.classList.add('active-shoot');
-              shootBtn.innerText = "TIRE BOUL LA!";
-            }
-            if (ball.isGoal) {
-              alert("BOUYEN! 🏀 Boul la rantre nan filè a pafètman! Ou rete " + chances + " chans!");
-            } else {
-              alert("Oups! Boul la pa antre. Ou rete " + chances + " chans!");
-            }
-          } else if (chances === 0) {
-            if (shootBtn) {
-              shootBtn.disabled = true;
-              shootBtn.classList.remove('active-shoot');
-              shootBtn.innerText = "CHANS FINI";
-            }
-            if (ball.isGoal) {
-              alert("BOUYEN! 🏀 Boul la rantre nan filè a! Ou fè 3 chans ou yo. Tann 1 minit lan fini pou w wè gayan an.");
-            } else {
-              alert("Oups! 3 chans ou yo fini. Tann 1 minit lan fini pou w wè gayan an.");
+          let dribbleArmY = py - 32 + (ball.dribbleOffset * 22);
+          ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 13, py - 32);
+          ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 15, dribbleArmY);
+        }
+        ctx.stroke();
+
+        const hoop = getHoopPosition();
+        drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
+
+        if (!ball.isShot) {
+          ball.dribbleOffset += 0.25 * ball.dribbleDir;
+          if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
+          let bx = player.x + 16;
+          let by = py - 28 + (ball.dribbleOffset * 28);
+          drawBasketball(bx, by, 8);
+        } else {
+          ball.progress += 0.025;
+          if (ball.progress <= 1) {
+            let currX = ball.startX + (ball.targetX - ball.startX) * ball.progress;
+            let currY = ball.startY + (ball.targetY - ball.startY) * ball.progress - (Math.sin(ball.progress * Math.PI) * ball.arcHeight);
+            let radius = 10 - (ball.progress * 4);
+            drawBasketball(currX, currY, Math.max(radius, 4));
+            if (ball.isGoal && ball.progress > 0.85) netShake = Math.sin(frameCount * 0.8) * 6;
+          } else if (ball.isGoal && ball.progress <= 1.4) {
+            let dropProgress = (ball.progress - 1) / 0.4;
+            let dropX = hoop.x;
+            let dropY = (hoop.y + 5) + (dropProgress * 25);
+            drawBasketball(dropX, dropY, 6);
+            netShake = Math.sin(frameCount * 0.8) * (6 * (1 - dropProgress));
+          } else if (!ball.isGoal && ball.progress <= 1.35) {
+            let bounceP = (ball.progress - 1) / 0.35;
+            let bx = ball.targetX + (ball.bounceVX * bounceP);
+            let by = ball.targetY + (ball.bounceVY * bounceP) + (bounceP * bounceP * 35);
+            drawBasketball(bx, by, 6);
+          } else {
+            ball.isShot = false;
+            player.isShooting = false;
+            netShake = 0;
+            const shootBtn = document.getElementById('shoot-btn-3d');
+            if (chances > 0 && isShootingMinuteActive()) {
+              if (shootBtn) {
+                shootBtn.disabled = false;
+                shootBtn.classList.add('active-shoot');
+                shootBtn.innerText = "TIRE BOUL LA!";
+              }
+              if (ball.isGoal) {
+                alert("BOUYEN! 🏀 Boul la rantre nan filè a pafètman! Ou rete " + chances + " chans!");
+              } else {
+                alert("Oups! Boul la pa antre. Ou rete " + chances + " chans!");
+              }
+            } else if (chances === 0) {
+              if (shootBtn) {
+                shootBtn.disabled = true;
+                shootBtn.classList.remove('active-shoot');
+                shootBtn.innerText = "CHANS FINI";
+              }
+              if (ball.isGoal) {
+                alert("BOUYEN! 🏀 Boul la rantre nan filè a! Ou fè 3 chans ou yo. Tann 1 minit lan fini pou w wè gayan an.");
+              } else {
+                alert("Oups! 3 chans ou yo fini. Tann 1 minit lan fini pou w wè gayan an.");
+              }
             }
           }
         }
-      }
+      } catch (e) {}
 
       requestAnimationFrame(gameLoop);
     }
