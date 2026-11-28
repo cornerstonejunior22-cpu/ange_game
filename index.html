@@ -387,7 +387,7 @@
         <div class="group-title">Gwoup 1,250 Gdes (Max 5,000 Jwè)</div>
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p1250-players-count">0</span></b> / 5,000 | Total Antre: <b><span id="p1250-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p1250-owner-acc">0</span> Gdes</b></div>
-        <div>Avantaj Pwopriyetè Sesyon (Fikse): <b style="color:#00ffcc;"><span id="p1250-owner-fixed">0</span> Gdes</b> | Gayan: <b style="color:#ffd700;"><span id="p1250-winner-curr">0</span> Gdes</b></div>
+        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p1250-owner-fixed">0</span> Gdes</b> | Gayan (Min 2,000 / +10%): <b style="color:#ffd700;"><span id="p1250-winner-curr">0</span> Gdes</b></div>
       </div>
 
       <div class="admin-group-card">
@@ -396,7 +396,7 @@
         <div class="group-title">Gwoup 250 Gdes (Max 5,000 Jwè)</div>
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p250-players-count">0</span></b> / 5,000 | Total Antre: <b><span id="p250-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p250-owner-acc">0</span> Gdes</b></div>
-        <div>Avantaj Pwopriyetè Sesyon (Fikse): <b style="color:#00ffcc;"><span id="p250-owner-fixed">0</span> Gdes</b> | Gayan: <b style="color:#ffd700;"><span id="p250-winner-curr">0</span> Gdes</b></div>
+        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p250-owner-fixed">0</span> Gdes</b> | Gayan (Min 400 / +10%): <b style="color:#ffd700;"><span id="p250-winner-curr">0</span> Gdes</b></div>
       </div>
 
       <div class="admin-group-card">
@@ -405,7 +405,7 @@
         <div class="group-title">Gwoup 100 Gdes (Max 5,000 Jwè)</div>
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p100-players-count">0</span></b> / 5,000 | Total Antre: <b><span id="p100-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p100-owner-acc">0</span> Gdes</b></div>
-        <div>Avantaj Pwopriyetè Sesyon (Fikse): <b style="color:#00ffcc;"><span id="p100-owner-fixed">0</span> Gdes</b> | Gayan: <b style="color:#ffd700;"><span id="p100-winner-curr">0</span> Gdes</b></div>
+        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p100-owner-fixed">0</span> Gdes</b> | Gayan (Min 150 / +10%): <b style="color:#ffd700;"><span id="p100-winner-curr">0</span> Gdes</b></div>
       </div>
 
       <div class="admin-group-card" style="border-color: #ff4500;">
@@ -536,6 +536,9 @@
       "100": 150
     };
 
+    const GROUP_WINNER_POT_RATE = 0.10; // 10% sou total antre lè l depase minimòm gwoup la
+    const GROUP_OWNER_SHARE_RATE = 0.80; // 80% sou total antre pou rezèv pwopriyetè a
+
     const GROUP_FIXED_OWNER_ADVANTAGE = {
       "1250": 2500,
       "250": 500,
@@ -616,7 +619,6 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    // ETA REVÈY AJISTE KI TOUJOU DESANN
     let localPhase = "collecting"; // "collecting" | "playing"
     let localCycle = 1;
     let localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
@@ -1025,6 +1027,9 @@
       alert("Nimewo " + num + " kopye!");
     }
 
+    // FÒMIL DINAMIK SAN DEPASMAN:
+    // - Gayan an: max(minimòm_gwoup, 10% sou totalPot) -> monte chak fwa gen plis moun
+    // - Pwopriyetè a: 80% sou totalPot, men pa janm depase (totalPot - winnerPrize)
     function calculateGroupFinance(grp, count) {
       const grpKey = String(grp);
       const safeCount = Math.max(0, parseInt(count, 10) || 0);
@@ -1045,14 +1050,17 @@
         };
       }
 
-      const ownerFixedShare = Math.min(totalPot, fixedOwnerAdv);
+      const scaledWinnerPrize = Math.max(minPrize, Math.round(totalPot * GROUP_WINNER_POT_RATE));
+      const idealOwnerShare = Math.round(totalPot * GROUP_OWNER_SHARE_RATE);
+      const safeOwnerShare = Math.max(0, Math.min(idealOwnerShare, totalPot - scaledWinnerPrize));
+
       return {
         count: safeCount,
         totalPot: totalPot,
-        winnerPrize: minPrize,
-        displayPrize: minPrize,
-        ownerAdvantage: fixedOwnerAdv,
-        ownerShare: ownerFixedShare
+        winnerPrize: scaledWinnerPrize,
+        displayPrize: scaledWinnerPrize,
+        ownerAdvantage: safeOwnerShare,
+        ownerShare: safeOwnerShare
       };
     }
 
@@ -1389,7 +1397,7 @@
 
           if (countEl) countEl.innerText = stats.count.toLocaleString();
           if (potEl) potEl.innerText = stats.totalPot.toLocaleString();
-          if (winEl) winEl.innerText = stats.winnerPrize.toLocaleString();
+          if (winEl) winEl.innerText = stats.displayPrize.toLocaleString();
           if (fixedOwnerEl) fixedOwnerEl.innerText = stats.ownerAdvantage.toLocaleString();
         });
       });
