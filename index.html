@@ -476,7 +476,7 @@
     </div>
   </div>
 
-  <!-- Bwat Pop-up tout ekran pou di men GAYAN (SANS TEL, SAN OKENN SEKRE, TOUJOU AFICHE KÒB LA) -->
+  <!-- Bwat Pop-up tout ekran pou di men GAYAN (SÈLMAN LÈ GEN AU MWENS 1 JWÈ NAN SESYON AN) -->
   <div id="winner-banner-modal">
     <div class="winner-box">
       <button class="btn-close-winner-small" onclick="closeWinnerModalForPlayer()">✕ Fèmen</button>
@@ -827,10 +827,12 @@
             try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
           }
 
-          if (pendingWinnerPayloadToShowAfterShooting) {
+          if (pendingWinnerPayloadToShowAfterShooting && (parseInt(pendingWinnerPayloadToShowAfterShooting.playersInSession, 10) || 0) > 0) {
             const pWin = pendingWinnerPayloadToShowAfterShooting;
             pendingWinnerPayloadToShowAfterShooting = null;
             showWinnerModalWithAutoHide(pWin.group, pWin);
+          } else {
+            pendingWinnerPayloadToShowAfterShooting = null;
           }
 
           await new Promise(resolve => setTimeout(resolve, 10500));
@@ -1003,6 +1005,7 @@
       const grpKey = String(grp || "1250");
       const minPrize = GROUP_WINNER_PRIZE[grpKey] || 2000;
       const safeCount = Math.max(0, parseInt(exactCount, 10) || 0);
+      if (safeCount <= 0) return 0;
       const totalPot = safeCount * (parseInt(grpKey, 10) || 1250);
       return Math.max(minPrize, Math.round(totalPot * GROUP_WINNER_POT_RATE));
     }
@@ -2454,6 +2457,11 @@
     }
 
     function showWinnerModalWithAutoHide(grp, winnerData) {
+      const pCount = parseInt(winnerData && winnerData.playersInSession, 10) || 0;
+      if (pCount <= 0) {
+        document.getElementById('winner-banner-modal').style.display = 'none';
+        return;
+      }
       if (isShootingMinuteActive()) {
         pendingWinnerPayloadToShowAfterShooting = { ...(winnerData || {}), group: grp || (winnerData && winnerData.group) || "1250" };
         return;
@@ -2475,6 +2483,11 @@
         db.collection("winners_announced").doc("group_" + grp).onSnapshot(doc => {
           if (doc.exists) {
             const data = doc.data();
+            const pCount = parseInt(data.playersInSession, 10) || 0;
+            if (pCount <= 0) {
+              document.getElementById('winner-banner-modal').style.display = 'none';
+              return;
+            }
             const targetGrp = data.group || grp;
             const winCycle = parseInt(data.cycleId, 10) || localCycle;
             populateWinnerModalsFromData(targetGrp, data);
@@ -2521,6 +2534,15 @@
       const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
 
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
+
+      if (exactCount <= 0) {
+        pendingWinnerPayloadToShowAfterShooting = null;
+        document.getElementById('winner-banner-modal').style.display = 'none';
+        try { await winnerRef.delete(); } catch (e) {}
+        await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
+        return;
+      }
+
       const stats = calculateGroupFinance(targetGroup, exactCount);
 
       let winningName = "";
