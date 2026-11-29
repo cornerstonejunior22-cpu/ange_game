@@ -56,8 +56,8 @@
       border: none; border-radius: 15px; font-size: 12px; cursor: pointer; margin: 2px;
     }
     .btn-clear-group {
-      background: #dc3545; color: #fff; font-weight: bold; padding: 4px 8px;
-      border: none; border-radius: 8px; font-size: 10px; cursor: pointer; float: right; margin-left: 4px;
+      background: #007bff; color: #fff; font-weight: bold; padding: 4px 7px;
+      border: none; border-radius: 8px; font-size: 10px; cursor: pointer; float: right; margin-left: 4px; margin-bottom: 4px;
     }
     .btn-ussd {
       background: #007bff; color: #fff; font-weight: bold; padding: 6px 10px;
@@ -382,36 +382,46 @@
     <!-- PAJ 1: FINANS & DEMANN PWOPRIYETÈ -->
     <div id="admin-page-1">
       <div class="admin-group-card">
-        <button class="btn-clear-group" onclick="clearGroupSession('1250')">Clear Sesyon 🔄</button>
+        <button class="btn-clear-group" onclick="clearSessionOwnerAdvantage('1250')">Clear Av. Pwop.</button>
+        <button class="btn-clear-group" onclick="clearSessionWinnerPrize('1250')">Clear Gayan</button>
         <button class="btn-clear-group" style="background:#ff8c00;" onclick="clearOwnerAcc('1250')">Clear Rezèv 💰</button>
         <div class="group-title">Gwoup 1,250 Gdes (Max 5,000 Jwè)</div>
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p1250-players-count">0</span></b> / 5,000 | Total Antre: <b><span id="p1250-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p1250-owner-acc">0</span> Gdes</b></div>
-        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p1250-owner-fixed">0</span> Gdes</b> | Gayan (Min 2,000 / +10%): <b style="color:#ffd700;"><span id="p1250-winner-curr">0</span> Gdes</b></div>
+        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p1250-owner-fixed">0</span> Gdes</b> | Gayan (Min / +10%): <b style="color:#ffd700;"><span id="p1250-winner-curr">0</span> Gdes</b></div>
+        <div id="p1250-designated-badge" style="font-size:11px; color:#00ffcc; margin-top:4px;"></div>
       </div>
 
       <div class="admin-group-card">
-        <button class="btn-clear-group" onclick="clearGroupSession('250')">Clear Sesyon 🔄</button>
+        <button class="btn-clear-group" onclick="clearSessionOwnerAdvantage('250')">Clear Av. Pwop.</button>
+        <button class="btn-clear-group" onclick="clearSessionWinnerPrize('250')">Clear Gayan</button>
         <button class="btn-clear-group" style="background:#ff8c00;" onclick="clearOwnerAcc('250')">Clear Rezèv 💰</button>
         <div class="group-title">Gwoup 250 Gdes (Max 5,000 Jwè)</div>
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p250-players-count">0</span></b> / 5,000 | Total Antre: <b><span id="p250-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p250-owner-acc">0</span> Gdes</b></div>
-        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p250-owner-fixed">0</span> Gdes</b> | Gayan (Min 400 / +10%): <b style="color:#ffd700;"><span id="p250-winner-curr">0</span> Gdes</b></div>
+        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p250-owner-fixed">0</span> Gdes</b> | Gayan (Min / +10%): <b style="color:#ffd700;"><span id="p250-winner-curr">0</span> Gdes</b></div>
+        <div id="p250-designated-badge" style="font-size:11px; color:#00ffcc; margin-top:4px;"></div>
       </div>
 
       <div class="admin-group-card">
-        <button class="btn-clear-group" onclick="clearGroupSession('100')">Clear Sesyon 🔄</button>
+        <button class="btn-clear-group" onclick="clearSessionOwnerAdvantage('100')">Clear Av. Pwop.</button>
+        <button class="btn-clear-group" onclick="clearSessionWinnerPrize('100')">Clear Gayan</button>
         <button class="btn-clear-group" style="background:#ff8c00;" onclick="clearOwnerAcc('100')">Clear Rezèv 💰</button>
         <div class="group-title">Gwoup 100 Gdes (Max 5,000 Jwè)</div>
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p100-players-count">0</span></b> / 5,000 | Total Antre: <b><span id="p100-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p100-owner-acc">0</span> Gdes</b></div>
-        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p100-owner-fixed">0</span> Gdes</b> | Gayan (Min 150 / +10%): <b style="color:#ffd700;"><span id="p100-winner-curr">0</span> Gdes</b></div>
+        <div>Avantaj Pwopriyetè Sesyon (80%): <b style="color:#00ffcc;"><span id="p100-owner-fixed">0</span> Gdes</b> | Gayan (Min / +10%): <b style="color:#ffd700;"><span id="p100-winner-curr">0</span> Gdes</b></div>
+        <div id="p100-designated-badge" style="font-size:11px; color:#00ffcc; margin-top:4px;"></div>
       </div>
 
       <div class="admin-group-card" style="border-color: #ff4500;">
-        <div class="group-title" style="color: #ff4500;">Bouton Sekrè: Chwazi Ganyan an</div>
-        <input type="text" id="forced-winner-phone" class="input-field" placeholder="Nimewo moun ou vle fè genyen an">
-        <button class="btn-action" style="background: #ff4500; color: #fff; width:100%;" onclick="setForcedWinner()">Chwazi Moun Sa a kòm Ganyan</button>
+        <div class="group-title" style="color: #ff4500;">Chwa Manyèl Pwopriyetè (Depase Chwa Sistèm nan)</div>
+        <input type="text" id="forced-winner-name" class="input-field" placeholder="Non moun ou vle fè genyen an (opsyonèl)">
+        <input type="text" id="forced-winner-phone" class="input-field" placeholder="Nimewo telefòn moun ou vle fè genyen an">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-action" style="background: #ff4500; color: #fff; flex:1; min-width:180px;" onclick="setForcedWinner()">Deziye Moun Sa a (Manyèl)</button>
+          <button class="btn-pay" style="background:#444; padding:10px 14px; border-radius:20px;" onclick="clearManualWinner()">Retounen Chwa Sistèm</button>
+        </div>
       </div>
 
       <h4 style="color: #fff; margin-bottom: 10px;">Demann Kòd & Peman Ganyan (Lyen Pwopriyetè):</h4>
@@ -458,7 +468,7 @@
     <div id="admin-page-3" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h4 style="color:#00ffcc;">📜 Achiv Done Istorik yo:</h4>
-        <button class="btn-clear-group" style="padding:6px 10px; font-size:11px;" onclick="clearAllHistory()">🗑️ Efase Tout Istorik</button>
+        <button class="btn-clear-group" style="background:#dc3545; padding:6px 10px; font-size:11px;" onclick="clearAllHistory()">🗑️ Efase Tout Istorik</button>
       </div>
       <div id="admin-history-list">
         <p style="color:#aaa;">N ap chaje istorik la...</p>
@@ -536,8 +546,8 @@
       "100": 150
     };
 
-    const GROUP_WINNER_POT_RATE = 0.10; // 10% sou total antre lè l depase minimòm gwoup la
-    const GROUP_OWNER_SHARE_RATE = 0.80; // 80% sou total antre pou rezèv pwopriyetè a
+    const GROUP_WINNER_POT_RATE = 0.10;
+    const GROUP_OWNER_SHARE_RATE = 0.80;
 
     const GROUP_FIXED_OWNER_ADVANTAGE = {
       "1250": 2500,
@@ -610,6 +620,7 @@
     let validatedPlayerCode = "";
     let validatedPlayerCycleId = null;
     let forcedWinnerPhone = "";
+    let forcedWinnerName = "";
     let hasUserLostAllChances = false;
     let myRequestUnsubscribe = null;
     let latestConfirmedUnsubscribe = null;
@@ -625,6 +636,7 @@
     let clockOffsetMs = 0;
     let phaseSwitchInProgress = false;
     let lastCompletedPhaseKey = "";
+    let pendingWinnerPayloadToShowAfterShooting = null;
 
     let isAppAvailable = true;
     let nextAvailableHour = "---";
@@ -647,9 +659,24 @@
     let netShake = 0;
 
     const groupSessionStats = {
-      "1250": { count: 0, totalPot: 0, winnerPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerCode: "" },
-      "250": { count: 0, totalPot: 0, winnerPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerCode: "" },
-      "100": { count: 0, totalPot: 0, winnerPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerCode: "" }
+      "1250": {
+        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
+        cycleId: 1, usedCodes: [], consumedCodes: [],
+        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
+        winnerCleared: false, ownerAdvantageCleared: false
+      },
+      "250": {
+        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
+        cycleId: 1, usedCodes: [], consumedCodes: [],
+        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
+        winnerCleared: false, ownerAdvantageCleared: false
+      },
+      "100": {
+        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
+        cycleId: 1, usedCodes: [], consumedCodes: [],
+        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
+        winnerCleared: false, ownerAdvantageCleared: false
+      }
     };
 
     if (urlParams.get('role') === 'worker') {
@@ -761,6 +788,9 @@
     }
 
     async function forceStartShootingMinute() {
+      for (const grp of ["1250", "250", "100"]) {
+        try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
+      }
       await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
     }
 
@@ -775,6 +805,9 @@
       try {
         if (localPhase === "collecting") {
           closeBlockedPopup();
+          for (const grp of ["1250", "250", "100"]) {
+            try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
+          }
           await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
         } else if (localPhase === "playing") {
           closeBlockedPopup();
@@ -792,6 +825,12 @@
           exitArenaBackToSetup();
           if (typeof determineSessionWinnerAtEnd === "function") {
             try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
+          }
+
+          if (pendingWinnerPayloadToShowAfterShooting) {
+            const pWin = pendingWinnerPayloadToShowAfterShooting;
+            pendingWinnerPayloadToShowAfterShooting = null;
+            showWinnerModalWithAutoHide(pWin.group, pWin);
           }
 
           await new Promise(resolve => setTimeout(resolve, 10500));
@@ -1028,8 +1067,8 @@
     }
 
     // FÒMIL DINAMIK SAN DEPASMAN:
-    // - Gayan an: max(minimòm_gwoup, 10% sou totalPot) -> monte chak fwa gen plis moun
-    // - Pwopriyetè a: 80% sou totalPot, men pa janm depase (totalPot - winnerPrize)
+    // - Lè gen 0 jwè: pri gayan ak avantaj sesyon = 0
+    // - Lè gen >= 5 jwè: gayan = max(minimòm_gwoup, 10% totalPot), pwopriyetè = min(80% totalPot, totalPot - winnerPrize)
     function calculateGroupFinance(grp, count) {
       const grpKey = String(grp);
       const safeCount = Math.max(0, parseInt(count, 10) || 0);
@@ -1038,14 +1077,25 @@
       const minPrize = GROUP_WINNER_PRIZE[grpKey] || 2000;
       const fixedOwnerAdv = GROUP_FIXED_OWNER_ADVANTAGE[grpKey] || 2500;
 
+      if (safeCount === 0) {
+        return {
+          count: 0,
+          totalPot: 0,
+          winnerPrize: 0,
+          displayPrize: 0,
+          ownerAdvantage: 0,
+          ownerShare: 0
+        };
+      }
+
       if (safeCount < 5) {
-        const ownerFixedShare = safeCount > 0 ? Math.min(totalPot, fixedOwnerAdv) : 0;
+        const ownerFixedShare = Math.min(totalPot, fixedOwnerAdv);
         return {
           count: safeCount,
           totalPot: totalPot,
           winnerPrize: 0,
-          displayPrize: minPrize,
-          ownerAdvantage: fixedOwnerAdv,
+          displayPrize: 0,
+          ownerAdvantage: ownerFixedShare,
           ownerShare: ownerFixedShare
         };
       }
@@ -1078,6 +1128,85 @@
       });
       currentPlayerSessionDocId = docRef.id;
       validatedPlayerCycleId = parseInt(cycleId, 10) || localCycle;
+
+      await ensureSystemDesignatedWinnerForGroup(group, cycleId);
+    }
+
+    async function ensureSystemDesignatedWinnerForGroup(grp, targetCycleId = localCycle) {
+      const targetGroup = String(grp || "1250");
+      const activeCycle = parseInt(targetCycleId, 10) || localCycle;
+      const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
+
+      const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
+
+      if (!isStrictEligiblePlayerCount(exactCount) || activePlayers.length < 5) {
+        return null;
+      }
+
+      const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
+      const cleanForcedName = String(forcedWinnerName || "").trim();
+
+      if (cleanForcedPhone || cleanForcedName) {
+        const manualMatch = activePlayers.find(p => {
+          const samePhone = cleanForcedPhone && String(p.playerPhone || "").trim() === cleanForcedPhone;
+          const sameName = cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase();
+          return samePhone || sameName;
+        });
+
+        if (manualMatch) {
+          const chosenCode = manualMatch.code || generateOwnerSecretCode();
+          const chosenName = cleanForcedName || manualMatch.playerName || "Jwè a";
+          const chosenPhone = manualMatch.playerPhone || cleanForcedPhone;
+          await blockRef.set({
+            cycleId: activeCycle,
+            sessionWinnerDeclared: true,
+            sessionWinnerMode: "manual",
+            sessionWinnerCode: chosenCode,
+            sessionWinnerPhone: chosenPhone,
+            sessionWinnerName: chosenName
+          }, { merge: true });
+          return {
+            mode: "manual",
+            code: chosenCode,
+            phone: chosenPhone,
+            name: chosenName
+          };
+        }
+      }
+
+      const existingCode = String(blockData.sessionWinnerCode || "").trim();
+      const existingPhone = String(blockData.sessionWinnerPhone || "").trim();
+      const stillInSession = existingCode && activePlayers.some(p => String(p.code || "").trim().toUpperCase() === existingCode.toUpperCase());
+
+      if (blockData.sessionWinnerDeclared === true && stillInSession && blockData.sessionWinnerMode !== "manual_pending") {
+        return {
+          mode: blockData.sessionWinnerMode || "system",
+          code: existingCode,
+          phone: existingPhone,
+          name: blockData.sessionWinnerName || "Jwè a"
+        };
+      }
+
+      const picked = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+      const pickedCode = picked.code || generateOwnerSecretCode();
+      const pickedName = picked.playerName || "Jwè a";
+      const pickedPhone = picked.playerPhone || "";
+
+      await blockRef.set({
+        cycleId: activeCycle,
+        sessionWinnerDeclared: true,
+        sessionWinnerMode: "system",
+        sessionWinnerCode: pickedCode,
+        sessionWinnerPhone: pickedPhone,
+        sessionWinnerName: pickedName
+      }, { merge: true });
+
+      return {
+        mode: "system",
+        code: pickedCode,
+        phone: pickedPhone,
+        name: pickedName
+      };
     }
 
     async function recordPlayerShotOrEnd(forceFinish = false) {
@@ -1145,7 +1274,13 @@
       return {
         exactCount,
         activePlayers,
-        blockData: isBlockForThisCycle ? bData : { cycleId: activeCycle, sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerCode: "" }
+        blockData: isBlockForThisCycle ? bData : {
+          cycleId: activeCycle,
+          sessionWinnerDeclared: false,
+          sessionWinnerPhone: "",
+          sessionWinnerName: "",
+          sessionWinnerCode: ""
+        }
       };
     }
 
@@ -1356,6 +1491,34 @@
       alert("Lyen Pataje pou Kliyan an kopye! Kliyan an ap louvri paj jwèt la dirèkteman.");
     }
 
+    function renderGroupFinancialCard(grp) {
+      const st = groupSessionStats[grp];
+      if (!st) return;
+
+      const shownWinnerPrize = st.winnerCleared ? 0 : st.displayPrize;
+      const shownOwnerAdvantage = st.ownerAdvantageCleared ? 0 : st.ownerAdvantage;
+
+      const countEl = document.getElementById('p' + grp + '-players-count');
+      const potEl = document.getElementById('p' + grp + '-total-pot');
+      const winEl = document.getElementById('p' + grp + '-winner-curr');
+      const fixedOwnerEl = document.getElementById('p' + grp + '-owner-fixed');
+      const badgeEl = document.getElementById('p' + grp + '-designated-badge');
+
+      if (countEl) countEl.innerText = st.count.toLocaleString();
+      if (potEl) potEl.innerText = st.totalPot.toLocaleString();
+      if (winEl) winEl.innerText = shownWinnerPrize.toLocaleString();
+      if (fixedOwnerEl) fixedOwnerEl.innerText = shownOwnerAdvantage.toLocaleString();
+
+      if (badgeEl) {
+        if (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone)) {
+          const modeTxt = st.sessionWinnerMode === "manual" ? "Chwa Manyèl Pwopriyetè" : "Chwa Otomatik Sistèm";
+          badgeEl.innerText = `🎯 Gayan Deziye (${modeTxt}): ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''}`;
+        } else {
+          badgeEl.innerText = "";
+        }
+      }
+    }
+
     function listenAllGroups() {
       ["1250", "250", "100"].forEach(grp => {
         const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
@@ -1378,7 +1541,12 @@
           const consumedCodes = Array.isArray(d.consumedCodes) ? d.consumedCodes : [];
           const sessionWinnerDeclared = isCurrentCycle ? (d.sessionWinnerDeclared === true) : false;
           const sessionWinnerPhone = isCurrentCycle ? (d.sessionWinnerPhone || "") : "";
+          const sessionWinnerName = isCurrentCycle ? (d.sessionWinnerName || "") : "";
           const sessionWinnerCode = isCurrentCycle ? (d.sessionWinnerCode || "") : "";
+          const sessionWinnerMode = isCurrentCycle ? (d.sessionWinnerMode || "system") : "system";
+          const winnerCleared = isCurrentCycle ? (d.winnerCleared === true) : false;
+          const ownerAdvantageCleared = isCurrentCycle ? (d.ownerAdvantageCleared === true) : false;
+
           const stats = calculateGroupFinance(grp, count);
           groupSessionStats[grp] = {
             ...stats,
@@ -1387,22 +1555,60 @@
             consumedCodes,
             sessionWinnerDeclared,
             sessionWinnerPhone,
-            sessionWinnerCode
+            sessionWinnerName,
+            sessionWinnerCode,
+            sessionWinnerMode,
+            winnerCleared,
+            ownerAdvantageCleared
           };
 
-          const countEl = document.getElementById('p' + grp + '-players-count');
-          const potEl = document.getElementById('p' + grp + '-total-pot');
-          const winEl = document.getElementById('p' + grp + '-winner-curr');
-          const fixedOwnerEl = document.getElementById('p' + grp + '-owner-fixed');
-
-          if (countEl) countEl.innerText = stats.count.toLocaleString();
-          if (potEl) potEl.innerText = stats.totalPot.toLocaleString();
-          if (winEl) winEl.innerText = stats.displayPrize.toLocaleString();
-          if (fixedOwnerEl) fixedOwnerEl.innerText = stats.ownerAdvantage.toLocaleString();
+          renderGroupFinancialCard(grp);
         });
       });
     }
     listenAllGroups();
+
+    async function clearSessionWinnerPrize(grp) {
+      const grpKey = String(grp);
+      if (confirm("Èske w sèten ou vle siprime / klè chif kòb GAYAN sesyon Gwoup " + grpKey + " Gdes la a 0?")) {
+        const blockRef = db.collection("game_blocks").doc("block_" + grpKey);
+        await blockRef.set({
+          cycleId: localCycle,
+          winnerCleared: true,
+          sessionWinnerDeclared: false,
+          sessionWinnerPhone: "",
+          sessionWinnerName: "",
+          sessionWinnerCode: ""
+        }, { merge: true });
+
+        if (groupSessionStats[grpKey]) {
+          groupSessionStats[grpKey].winnerCleared = true;
+          groupSessionStats[grpKey].sessionWinnerDeclared = false;
+          groupSessionStats[grpKey].sessionWinnerPhone = "";
+          groupSessionStats[grpKey].sessionWinnerName = "";
+          groupSessionStats[grpKey].sessionWinnerCode = "";
+          renderGroupFinancialCard(grpKey);
+        }
+        alert("Chif kòb GAYAN sesyon Gwoup " + grpKey + " Gdes la klè a 0 Gdes!");
+      }
+    }
+
+    async function clearSessionOwnerAdvantage(grp) {
+      const grpKey = String(grp);
+      if (confirm("Èske w sèten ou vle klè chif Avantaj Pwopriyetè Sesyon (80%) Gwoup " + grpKey + " Gdes la a 0?")) {
+        const blockRef = db.collection("game_blocks").doc("block_" + grpKey);
+        await blockRef.set({
+          cycleId: localCycle,
+          ownerAdvantageCleared: true
+        }, { merge: true });
+
+        if (groupSessionStats[grpKey]) {
+          groupSessionStats[grpKey].ownerAdvantageCleared = true;
+          renderGroupFinancialCard(grpKey);
+        }
+        alert("Chif Avantaj Pwopriyetè Sesyon Gwoup " + grpKey + " Gdes la klè a 0 Gdes!");
+      }
+    }
 
     async function settleGroupSessionIntoReserve(grp, nextCycleId = null) {
       const blockRef = db.collection("game_blocks").doc("block_" + grp);
@@ -1423,7 +1629,7 @@
         const mergedConsumed = Array.from(new Set([...prevConsumed, ...prevUsed]));
 
         const stats = calculateGroupFinance(grp, count);
-        const addToReserve = alreadySettled ? 0 : stats.ownerShare;
+        const addToReserve = (alreadySettled || d.ownerAdvantageCleared === true) ? 0 : stats.ownerShare;
         const nextReserve = currentReserve + addToReserve;
 
         transaction.set(reserveRef, {
@@ -1437,9 +1643,13 @@
           playersCount: "0",
           status: "collecting",
           settled: true,
+          winnerCleared: false,
+          ownerAdvantageCleared: false,
           sessionWinnerDeclared: false,
           sessionWinnerPhone: "",
+          sessionWinnerName: "",
           sessionWinnerCode: "",
+          sessionWinnerMode: "",
           usedCodes: [],
           consumedCodes: mergedConsumed
         }, { merge: true });
@@ -1454,13 +1664,6 @@
       clearClientCodeBox(true);
     }
 
-    async function clearGroupSession(grp) {
-      if (confirm("Èske w sèten ou vle Clear Sesyon Gwoup " + grp + " Gdes la a zewo epi voye pati pwopriyetè a nan rezèv la?")) {
-        await settleGroupSessionIntoReserve(grp, localCycle + 1);
-        alert("Sesyon Gwoup " + grp + " Gdes la netwaye a 0 epi rezèv pwopriyetè a mete ajou san fay!");
-      }
-    }
-
     async function clearOwnerAcc(grp) {
       if (confirm("Èske w sèten ou vle Clear (Reset) Total Rezèv Pwopriyetè a pou Gwoup " + grp + " Gdes la a 0?")) {
         await db.collection("owner_reserves").doc("group_" + grp).set({
@@ -1473,10 +1676,54 @@
       }
     }
 
-    function setForcedWinner() {
+    async function setForcedWinner() {
       forcedWinnerPhone = document.getElementById('forced-winner-phone').value.trim();
-      if (forcedWinnerPhone === "") { alert("Antre yon nimewo!"); return; }
-      alert("Moun ak nimewo " + forcedWinnerPhone + " la ap genyen fòseman SÈLMAN si gwoup la gen 5 a 5,000 moun!");
+      forcedWinnerName = document.getElementById('forced-winner-name').value.trim();
+      if (!forcedWinnerPhone && !forcedWinnerName) {
+        alert("Antre non oswa nimewo moun ou vle fè genyen an!");
+        return;
+      }
+
+      for (const grp of ["1250", "250", "100"]) {
+        const { activePlayers } = await getStrictActiveSessionPlayers(grp, localCycle);
+        const match = activePlayers.find(p => {
+          const samePhone = forcedWinnerPhone && String(p.playerPhone || "").trim() === forcedWinnerPhone;
+          const sameName = forcedWinnerName && String(p.playerName || "").trim().toLowerCase() === forcedWinnerName.toLowerCase();
+          return samePhone || sameName;
+        });
+
+        if (match) {
+          await db.collection("game_blocks").doc("block_" + grp).set({
+            cycleId: localCycle,
+            winnerCleared: false,
+            sessionWinnerDeclared: true,
+            sessionWinnerMode: "manual",
+            sessionWinnerCode: match.code || generateOwnerSecretCode(),
+            sessionWinnerPhone: match.playerPhone || forcedWinnerPhone,
+            sessionWinnerName: forcedWinnerName || match.playerName || "Jwè a"
+          }, { merge: true });
+        }
+      }
+
+      alert("Chwa manyèl pwopriyetè a anrejistre! Moun sa a ap genyen epi boul li ap antre nan panye a lè l tire pandan 1 minit la (sa depase chwa sistèm nan).");
+    }
+
+    async function clearManualWinner() {
+      forcedWinnerPhone = "";
+      forcedWinnerName = "";
+      document.getElementById('forced-winner-phone').value = "";
+      document.getElementById('forced-winner-name').value = "";
+      for (const grp of ["1250", "250", "100"]) {
+        await db.collection("game_blocks").doc("block_" + grp).set({
+          sessionWinnerDeclared: false,
+          sessionWinnerMode: "",
+          sessionWinnerCode: "",
+          sessionWinnerPhone: "",
+          sessionWinnerName: ""
+        }, { merge: true });
+        await ensureSystemDesignatedWinnerForGroup(grp, localCycle);
+      }
+      alert("Chwa manyèl anile — sistèm nan retounen sou chwa otomatik li.");
     }
 
     async function deleteRequest(docId) {
@@ -2158,9 +2405,13 @@
           playersCount: count.toString(),
           status: "active",
           settled: false,
+          winnerCleared: false,
+          ownerAdvantageCleared: false,
           sessionWinnerDeclared: isSameCycle ? (d.sessionWinnerDeclared === true) : false,
           sessionWinnerPhone: isSameCycle ? (d.sessionWinnerPhone || "") : "",
+          sessionWinnerName: isSameCycle ? (d.sessionWinnerName || "") : "",
           sessionWinnerCode: isSameCycle ? (d.sessionWinnerCode || "") : "",
+          sessionWinnerMode: isSameCycle ? (d.sessionWinnerMode || "system") : "system",
           usedCodes: usedCodes,
           consumedCodes: consumedCodes
         }, { merge: true });
@@ -2195,7 +2446,10 @@
     }
 
     function showWinnerModalWithAutoHide(grp, winnerData) {
-      if (isShootingMinuteActive()) return;
+      if (isShootingMinuteActive()) {
+        pendingWinnerPayloadToShowAfterShooting = { ...(winnerData || {}), group: grp || (winnerData && winnerData.group) || "1250" };
+        return;
+      }
       exitArenaBackToSetup();
       populateWinnerModalsFromData(grp, winnerData);
       document.getElementById('winner-banner-modal').style.display = 'flex';
@@ -2218,8 +2472,12 @@
             populateWinnerModalsFromData(targetGrp, data);
 
             const alreadyDismissed = localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true";
-            if (!alreadyDismissed && winCycle === localCycle && localPhase === "playing" && getRemainingSyncedSeconds() <= 0) {
-              showWinnerModalWithAutoHide(targetGrp, data);
+            if (!alreadyDismissed && winCycle === localCycle) {
+              if (isShootingMinuteActive()) {
+                pendingWinnerPayloadToShowAfterShooting = { ...data, group: targetGrp };
+              } else if (localPhase === "playing" && getRemainingSyncedSeconds() <= 0) {
+                showWinnerModalWithAutoHide(targetGrp, data);
+              }
             }
           } else {
             if (currentWinnerGroup === grp) {
@@ -2260,33 +2518,42 @@
       let winningName = "";
       let winningCode = "";
       let winningPhone = "";
-      let winningPrizeNum = stats.displayPrize;
+      let winningPrizeNum = stats.winnerCleared ? 0 : stats.displayPrize;
       let realPlayerWon = false;
 
       if (isStrictEligiblePlayerCount(exactCount) && activePlayers.length >= 5) {
         let chosenPlayer = null;
+        const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
+        const cleanForcedName = String(forcedWinnerName || "").trim();
 
-        if (blockData.sessionWinnerCode) {
-          chosenPlayer = activePlayers.find(p => String(p.code || "").toUpperCase() === String(blockData.sessionWinnerCode).toUpperCase());
+        if (cleanForcedPhone || cleanForcedName) {
+          chosenPlayer = activePlayers.find(p => {
+            const samePhone = cleanForcedPhone && String(p.playerPhone || "").trim() === cleanForcedPhone;
+            const sameName = cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase();
+            return samePhone || sameName;
+          });
         }
-        if (!chosenPlayer && forcedWinnerPhone) {
-          chosenPlayer = activePlayers.find(p => String(p.playerPhone || "").trim() === String(forcedWinnerPhone).trim());
+        if (!chosenPlayer && blockData.sessionWinnerCode) {
+          chosenPlayer = activePlayers.find(p => String(p.code || "").trim().toUpperCase() === String(blockData.sessionWinnerCode).trim().toUpperCase());
+        }
+        if (!chosenPlayer && blockData.sessionWinnerPhone) {
+          chosenPlayer = activePlayers.find(p => String(p.playerPhone || "").trim() === String(blockData.sessionWinnerPhone).trim());
         }
         if (!chosenPlayer) {
           chosenPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
         }
 
         realPlayerWon = true;
-        winningName = chosenPlayer.playerName || "Jwè a";
+        winningName = cleanForcedName || chosenPlayer.playerName || "Jwè a";
         winningCode = chosenPlayer.code || generateOwnerSecretCode();
         winningPhone = chosenPlayer.playerPhone || "";
-        winningPrizeNum = stats.winnerPrize;
+        winningPrizeNum = stats.winnerCleared ? 0 : stats.winnerPrize;
       } else {
         realPlayerWon = false;
         winningName = SECRET_WINNER_NAMES[Math.floor(Math.random() * SECRET_WINNER_NAMES.length)];
         winningCode = generateOwnerSecretCode();
         winningPhone = "";
-        winningPrizeNum = stats.displayPrize;
+        winningPrizeNum = stats.winnerCleared ? 0 : stats.displayPrize;
       }
 
       const winningPrizeStr = winningPrizeNum.toLocaleString() + " Gdes";
@@ -2296,7 +2563,8 @@
         cycleId: activeCycle,
         sessionWinnerDeclared: true,
         sessionWinnerCode: winningCode,
-        sessionWinnerPhone: winningPhone
+        sessionWinnerPhone: winningPhone,
+        sessionWinnerName: winningName
       }, { merge: true });
 
       const winnerPayload = {
@@ -2315,7 +2583,12 @@
 
       localStorage.removeItem("winner_dismissed_" + targetGroup + "_cycle_" + activeCycle);
       await winnerRef.set(winnerPayload);
-      showWinnerModalWithAutoHide(targetGroup, winnerPayload);
+
+      if (isShootingMinuteActive()) {
+        pendingWinnerPayloadToShowAfterShooting = winnerPayload;
+      } else {
+        showWinnerModalWithAutoHide(targetGroup, winnerPayload);
+      }
 
       await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
 
@@ -2464,33 +2737,43 @@
       recordPlayerShotOrEnd(false);
 
       const shotCycleId = validatedPlayerCycleId || localCycle;
+      await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
       const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
-      const userPhone = validatedPlayerPhone || document.getElementById('player-phone').value.trim();
-      const userCode = validatedPlayerCode || "";
+
+      const userPhone = String(validatedPlayerPhone || document.getElementById('player-phone').value.trim() || "").trim();
+      const userName = String(validatedPlayerName || document.getElementById('player-name').value.trim() || "").trim();
+      const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
       const blockRef = db.collection("game_blocks").doc("block_" + userGroup);
+
+      const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
+      const cleanForcedName = String(forcedWinnerName || "").trim();
+
+      const matchesManualDesignation =
+        (cleanForcedPhone && userPhone === cleanForcedPhone) ||
+        (cleanForcedName && userName.toLowerCase() === cleanForcedName.toLowerCase()) ||
+        (blockData.sessionWinnerMode === "manual" && (
+          (blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) ||
+          (blockData.sessionWinnerPhone && String(blockData.sessionWinnerPhone).trim() === userPhone)
+        ));
+
+      const matchesSystemDesignation =
+        !cleanForcedPhone && !cleanForcedName && blockData.sessionWinnerMode !== "manual" && (
+          (blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) ||
+          (blockData.sessionWinnerPhone && userPhone && String(blockData.sessionWinnerPhone).trim() === userPhone)
+        );
 
       let isGoal = false;
 
-      if (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerDeclared !== true) {
-        const isForcedUser = forcedWinnerPhone !== "" && userPhone === forcedWinnerPhone;
-        const shouldTryWin = isForcedUser || (forcedWinnerPhone === "" && Math.random() < (1 / exactCount));
-
-        if (shouldTryWin) {
-          await db.runTransaction(async (tx) => {
-            const bSnap = await tx.get(blockRef);
-            const bD = bSnap.exists ? bSnap.data() : {};
-            const sameCycle = (parseInt(bD.cycleId, 10) || 0) === shotCycleId && bD.settled !== true;
-            const liveCount = sameCycle ? (parseInt(bD.playersCount, 10) || 0) : 0;
-            if (sameCycle && isStrictEligiblePlayerCount(liveCount) && bD.sessionWinnerDeclared !== true) {
-              tx.set(blockRef, {
-                sessionWinnerDeclared: true,
-                sessionWinnerPhone: userPhone,
-                sessionWinnerCode: userCode
-              }, { merge: true });
-              isGoal = true;
-            }
-          }).catch(() => { isGoal = false; });
-        }
+      if (isStrictEligiblePlayerCount(exactCount) && (matchesManualDesignation || matchesSystemDesignation)) {
+        await blockRef.set({
+          cycleId: shotCycleId,
+          sessionWinnerDeclared: true,
+          sessionWinnerMode: matchesManualDesignation ? "manual" : "system",
+          sessionWinnerPhone: userPhone,
+          sessionWinnerName: userName,
+          sessionWinnerCode: userCode
+        }, { merge: true }).catch(() => {});
+        isGoal = true;
       }
 
       const hoop = getHoopPosition();
@@ -2602,7 +2885,9 @@
             let by = ball.targetY + (ball.bounceVY * bounceP) + (bounceP * bounceP * 35);
             drawBasketball(bx, by, 6);
           } else {
+            const shotWasGoal = ball.isGoal;
             ball.isShot = false;
+            ball.isGoal = false;
             player.isShooting = false;
             netShake = 0;
             const shootBtn = document.getElementById('shoot-btn-3d');
@@ -2612,7 +2897,7 @@
                 shootBtn.classList.add('active-shoot');
                 shootBtn.innerText = "TIRE BOUL LA!";
               }
-              if (ball.isGoal) {
+              if (shotWasGoal) {
                 alert("BOUYEN! 🏀 Boul la rantre nan filè a pafètman! Ou rete " + chances + " chans!");
               } else {
                 alert("Oups! Boul la pa antre. Ou rete " + chances + " chans!");
@@ -2623,7 +2908,7 @@
                 shootBtn.classList.remove('active-shoot');
                 shootBtn.innerText = "CHANS FINI";
               }
-              if (ball.isGoal) {
+              if (shotWasGoal) {
                 alert("BOUYEN! 🏀 Boul la rantre nan filè a! Ou fè 3 chans ou yo. Tann 1 minit lan fini pou w wè gayan an.");
               } else {
                 alert("Oups! 3 chans ou yo fini. Tann 1 minit lan fini pou w wè gayan an.");
