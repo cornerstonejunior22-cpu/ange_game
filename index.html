@@ -240,6 +240,10 @@
         <button class="btn-pay" style="background:#007bff; width:100%; padding:8px; font-size:12px;" onclick="copyWorkerClientShareLink()">📋 Kopye Lyen Pataje pou Kliyan</button>
       </div>
 
+      <div id="worker-code-disabled-notice" style="display:none; background:#3a2200; border:1px solid #ff8c00; color:#ffd700; padding:8px 10px; border-radius:8px; font-size:12px; margin-bottom:10px;">
+        🔒 Bouton bay kòd la dezaktive pa pwopriyetè a pou kont ou kounye a.
+      </div>
+
       <div style="margin-bottom: 12px;">
         <button class="admin-tab-btn active" id="worker-tab-1" onclick="switchWorkerTab(1)">Paj 1: Demann & Valide</button>
         <button class="admin-tab-btn" id="worker-tab-2" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchWorkerTab(2)">📜 Paj 2: Istorik Moun Valide</button>
@@ -281,19 +285,25 @@
 
       <div class="pay-section" id="pay-box">
         <p style="font-size: 12px; color: #ffd700; margin-bottom: 6px;">Achte kòd inik ou (1,250 / 250 / 100 Gdes)</p>
-        <div style="font-size: 12px; background: #222; padding: 6px; border-radius: 6px; margin-bottom: 6px; text-align: left;">
-          <p><b>MonCash :</b> +509 3825-8915 <button class="btn-pay" onclick="copyNum('38258915')">Kopye</button></p>
-          <p style="margin-top: 3px;"><b>Natcash :</b> +509 4212-5630 <button class="btn-pay" onclick="copyNum('42125630')">Kopye</button></p>
+        <div style="font-size: 12px; background: #222; padding: 8px; border-radius: 6px; margin-bottom: 8px; text-align: left; border-left: 3px solid #dc3545;">
+          <p><b>Kòd Ajan Natcash :</b> <span id="natcash-agent-code" style="color:#00ffcc; font-weight:bold;">378542</span> <button type="button" class="btn-pay" onclick="copyNum('378542')">Kopye</button></p>
+          <p style="font-size: 11px; color: #aaa; margin-top: 3px;">1. Kopye kòd ajan an, epi klike sou pri kòd ou vle a anba a.<br>2. Mete non ak telefòn ou epi mande kòd inik ou.</p>
         </div>
 
-        <a href="tel:*202%23" class="btn-ussd">*202# MonCash</a>
-        <a href="tel:*202%23" class="btn-ussd" style="background:#dc3545;">*202# Natcash</a>
+        <p style="font-size: 11px; color: #00ffcc; margin-bottom: 5px; font-weight: bold;">Chwazi Pri Kòd Ou (Klike pou peye dirèk) :</p>
+        <div style="display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap;">
+          <button type="button" id="btn-price-1250" class="btn-ussd" style="background:#dc3545; flex:1; min-width:95px; padding:9px 6px; border:2px solid #ffd700;" onclick="selectPriceAndDial('1250')">
+            Code 1,250 Gdes<br><span style="font-size:10px; font-weight:normal;">(Natcash)</span>
+          </button>
+          <button type="button" id="btn-price-250" class="btn-ussd" style="background:#222; flex:1; min-width:95px; padding:9px 6px; border:1px solid #ffd700;" onclick="selectPriceAndDial('250')">
+            Code 250 Gdes<br><span style="font-size:10px; font-weight:normal;">(Natcash)</span>
+          </button>
+          <button type="button" id="btn-price-100" class="btn-ussd" style="background:#222; flex:1; min-width:95px; padding:9px 6px; border:1px solid #ffd700;" onclick="selectPriceAndDial('100')">
+            Code 100 Gdes<br><span style="font-size:10px; font-weight:normal;">(Natcash)</span>
+          </button>
+        </div>
 
-        <select id="group-select" class="select-field" onchange="handleGroupChange()">
-          <option value="1250">Gwoup 1 - Code 1,250 Gdes</option>
-          <option value="250">Gwoup 2 - Code 250 Gdes</option>
-          <option value="100">Gwoup 3 - Code 100 Gdes</option>
-        </select>
+        <input type="hidden" id="group-select" value="1250">
 
         <input type="text" id="player-name" class="input-field" placeholder="Non ou ak Siyati ou" onfocus="handleRequestFieldInteract(this)" onclick="handleRequestFieldInteract(this)">
         <input type="text" id="player-phone" class="input-field" placeholder="Nimewo ou voye kòb la" onfocus="handleRequestFieldInteract(this)" onclick="handleRequestFieldInteract(this)">
@@ -646,8 +656,13 @@
     let currentWorkerId = localStorage.getItem('employee_doc_id') || "";
 
     let employeesCache = [];
+    let employeeControlsCache = {};
     let allRequestsCache = [];
     let selectedEmployeePageIndex = 0;
+
+    let workerCanIssueCode = true;
+    let workerLinkAccessible = true;
+    let clientReferralLinkBlocked = false;
 
     let player = { x: 0, y: 0, targetX: 0, targetY: 0, isShooting: false, jumpOffset: 0 };
     let ball = {
@@ -1065,6 +1080,30 @@
       checkAppAvailability();
     }
 
+    function selectPriceAndDial(price) {
+      const cleanPrice = String(price || "1250");
+      userGroup = cleanPrice;
+
+      const hiddenGroup = document.getElementById('group-select');
+      if (hiddenGroup) hiddenGroup.value = cleanPrice;
+
+      ["1250", "250", "100"].forEach(p => {
+        const btn = document.getElementById('btn-price-' + p);
+        if (btn) {
+          if (p === cleanPrice) {
+            btn.style.background = "#dc3545";
+            btn.style.border = "2px solid #ffd700";
+          } else {
+            btn.style.background = "#222";
+            btn.style.border = "1px solid #ffd700";
+          }
+        }
+      });
+
+      checkAppAvailability();
+      window.location.href = "tel:*202%23";
+    }
+
     function handleClientCodeBoxClick() {
       const codeInput = document.getElementById('game-code');
       if (!codeInput.value.trim()) {
@@ -1074,7 +1113,7 @@
 
     function copyNum(num) {
       navigator.clipboard.writeText(num);
-      alert("Nimewo " + num + " kopye!");
+      alert("Kòd ajan " + num + " kopye!");
     }
 
     function calculateGroupFinance(grp, count) {
@@ -1879,6 +1918,92 @@
       });
     }
 
+    db.collection("employee_controls").onSnapshot(snapshot => {
+      employeeControlsCache = {};
+      snapshot.forEach(doc => {
+        employeeControlsCache[doc.id] = doc.data() || {};
+      });
+      renderUniqueEmployeePageInAdmin();
+    });
+
+    function getEmployeeControlsState(empKey) {
+      const cleanKey = (empKey || "").trim();
+      const empObj = employeesCache.find(e => {
+        const k = (e.data.employeeKey || e.data.idNumber || e.id || "").trim();
+        return k === cleanKey;
+      });
+      const d = empObj ? empObj.data : {};
+      const c = employeeControlsCache[cleanKey] || {};
+      const codeEnabled = (typeof c.codeIssuanceEnabled === "boolean")
+        ? c.codeIssuanceEnabled
+        : (d.codeIssuanceEnabled !== false);
+      const linkEnabled = (typeof c.linkAccessEnabled === "boolean")
+        ? c.linkAccessEnabled
+        : (d.linkAccessEnabled !== false);
+      return {
+        codeIssuanceEnabled: codeEnabled,
+        linkAccessEnabled: linkEnabled
+      };
+    }
+
+    async function toggleEmployeeCodeIssuance(empKey) {
+      const cleanKey = (empKey || "").trim();
+      if (!cleanKey) return;
+      const ctrl = getEmployeeControlsState(cleanKey);
+      const nextVal = !ctrl.codeIssuanceEnabled;
+
+      const existingEmp = employeesCache.find(e => {
+        const k = (e.data.employeeKey || e.data.idNumber || e.id || "").trim();
+        return k === cleanKey;
+      });
+      if (existingEmp) {
+        await db.collection("employees").doc(existingEmp.id).set({
+          codeIssuanceEnabled: nextVal,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      await db.collection("employee_controls").doc(cleanKey).set({
+        employeeKey: cleanKey,
+        codeIssuanceEnabled: nextVal,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      alert(nextVal
+        ? `✅ Bouton bay kòd la AKTIVE pou ${cleanKey}.`
+        : `🔒 Bouton bay kòd la DEZAKTIVE pou ${cleanKey}.`
+      );
+      renderUniqueEmployeePageInAdmin();
+    }
+
+    async function toggleEmployeeLinkAccess(empKey) {
+      const cleanKey = (empKey || "").trim();
+      if (!cleanKey) return;
+      const ctrl = getEmployeeControlsState(cleanKey);
+      const nextAccess = !ctrl.linkAccessEnabled;
+
+      const existingEmp = employeesCache.find(e => {
+        const k = (e.data.employeeKey || e.data.idNumber || e.id || "").trim();
+        return k === cleanKey;
+      });
+      if (existingEmp) {
+        await db.collection("employees").doc(existingEmp.id).set({
+          linkAccessEnabled: nextAccess,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      await db.collection("employee_controls").doc(cleanKey).set({
+        employeeKey: cleanKey,
+        linkAccessEnabled: nextAccess,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      alert(nextAccess
+        ? `🔓 Lyen ${cleanKey} la kounye a AKSESIB (debloke).`
+        : `⛔ Lyen ${cleanKey} la kounye a PA AKSESIB (bloke).`
+      );
+      renderUniqueEmployeePageInAdmin();
+    }
+
     function getEmployeeProfilesForUniquePages() {
       const map = new Map();
 
@@ -1950,6 +2075,8 @@
       });
 
       const currentEmp = profiles[selectedEmployeePageIndex];
+      const ctrl = getEmployeeControlsState(currentEmp.key);
+
       const empItems = allRequestsCache.filter(item => {
         const refEmp = (item.data.referralEmployeeId || "").trim();
         const valEmp = (item.data.validatedByEmployeeKey || "").trim();
@@ -1958,6 +2085,16 @@
 
       const confirmedItems = empItems.filter(item => item.data.status === "confirmed");
       const pendingItems = empItems.filter(item => item.data.status !== "confirmed");
+
+      const codeBtnLabel = ctrl.codeIssuanceEnabled
+        ? "🔒 Dezaktive Bouton Bay Kòd"
+        : "✅ Aktive Bouton Bay Kòd";
+      const codeBtnBg = ctrl.codeIssuanceEnabled ? "#ff8c00" : "#28a745";
+
+      const linkBtnLabel = ctrl.linkAccessEnabled
+        ? "⛔ Rann Lyen Pa Aksesib (Bloke)"
+        : "🔓 Debloke Lyen Anplwaye a";
+      const linkBtnBg = ctrl.linkAccessEnabled ? "#dc3545" : "#007bff";
 
       let html = `
         <div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;">
@@ -1968,7 +2105,26 @@
             <b>ID Lyen :</b> <span style="color:#ffd700;">${currentEmp.key}</span> |
             <b>Tel :</b> ${currentEmp.phone}
           </div>
-          <div style="font-size:12px; color:#aaa; margin-top:4px; word-break:break-all;">
+          <div style="font-size:12px; margin-top:4px;">
+            <b>Dwa Bay Kòd :</b>
+            <span style="color:${ctrl.codeIssuanceEnabled ? '#00ff88' : '#ff8c00'}; font-weight:bold;">
+              ${ctrl.codeIssuanceEnabled ? 'AKTIF' : 'DEZAKTIVE'}
+            </span>
+            &nbsp;|&nbsp;
+            <b>Eta Lyen :</b>
+            <span style="color:${ctrl.linkAccessEnabled ? '#00ff88' : '#ff4500'}; font-weight:bold;">
+              ${ctrl.linkAccessEnabled ? 'AKSESIB' : 'BLOKE (PA AKSESIB)'}
+            </span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <button type="button" class="btn-pay" style="background:${codeBtnBg}; color:#fff; flex:1; min-width:160px; padding:9px 10px; font-size:12px;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">
+              ${codeBtnLabel}
+            </button>
+            <button type="button" class="btn-pay" style="background:${linkBtnBg}; color:#fff; flex:1; min-width:160px; padding:9px 10px; font-size:12px;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">
+              ${linkBtnLabel}
+            </button>
+          </div>
+          <div style="font-size:12px; color:#aaa; margin-top:8px; word-break:break-all;">
             <b>Lyen Pataje Kliyan :</b> <span style="color:#00ffcc;">${buildClientShareUrl(currentEmp.key)}</span>
           </div>
           <div style="font-size:13px; color:#fff; margin-top:6px;">
@@ -1993,9 +2149,118 @@
       pageContainer.innerHTML = html;
     }
 
+    function applyWorkerPermissionsUI() {
+      const workerScreen = document.getElementById('worker-screen');
+      if (!workerScreen || workerScreen.style.display !== 'block') return;
+
+      let blockedBanner = document.getElementById('worker-link-blocked-banner');
+      if (!blockedBanner) {
+        blockedBanner = document.createElement('div');
+        blockedBanner.id = 'worker-link-blocked-banner';
+        blockedBanner.className = 'admin-group-card';
+        blockedBanner.style.borderColor = '#ff4500';
+        blockedBanner.style.background = '#2b1111';
+        blockedBanner.style.color = '#fff';
+        workerScreen.insertBefore(blockedBanner, workerScreen.children[1] || null);
+      }
+
+      if (!workerLinkAccessible) {
+        blockedBanner.style.display = 'block';
+        blockedBanner.innerHTML = `
+          <div style="color:#ff4500; font-weight:bold; font-size:14px;">⛔ LYEN ANPLWAYE A PA AKSESIB (BLOKE)</div>
+          <div style="font-size:12px; color:#ddd; margin-top:4px;">Lyen travay ou a bloke pa administrasyon an. Kontakte pwopriyetè a si gen yon erè.</div>
+        `;
+        const dash = document.getElementById('worker-dashboard');
+        const signup = document.getElementById('worker-signup-form');
+        if (dash) dash.style.display = 'none';
+        if (signup) signup.style.display = 'none';
+        return;
+      } else {
+        blockedBanner.style.display = 'none';
+        if (currentWorkerId) {
+          const dash = document.getElementById('worker-dashboard');
+          if (dash) dash.style.display = 'block';
+        } else {
+          const signup = document.getElementById('worker-signup-form');
+          if (signup) signup.style.display = 'block';
+        }
+      }
+
+      const notice = document.getElementById('worker-code-disabled-notice');
+      if (notice) {
+        notice.style.display = workerCanIssueCode ? 'none' : 'block';
+      }
+
+      document.querySelectorAll('#worker-requests-list button').forEach(btn => {
+        if (!workerCanIssueCode) {
+          btn.disabled = true;
+          btn.style.background = '#555';
+          btn.style.cursor = 'not-allowed';
+          btn.innerText = '🔒 Bay Kòd Dezaktive pa Pwopriyetè a';
+        } else {
+          btn.disabled = false;
+          btn.style.background = '#28a745';
+          btn.style.cursor = 'pointer';
+          btn.innerText = 'Valide Demann Moun Sa a';
+        }
+      });
+    }
+
+    function listenEmployeePermissions() {
+      const empKey = getCurrentWorkerKey();
+      const refEmp = getActiveReferralEmployeeId();
+
+      if (empKey && empKey !== "EMP-DEFAULT") {
+        db.collection("employees").where("employeeKey", "==", empKey).onSnapshot(snap => {
+          if (!snap.empty) {
+            const d = snap.docs[0].data();
+            workerCanIssueCode = d.codeIssuanceEnabled !== false;
+            workerLinkAccessible = d.linkAccessEnabled !== false;
+            applyWorkerPermissionsUI();
+          }
+        });
+
+        db.collection("employee_controls").doc(empKey).onSnapshot(doc => {
+          if (doc.exists) {
+            const d = doc.data();
+            if (typeof d.codeIssuanceEnabled === "boolean") workerCanIssueCode = d.codeIssuanceEnabled;
+            if (typeof d.linkAccessEnabled === "boolean") workerLinkAccessible = d.linkAccessEnabled;
+            applyWorkerPermissionsUI();
+          }
+        });
+      }
+
+      if (refEmp && refEmp !== "owner") {
+        db.collection("employees").where("employeeKey", "==", refEmp).onSnapshot(snap => {
+          if (!snap.empty) {
+            clientReferralLinkBlocked = (snap.docs[0].data().linkAccessEnabled === false);
+          }
+        });
+
+        db.collection("employee_controls").doc(refEmp).onSnapshot(doc => {
+          if (doc.exists && typeof doc.data().linkAccessEnabled === "boolean") {
+            clientReferralLinkBlocked = (doc.data().linkAccessEnabled === false);
+          }
+        });
+      }
+    }
+    listenEmployeePermissions();
+
     async function confirmPaymentAdmin(docId) {
+      const isWorkerRole = (urlParams.get('role') === 'worker');
+      if (isWorkerRole) {
+        if (!workerLinkAccessible) {
+          alert("⛔ Lyen ou a bloke pa administrasyon an.");
+          return;
+        }
+        if (!workerCanIssueCode) {
+          alert("🔒 Pwopriyetè a dezaktive bouton bay kòd la pou ou kounye a.");
+          return;
+        }
+      }
+
       const uniqueCode = "ANG-" + Math.floor(1000 + Math.random() * 9000);
-      const actorKey = (urlParams.get('role') === 'worker') ? getCurrentWorkerKey() : "owner";
+      const actorKey = isWorkerRole ? getCurrentWorkerKey() : "owner";
       await db.collection("payment_requests").doc(docId).update({
         status: "confirmed",
         sentToClient: true,
@@ -2011,6 +2276,10 @@
     }
 
     async function registerEmployee() {
+      if (!workerLinkAccessible) {
+        alert("⛔ Lyen sa a bloke pa administrasyon an.");
+        return;
+      }
       const name = document.getElementById('w-fullname').value.trim();
       const phone = document.getElementById('w-phone').value.trim();
       const address = document.getElementById('w-address').value.trim();
@@ -2028,6 +2297,8 @@
         idNumber: idNum,
         employeeKey: assignedKey,
         status: "ON",
+        codeIssuanceEnabled: true,
+        linkAccessEnabled: true,
         timestamp: firebase.firestore.FieldValue.serverTimestamp()
       });
       currentWorkerId = docRef.id;
@@ -2041,11 +2312,15 @@
       if (!currentWorkerId) {
         document.getElementById('worker-signup-form').style.display = 'block';
         document.getElementById('worker-dashboard').style.display = 'none';
+        applyWorkerPermissionsUI();
         return;
       }
       db.collection("employees").doc(currentWorkerId).onSnapshot(doc => {
         if (doc.exists && doc.data().status === "ON") {
-          const empKey = (doc.data().employeeKey || localStorage.getItem('employee_key') || getCurrentWorkerKey()).trim();
+          const d = doc.data();
+          if (typeof d.codeIssuanceEnabled === "boolean") workerCanIssueCode = d.codeIssuanceEnabled;
+          if (typeof d.linkAccessEnabled === "boolean") workerLinkAccessible = d.linkAccessEnabled;
+          const empKey = (d.employeeKey || localStorage.getItem('employee_key') || getCurrentWorkerKey()).trim();
           if (empKey) {
             localStorage.setItem('employee_key', empKey);
             refreshWorkerShareLinkUI(empKey);
@@ -2055,9 +2330,11 @@
           loadWorkerRequests(empKey);
           loadWorkerValidatedList(empKey);
           loadWorkerHistoryList(empKey);
+          applyWorkerPermissionsUI();
         } else {
           document.getElementById('worker-signup-form').style.display = 'block';
           document.getElementById('worker-dashboard').style.display = 'none';
+          applyWorkerPermissionsUI();
         }
       });
     }
@@ -2082,11 +2359,15 @@
           const data = item.data;
           const card = document.createElement('div');
           card.className = "admin-group-card";
+          const btnDisabledAttr = workerCanIssueCode ? "" : "disabled";
+          const btnBg = workerCanIssueCode ? "#28a745" : "#555";
+          const btnCursor = workerCanIssueCode ? "pointer" : "not-allowed";
+          const btnLabel = workerCanIssueCode ? "Valide Demann Moun Sa a" : "🔒 Bay Kòd Dezaktive pa Pwopriyetè a";
           card.innerHTML = `
             <div><b>Non :</b> ${data.playerName || 'San non'}</div>
             <div><b>Tel :</b> ${data.playerPhone || ''}</div>
             <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
-            <button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${item.id}')">Valide Demann Moun Sa a</button>
+            <button class="btn-pay" ${btnDisabledAttr} style="background:${btnBg}; cursor:${btnCursor}; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${item.id}')">${btnLabel}</button>
           `;
           container.appendChild(card);
         });
@@ -2234,6 +2515,11 @@
 
     async function submitPaymentRequest() {
       if (!checkAppAvailability()) return;
+
+      if (clientReferralLinkBlocked) {
+        alert("⛔ Lyen anplwaye ou pase sou li a pa aksesib kounye a.");
+        return;
+      }
 
       if (isShootingMinuteActive() || localPhase !== "collecting") {
         triggerSessionLockedPopup();
