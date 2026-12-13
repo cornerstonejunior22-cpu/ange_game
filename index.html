@@ -177,18 +177,28 @@
 
     #winner-banner-modal {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.94); z-index: 10020; align-items: center; justify-content: center; padding: 20px;
+      background: rgba(0, 0, 0, 0.94); z-index: 10020; align-items: center; justify-content: center; padding: 15px; overflow-y: auto;
     }
     .winner-box {
       position: relative;
       background: #1e1e1e; border: 2px solid #ffd700; border-radius: 15px;
-      padding: 20px; text-align: left; width: 92%; max-width: 380px;
+      padding: 18px; text-align: left; width: 95%; max-width: 420px;
+      max-height: 90vh; overflow-y: auto;
       box-shadow: 0 0 25px rgba(255, 215, 0, 0.25);
     }
     .btn-close-winner-small {
       position: absolute; top: 10px; right: 10px;
       background: #dc3545; color: #fff; border: none; border-radius: 12px;
       padding: 5px 10px; font-size: 11px; font-weight: bold; cursor: pointer;
+    }
+    .winner-group-block {
+      background: #141414; border: 1px solid #ffd700; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px;
+    }
+    .winner-group-header {
+      color: #ffd700; font-weight: bold; font-size: 13px;
+      border-bottom: 1px dashed #444; padding-bottom: 4px; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .winner-detail-row {
       background: #141414; border: 1px solid #333; border-radius: 8px;
@@ -205,7 +215,16 @@
     }
     .paid-badge {
       display: inline-block; background: #28a745; color: #fff; font-weight: bold;
-      padding: 4px 10px; border: none; border-radius: 12px; font-size: 11px; margin-top: 6px;
+      padding: 3px 9px; border: none; border-radius: 12px; font-size: 10px; margin-top: 4px;
+    }
+    .admin-summary-table {
+      width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px;
+    }
+    .admin-summary-table th, .admin-summary-table td {
+      border: 1px solid #444; padding: 6px 5px; text-align: left; vertical-align: top;
+    }
+    .admin-summary-table th {
+      background: #252210; color: #ffd700;
     }
   </style>
 </head>
@@ -364,7 +383,7 @@
     </div>
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1c190d;">
-      <div class="group-title">🏆 Rezilta Gayan Sesyon an</div>
+      <div class="group-title">🏆 Rezilta Gayan Sesyon an (Tout 3 Gwoup yo)</div>
       <div id="admin-winner-quick-summary" style="font-size: 12px; color: #ddd;">
         Pa gen gayan detekte pou kounye a.
       </div>
@@ -486,19 +505,12 @@
     </div>
   </div>
 
-  <!-- Bwat Pop-up tout ekran pou di men GAYAN (SÈLMAN LÈ GEN AU MWENS 1 JWÈ NAN SESYON AN) -->
+  <!-- Bwat Pop-up tout ekran pou di men GAYAN TOUT GWOUP YO (SÈLMAN LÈ GEN AU MWENS 1 JWÈ NAN YON GWOUP) -->
   <div id="winner-banner-modal">
     <div class="winner-box">
       <button class="btn-close-winner-small" onclick="closeWinnerModalForPlayer()">✕ Fèmen</button>
-      <h2 style="color: #ffd700; margin-bottom: 12px; text-align: center;">🏆 GANYAN SESYON AN 🏆</h2>
-      <div class="winner-detail-row"><b>NON GAYAN :</b> <span style="color: #00ffcc;" id="winner-name-display">---</span></div>
-      <div class="winner-detail-row"><b>KÒD LI :</b> <span style="color: #ffd700;" id="winner-code-display">---</span></div>
-      <div class="winner-detail-row">
-        <b>KANTITE KÒB LI GAGNE :</b><br>
-        <span style="color: #ffd700; font-size: 16px;" id="winner-amount-display">2,000 Gdes</span><br>
-        <span style="color: #00ffcc; font-size: 12px;" id="winner-amount-words-display">De Mil Gourdes</span>
-      </div>
-      <div id="player-winner-paid-status" style="text-align: center;"></div>
+      <h2 style="color: #ffd700; margin-bottom: 12px; text-align: center; padding-right: 55px;">🏆 GAYAN SESYON AN 🏆</h2>
+      <div id="player-winners-list-container"></div>
     </div>
   </div>
 
@@ -536,6 +548,7 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
+    const ALL_GROUPS = ["1250", "250", "100"];
     const MAX_PLAYERS_PER_SESSION = 5000;
 
     const SECRET_WINNER_NAMES = [
@@ -646,7 +659,13 @@
     let clockOffsetMs = 0;
     let phaseSwitchInProgress = false;
     let lastCompletedPhaseKey = "";
-    let pendingWinnerPayloadToShowAfterShooting = null;
+
+    const announcedWinnersCache = {
+      "1250": null,
+      "250": null,
+      "100": null
+    };
+    let pendingWinnersMapAfterShooting = {};
 
     let isAppAvailable = true;
     let nextAvailableHour = "---";
@@ -795,7 +814,7 @@
 
     async function startNewGatheringCycle() {
       const nextCycle = localCycle + 1;
-      for (const grp of ["1250", "250", "100"]) {
+      for (const grp of ALL_GROUPS) {
         try { await settleGroupSessionIntoReserve(grp, nextCycle); } catch (e) {}
       }
       resetLocalPlayerForNewGathering();
@@ -803,7 +822,7 @@
     }
 
     async function forceStartShootingMinute() {
-      for (const grp of ["1250", "250", "100"]) {
+      for (const grp of ALL_GROUPS) {
         try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
       }
       await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
@@ -820,7 +839,7 @@
       try {
         if (localPhase === "collecting") {
           closeBlockedPopup();
-          for (const grp of ["1250", "250", "100"]) {
+          for (const grp of ALL_GROUPS) {
             try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
           }
           await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
@@ -842,12 +861,19 @@
             try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
           }
 
-          if (pendingWinnerPayloadToShowAfterShooting && (parseInt(pendingWinnerPayloadToShowAfterShooting.playersInSession, 10) || 0) > 0) {
-            const pWin = pendingWinnerPayloadToShowAfterShooting;
-            pendingWinnerPayloadToShowAfterShooting = null;
-            showWinnerModalWithAutoHide(pWin.group, pWin);
+          const hasPending = Object.values(pendingWinnersMapAfterShooting).some(
+            w => w && (parseInt(w.playersInSession, 10) || 0) > 0
+          );
+          if (hasPending) {
+            ALL_GROUPS.forEach(g => {
+              if (pendingWinnersMapAfterShooting[g]) {
+                announcedWinnersCache[g] = pendingWinnersMapAfterShooting[g];
+              }
+            });
+            pendingWinnersMapAfterShooting = {};
+            showAllGroupsWinnersModalWithAutoHide(localCycle);
           } else {
-            pendingWinnerPayloadToShowAfterShooting = null;
+            pendingWinnersMapAfterShooting = {};
           }
 
           await new Promise(resolve => setTimeout(resolve, 10500));
@@ -1087,7 +1113,7 @@
       const hiddenGroup = document.getElementById('group-select');
       if (hiddenGroup) hiddenGroup.value = cleanPrice;
 
-      ["1250", "250", "100"].forEach(p => {
+      ALL_GROUPS.forEach(p => {
         const btn = document.getElementById('btn-price-' + p);
         if (btn) {
           if (p === cleanPrice) {
@@ -1414,7 +1440,109 @@
       }
     }
 
-    function populateWinnerModalsFromData(grp, data) {
+    function formatGroupLabel(grp) {
+      const g = String(grp);
+      if (g === "1250") return "1,250 Gdes";
+      if (g === "250") return "250 Gdes";
+      if (g === "100") return "100 Gdes";
+      return g + " Gdes";
+    }
+
+    function renderAllGroupsWinnersUI() {
+      const playerContainer = document.getElementById('player-winners-list-container');
+      const quickSummary = document.getElementById('admin-winner-quick-summary');
+
+      const activeEntries = ALL_GROUPS
+        .map(g => ({ grp: g, data: announcedWinnersCache[g] }))
+        .filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
+
+      if (playerContainer) {
+        if (activeEntries.length === 0) {
+          playerContainer.innerHTML = '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>';
+        } else {
+          playerContainer.innerHTML = activeEntries.map(({ grp, data }) => {
+            const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+            const winnerCode = data.winnerCode || generateOwnerSecretCode();
+            const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+            const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
+            const rawAmount = safePrizeNum.toLocaleString() + " Gdes";
+            const wordsAmount = amountToWordsHT(safePrizeNum);
+            const isPaid = data.paid === true;
+
+            return `
+              <div class="winner-group-block">
+                <div class="winner-group-header">
+                  <span>🔹 Gwoup ${formatGroupLabel(grp)}</span>
+                  ${isPaid ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}
+                </div>
+                <div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div>
+                <div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div>
+                <div>
+                  <b>KANTITE KÒB LI GAGNE :</b><br>
+                  <span style="color:#ffd700; font-size:15px;"><b>${rawAmount}</b></span>
+                  <span style="color:#00ffcc; font-size:12px;"> (${wordsAmount})</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (quickSummary) {
+        if (activeEntries.length === 0) {
+          quickSummary.innerHTML = 'Pa gen gayan detekte pou kounye a.';
+        } else {
+          let rowsHTML = activeEntries.map(({ grp, data }) => {
+            const pCount = parseInt(data.playersInSession, 10) || 0;
+            const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+            const winnerCode = data.winnerCode || generateOwnerSecretCode();
+            const winnerPhone = (data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---";
+            const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+            const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, pCount);
+            const rawAmount = safePrizeNum.toLocaleString() + " Gdes";
+            const wordsAmount = amountToWordsHT(safePrizeNum);
+            const isPaid = data.paid === true;
+            const fin = calculateGroupFinance(grp, pCount);
+
+            return `
+              <tr>
+                <td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td>
+                <td>
+                  <b style="color:#00ffcc;">${winnerName}</b><br>
+                  <span style="color:#ffd700;">${winnerCode}</span><br>
+                  <span>Tel: ${winnerPhone}</span>
+                  ${isPaid ? '<br><span class="paid-badge">✓ PEYE</span>' : ''}
+                </td>
+                <td>
+                  <b style="color:#ffd700;">${rawAmount}</b><br>
+                  <span style="color:#00ffcc; font-size:10px;">${wordsAmount}</span><br>
+                  <span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span>
+                </td>
+                <td style="text-align:center;">
+                  <button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          quickSummary.innerHTML = `
+            <table class="admin-summary-table">
+              <thead>
+                <tr>
+                  <th>Gwoup</th>
+                  <th>Gayan & Kòd</th>
+                  <th>Kòb Gayan / Pwop.</th>
+                  <th>Aksyon</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHTML}</tbody>
+            </table>
+          `;
+        }
+      }
+    }
+
+    function populateAdminSingleWinnerModal(grp, data) {
       const targetGrp = String(data.group || grp || "1250");
       currentWinnerGroup = targetGrp;
 
@@ -1428,14 +1556,6 @@
       const wordsAmount = amountToWordsHT(safePrizeNum);
       const isPaid = data.paid === true;
 
-      document.getElementById('winner-name-display').innerText = winnerName;
-      document.getElementById('winner-code-display').innerText = winnerCode;
-      document.getElementById('winner-amount-display').innerText = rawAmount;
-      document.getElementById('winner-amount-words-display').innerText = wordsAmount;
-      document.getElementById('player-winner-paid-status').innerHTML = isPaid
-        ? '<span class="paid-badge">✓ PEYE</span>'
-        : '';
-
       document.getElementById('admin-winner-name-display').innerText = winnerName;
       document.getElementById('admin-winner-code-display').innerText = winnerCode;
       document.getElementById('admin-winner-phone-display').innerText = winnerPhone;
@@ -1445,21 +1565,14 @@
       document.getElementById('admin-winner-paid-status').innerHTML = isPaid
         ? '<span class="paid-badge">✓ GAYAN SA A PEYE</span>'
         : '';
+    }
 
-      const quickSummary = document.getElementById('admin-winner-quick-summary');
-      if (quickSummary) {
-        quickSummary.innerHTML = `
-          <div class="winner-row-inline">
-            <div>
-              <div><b>GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div>
-              <div><b>KÒD :</b> <span style="color:#ffd700;">${winnerCode}</span></div>
-              <div><b>Tel :</b> ${winnerPhone}</div>
-              <div><b>KÒB :</b> <span style="color:#ffd700;">${rawAmount}</span> (${wordsAmount})</div>
-              ${isPaid ? '<span class="paid-badge">✓ PEYE</span>' : ''}
-            </div>
-            <button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${targetGrp}')">Voye nan Paj Peye ➡️</button>
-          </div>
-        `;
+    function populateWinnerModalsFromData(grp, data) {
+      const targetGrp = String((data && data.group) || grp || "1250");
+      announcedWinnersCache[targetGrp] = data;
+      renderAllGroupsWinnersUI();
+      if (data) {
+        populateAdminSingleWinnerModal(targetGrp, data);
       }
     }
 
@@ -1468,6 +1581,8 @@
       db.collection("winners_announced").doc("group_" + targetGrp).get().then(doc => {
         if (doc.exists) {
           populateWinnerModalsFromData(targetGrp, doc.data());
+        } else if (announcedWinnersCache[targetGrp]) {
+          populateAdminSingleWinnerModal(targetGrp, announcedWinnersCache[targetGrp]);
         }
         document.getElementById('admin-winner-banner-modal').style.display = 'flex';
       });
@@ -1480,6 +1595,7 @@
       loadEmployeesList();
       loadHistoryList();
       renderUniqueEmployeePageInAdmin();
+      renderAllGroupsWinnersUI();
     }
 
     function closeAdminPanel() { document.getElementById('secret-admin-modal').style.display = 'none'; }
@@ -1489,8 +1605,10 @@
         clearTimeout(winnerAutoHideTimer);
         winnerAutoHideTimer = null;
       }
-      const grp = currentWinnerGroup || userGroup || "1250";
-      localStorage.setItem("winner_dismissed_" + grp + "_cycle_" + localCycle, "true");
+      ALL_GROUPS.forEach(g => {
+        localStorage.setItem("winner_dismissed_" + g + "_cycle_" + localCycle, "true");
+      });
+      localStorage.setItem("winner_dismissed_all_cycle_" + localCycle, "true");
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
     }
@@ -1570,7 +1688,7 @@
     }
 
     function listenAllGroups() {
-      ["1250", "250", "100"].forEach(grp => {
+      ALL_GROUPS.forEach(grp => {
         const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
         const blockRef = db.collection("game_blocks").doc("block_" + grp);
 
@@ -1711,6 +1829,7 @@
       myShotsUsed = 0;
 
       localStorage.removeItem("winner_dismissed_" + grp + "_cycle_" + settledCycleId);
+      localStorage.removeItem("winner_dismissed_all_cycle_" + settledCycleId);
       clearClientCodeBox(true);
     }
 
@@ -1734,7 +1853,7 @@
         return;
       }
 
-      for (const grp of ["1250", "250", "100"]) {
+      for (const grp of ALL_GROUPS) {
         const { activePlayers } = await getStrictActiveSessionPlayers(grp, localCycle);
         const match = activePlayers.find(p => {
           const samePhone = forcedWinnerPhone && String(p.playerPhone || "").trim() === forcedWinnerPhone;
@@ -1763,7 +1882,7 @@
       forcedWinnerName = "";
       document.getElementById('forced-winner-phone').value = "";
       document.getElementById('forced-winner-name').value = "";
-      for (const grp of ["1250", "250", "100"]) {
+      for (const grp of ALL_GROUPS) {
         await db.collection("game_blocks").doc("block_" + grp).set({
           sessionWinnerDeclared: false,
           sessionWinnerMode: "",
@@ -2742,18 +2861,25 @@
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
-    function showWinnerModalWithAutoHide(grp, winnerData) {
-      const pCount = parseInt(winnerData && winnerData.playersInSession, 10) || 0;
-      if (pCount <= 0) {
+    function showAllGroupsWinnersModalWithAutoHide(targetCycle = localCycle) {
+      const hasAnyWinner = ALL_GROUPS.some(g => {
+        const d = announcedWinnersCache[g];
+        return d && (parseInt(d.playersInSession, 10) || 0) > 0;
+      });
+      if (!hasAnyWinner) {
         document.getElementById('winner-banner-modal').style.display = 'none';
         return;
       }
       if (isShootingMinuteActive()) {
-        pendingWinnerPayloadToShowAfterShooting = { ...(winnerData || {}), group: grp || (winnerData && winnerData.group) || "1250" };
+        ALL_GROUPS.forEach(g => {
+          if (announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0) {
+            pendingWinnersMapAfterShooting[g] = announcedWinnersCache[g];
+          }
+        });
         return;
       }
       exitArenaBackToSetup();
-      populateWinnerModalsFromData(grp, winnerData);
+      renderAllGroupsWinnersUI();
       document.getElementById('winner-banner-modal').style.display = 'flex';
 
       if (winnerAutoHideTimer) {
@@ -2765,34 +2891,42 @@
     }
 
     function listenToWinnersAnnouncements() {
-      ["1250", "250", "100"].forEach(grp => {
+      ALL_GROUPS.forEach(grp => {
         db.collection("winners_announced").doc("group_" + grp).onSnapshot(doc => {
           if (doc.exists) {
             const data = doc.data();
             const pCount = parseInt(data.playersInSession, 10) || 0;
+            const targetGrp = String(data.group || grp);
             if (pCount <= 0) {
-              document.getElementById('winner-banner-modal').style.display = 'none';
+              announcedWinnersCache[targetGrp] = null;
+              renderAllGroupsWinnersUI();
+              const stillAny = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
+              if (!stillAny) {
+                document.getElementById('winner-banner-modal').style.display = 'none';
+              }
               return;
             }
-            const targetGrp = data.group || grp;
+
             const winCycle = parseInt(data.cycleId, 10) || localCycle;
             populateWinnerModalsFromData(targetGrp, data);
 
-            const alreadyDismissed = localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true";
+            const alreadyDismissed =
+              localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true" ||
+              localStorage.getItem("winner_dismissed_all_cycle_" + winCycle) === "true";
+
             if (!alreadyDismissed && winCycle === localCycle) {
               if (isShootingMinuteActive()) {
-                pendingWinnerPayloadToShowAfterShooting = { ...data, group: targetGrp };
+                pendingWinnersMapAfterShooting[targetGrp] = { ...data, group: targetGrp };
               } else if (localPhase === "playing" && getRemainingSyncedSeconds() <= 0) {
-                showWinnerModalWithAutoHide(targetGrp, data);
+                showAllGroupsWinnersModalWithAutoHide(winCycle);
               }
             }
           } else {
-            if (currentWinnerGroup === grp) {
+            announcedWinnersCache[grp] = null;
+            renderAllGroupsWinnersUI();
+            const stillAny = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
+            if (!stillAny) {
               document.getElementById('winner-banner-modal').style.display = 'none';
-              const quickSummary = document.getElementById('admin-winner-quick-summary');
-              if (quickSummary) {
-                quickSummary.innerHTML = 'Pa gen gayan detekte pou kounye a.';
-              }
             }
           }
         });
@@ -2808,13 +2942,12 @@
 
       await settleGroupSessionIntoReserve(targetGroup, localCycle + 1);
 
-      document.getElementById('winner-banner-modal').style.display = 'none';
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
       alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye, sesyon an retounen a 0, epi rezèv pwopriyetè a sove nèt.");
     }
 
     async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
-      const targetGroup = String(grp || userGroup || "1250");
+      const targetGroup = String(grp || "1250");
       const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
       const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
@@ -2822,11 +2955,11 @@
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
 
       if (exactCount <= 0) {
-        pendingWinnerPayloadToShowAfterShooting = null;
-        document.getElementById('winner-banner-modal').style.display = 'none';
+        delete pendingWinnersMapAfterShooting[targetGroup];
+        announcedWinnersCache[targetGroup] = null;
         try { await winnerRef.delete(); } catch (e) {}
         await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
-        return;
+        return null;
       }
 
       const stats = calculateGroupFinance(targetGroup, exactCount);
@@ -2898,12 +3031,12 @@
       };
 
       localStorage.removeItem("winner_dismissed_" + targetGroup + "_cycle_" + activeCycle);
+      localStorage.removeItem("winner_dismissed_all_cycle_" + activeCycle);
       await winnerRef.set(winnerPayload);
 
+      announcedWinnersCache[targetGroup] = winnerPayload;
       if (isShootingMinuteActive()) {
-        pendingWinnerPayloadToShowAfterShooting = winnerPayload;
-      } else {
-        showWinnerModalWithAutoHide(targetGroup, winnerPayload);
+        pendingWinnersMapAfterShooting[targetGroup] = winnerPayload;
       }
 
       await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
@@ -2916,18 +3049,30 @@
           window.open(waLink, '_blank');
         }
       }
+
+      return winnerPayload;
     }
 
     async function determineSessionWinnerAtEnd(finishedCycleId = localCycle) {
-      const activeGroup = document.getElementById('group-select')
-        ? (document.getElementById('group-select').value || userGroup || "1250")
-        : (userGroup || "1250");
-      userGroup = activeGroup;
-
       if (isCodeValidated && currentPlayerSessionDocId) {
         await recordPlayerShotOrEnd(true);
       }
-      await finalizeSessionWinnerOnce(activeGroup, finishedCycleId);
+
+      let anyWinnerCreated = false;
+      for (const grp of ALL_GROUPS) {
+        const res = await finalizeSessionWinnerOnce(grp, finishedCycleId);
+        if (res && (parseInt(res.playersInSession, 10) || 0) > 0) {
+          anyWinnerCreated = true;
+        }
+      }
+
+      renderAllGroupsWinnersUI();
+
+      if (anyWinnerCreated && !isShootingMinuteActive()) {
+        showAllGroupsWinnersModalWithAutoHide(finishedCycleId);
+      } else if (!anyWinnerCreated) {
+        document.getElementById('winner-banner-modal').style.display = 'none';
+      }
     }
 
     const canvas = document.getElementById('game-canvas');
