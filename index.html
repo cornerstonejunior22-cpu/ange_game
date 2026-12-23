@@ -204,18 +204,13 @@
       background: #141414; border: 1px solid #333; border-radius: 8px;
       padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
     }
-    .winner-row-inline {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: #141414; border: 1px solid #ffd700; border-radius: 8px;
-      padding: 10px; margin-top: 8px; font-size: 12px;
-    }
-    .btn-send-winner-page {
-      background: #00ffcc; color: #000; font-weight: bold; border: none;
-      border-radius: 8px; padding: 8px 10px; font-size: 11px; cursor: pointer; white-space: nowrap;
-    }
     .paid-badge {
       display: inline-block; background: #28a745; color: #fff; font-weight: bold;
       padding: 3px 9px; border: none; border-radius: 12px; font-size: 10px; margin-top: 4px;
+    }
+    .verified-badge {
+      display: inline-block; background: #00b894; color: #000; font-weight: bold;
+      padding: 3px 9px; border-radius: 12px; font-size: 10px; margin-top: 4px;
     }
     .admin-summary-table {
       width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px;
@@ -226,6 +221,34 @@
     .admin-summary-table th {
       background: #252210; color: #ffd700;
     }
+    .btn-send-winner-page {
+      background: #00ffcc; color: #000; font-weight: bold; border: none;
+      border-radius: 8px; padding: 8px 10px; font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+
+    /* Modal Peman Entegre Tranzak (San kite paj app la) */
+    #tranzak-pay-modal {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.92); z-index: 10080; align-items: center; justify-content: center; padding: 12px;
+    }
+    .tranzak-modal-box {
+      position: relative; background: #181818; border: 2px solid #00ffcc; border-radius: 14px;
+      width: 100%; max-width: 460px; height: 86vh; max-height: 700px;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 25px rgba(0, 255, 204, 0.25);
+    }
+    .tranzak-modal-header {
+      background: #121212; padding: 10px 14px; border-bottom: 1px solid #333;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tranzak-modal-body {
+      flex: 1; position: relative; background: #0d0d0d; display: flex; flex-direction: column;
+    }
+    #tranzak-iframe {
+      width: 100%; height: 100%; border: none; background: #fff; display: none;
+    }
+    #tranzak-status-box {
+      padding: 18px; text-align: center; color: #fff; font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -235,6 +258,28 @@
       <h3 style="color: #ff4500; margin-bottom: 15px;">🔒 SESYON TIRE A AP DEWOULE (1 MIN)</h3>
       <p style="font-size: 14px; color: #fff;">Rasanbleman 4 minit la fini, faz tire 1 minit la kòmanse. Nouvo moun ki vle rasanble ap oblije tann 1 minit tire a fini pou yon lòt rasanbleman 4 minit louvri!</p>
       <button class="btn-action" style="margin-top: 16px; padding: 8px 16px; font-size: 13px; background: #007bff; color: #fff;" onclick="closeBlockedPopup()">OK</button>
+    </div>
+  </div>
+
+  <!-- MODAL PEMAN TRANZAK ENTEGRE (ANNDAN PAJ APP LA) -->
+  <div id="tranzak-pay-modal">
+    <div class="tranzak-modal-box">
+      <div class="tranzak-modal-header">
+        <div style="font-size:13px; font-weight:bold; color:#00ffcc;">⚡ Peman Otomatik Tranzak</div>
+        <button type="button" style="background:#dc3545; color:#fff; border:none; border-radius:10px; padding:5px 10px; font-size:11px; font-weight:bold; cursor:pointer;" onclick="closeTranzakModal()">✕ Fèmen</button>
+      </div>
+      <div class="tranzak-modal-body">
+        <div id="tranzak-status-box">
+          <div style="color:#ffd700; font-weight:bold; margin-bottom:8px;" id="tranzak-status-title">N ap prepare peman an...</div>
+          <div style="color:#ccc; font-size:12px; line-height:1.5;" id="tranzak-status-desc">
+            Rete sou paj sa a. Si Tranzak voye yon konfimasyon sou telefòn ou, valide l epi tann kòd inik ou a.
+          </div>
+          <div id="tranzak-fallback-wrap" style="display:none; margin-top:14px;">
+            <button type="button" class="btn-pay" style="background:#007bff; padding:8px 14px;" onclick="openTranzakPopupFallback()">Ouvri Fennèt Sekou Tranzak</button>
+          </div>
+        </div>
+        <iframe id="tranzak-iframe" allow="payment"></iframe>
+      </div>
     </div>
   </div>
 
@@ -304,28 +349,33 @@
 
       <div class="pay-section" id="pay-box">
         <p style="font-size: 12px; color: #ffd700; margin-bottom: 6px;">Achte kòd inik ou (1,250 / 250 / 100 Gdes)</p>
-        <div style="font-size: 12px; background: #222; padding: 8px; border-radius: 6px; margin-bottom: 8px; text-align: left; border-left: 3px solid #dc3545;">
-          <p><b>Kòd Ajan Natcash :</b> <span id="natcash-agent-code" style="color:#00ffcc; font-weight:bold;">378542</span> <button type="button" class="btn-pay" onclick="copyNum('378542')">Kopye</button></p>
-          <p style="font-size: 11px; color: #aaa; margin-top: 3px;">1. Kopye kòd ajan an, epi klike sou pri kòd ou vle a anba a.<br>2. Mete non ak telefòn ou epi mande kòd inik ou.</p>
+        <div style="font-size: 12px; background: #222; padding: 8px; border-radius: 6px; margin-bottom: 8px; text-align: left; border-left: 3px solid #00ffcc;">
+          <p style="font-size: 11px; color: #ccc; line-height: 1.45;">
+            1. Mete <b>Non ou</b> ak <b>Nimewo telefòn ou</b> anba a.<br>
+            2. Klike sou pri kòd ou vle a pou peye dirèkteman pa <b>Tranzak</b> sou paj sa a.<br>
+            3. Kòd inik ou ap parèt (oswa ajan w lan ap valide l).
+          </p>
         </div>
 
-        <p style="font-size: 11px; color: #00ffcc; margin-bottom: 5px; font-weight: bold;">Chwazi Pri Kòd Ou (Klike pou peye dirèk) :</p>
+        <input type="text" id="player-name" class="input-field" placeholder="Non ou ak Siyati ou" onfocus="handleRequestFieldInteract(this)" onclick="handleRequestFieldInteract(this)">
+        <input type="text" id="player-phone" class="input-field" placeholder="Nimewo telefòn ou pou peman an" onfocus="handleRequestFieldInteract(this)" onclick="handleRequestFieldInteract(this)">
+
+        <p style="font-size: 11px; color: #00ffcc; margin-top: 4px; margin-bottom: 5px; font-weight: bold;">Chwazi Pri Kòd Ou (Peye Otomatik Tranzak) :</p>
         <div style="display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap;">
-          <button type="button" id="btn-price-1250" class="btn-ussd" style="background:#dc3545; flex:1; min-width:95px; padding:9px 6px; border:2px solid #ffd700;" onclick="selectPriceAndDial('1250')">
-            Code 1,250 Gdes<br><span style="font-size:10px; font-weight:normal;">(Natcash)</span>
+          <button type="button" id="btn-price-1250" class="btn-ussd" style="background:#dc3545; flex:1; min-width:95px; padding:9px 6px; border:2px solid #ffd700;" onclick="selectPriceAndPay('1250')">
+            Code 1,250 Gdes<br><span style="font-size:10px; font-weight:normal;">(Tranzak)</span>
           </button>
-          <button type="button" id="btn-price-250" class="btn-ussd" style="background:#222; flex:1; min-width:95px; padding:9px 6px; border:1px solid #ffd700;" onclick="selectPriceAndDial('250')">
-            Code 250 Gdes<br><span style="font-size:10px; font-weight:normal;">(Natcash)</span>
+          <button type="button" id="btn-price-250" class="btn-ussd" style="background:#222; flex:1; min-width:95px; padding:9px 6px; border:1px solid #ffd700;" onclick="selectPriceAndPay('250')">
+            Code 250 Gdes<br><span style="font-size:10px; font-weight:normal;">(Tranzak)</span>
           </button>
-          <button type="button" id="btn-price-100" class="btn-ussd" style="background:#222; flex:1; min-width:95px; padding:9px 6px; border:1px solid #ffd700;" onclick="selectPriceAndDial('100')">
-            Code 100 Gdes<br><span style="font-size:10px; font-weight:normal;">(Natcash)</span>
+          <button type="button" id="btn-price-100" class="btn-ussd" style="background:#222; flex:1; min-width:95px; padding:9px 6px; border:1px solid #ffd700;" onclick="selectPriceAndPay('100')">
+            Code 100 Gdes<br><span style="font-size:10px; font-weight:normal;">(Tranzak)</span>
           </button>
         </div>
 
         <input type="hidden" id="group-select" value="1250">
 
-        <input type="text" id="player-name" class="input-field" placeholder="Non ou ak Siyati ou" onfocus="handleRequestFieldInteract(this)" onclick="handleRequestFieldInteract(this)">
-        <input type="text" id="player-phone" class="input-field" placeholder="Nimewo ou voye kòb la" onfocus="handleRequestFieldInteract(this)" onclick="handleRequestFieldInteract(this)">
+        <div id="client-payment-status" style="display:none; background:#142222; border:1px solid #00ffcc; color:#00ffcc; padding:7px 10px; border-radius:8px; font-size:11px; margin-bottom:6px;"></div>
 
         <button class="btn-action" style="font-size: 13px; padding: 8px;" onclick="submitPaymentRequest()">Mande Kòd Inik Mwen</button>
 
@@ -390,13 +440,16 @@
     </div>
 
     <div class="admin-group-card" style="border-color: #00ffcc; background: #142222;">
-      <div class="group-title" style="color: #00ffcc;">⚙️ Kontwòl Disponibilite App la</div>
+      <div class="group-title" style="color: #00ffcc;">⚙️ Kontwòl Disponibilite & Auto-Code</div>
       <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
         <input type="text" id="admin-next-hour" class="input-field" style="margin:0; flex:1;" placeholder="Mete lè a (ex: 18:30)">
         <button class="btn-pay" style="background:#007bff; padding: 9px 12px; margin:0;" onclick="publishNextHour()">Pibliye Lè</button>
       </div>
-      <button id="toggle-app-status-btn" class="btn-action" style="width:100%; font-size:13px; background:#28a745; color:#fff;" onclick="toggleAppAvailability()">
+      <button id="toggle-app-status-btn" class="btn-action" style="width:100%; font-size:13px; background:#28a745; color:#fff; margin-bottom:8px;" onclick="toggleAppAvailability()">
         ✅ App Disponib (Klike pou w Mete l an Poz)
+      </button>
+      <button id="toggle-auto-code-btn" class="btn-action" style="width:100%; font-size:13px; background:#00ffcc; color:#000;" onclick="toggleAutoCodeMode()">
+        ⚡ AUTO-CODE : ON (Klike pou pase sou Validasyon Manyèl Anplwaye)
       </button>
     </div>
 
@@ -505,7 +558,7 @@
     </div>
   </div>
 
-  <!-- Bwat Pop-up tout ekran pou di men GAYAN TOUT GWOUP YO (SÈLMAN LÈ GEN AU MWENS 1 JWÈ NAN YON GWOUP) -->
+  <!-- Bwat Pop-up tout ekran pou di men GAYAN TOUT GWOUP YO -->
   <div id="winner-banner-modal">
     <div class="winner-box">
       <button class="btn-close-winner-small" onclick="closeWinnerModalForPlayer()">✕ Fèmen</button>
@@ -514,7 +567,7 @@
     </div>
   </div>
 
-  <!-- Paj / Bwat Gayan pou Pwopriyetè (AVÈK TEL) -->
+  <!-- Paj / Bwat Gayan pou Pwopriyetè -->
   <div id="admin-winner-banner-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.94); z-index: 10060; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;">
     <div class="winner-box">
       <h2 style="color: #ffd700; margin-bottom: 10px; text-align: center;">🏆 PAJ GAYAN — PEMAN 🏆</h2>
@@ -528,7 +581,6 @@
       <div class="winner-detail-row"><b>Gwoup :</b> <span id="admin-winner-group-display">---</span> Gdes</div>
       <div id="admin-winner-paid-status" style="text-align: center; margin-bottom: 8px;"></div>
 
-      <a href="tel:*202%23" class="btn-action" style="display: block; text-align: center; text-decoration: none; margin-top: 10px; width: 100%; background: #007bff; color: #fff;">📞 *202# Voye Kòb la</a>
       <button class="btn-action" style="margin-top: 10px; width: 100%; background: #28a745; color: #fff;" onclick="payWinnerAndReset()">Konfime Gayan Sa a Peye ✓</button>
       <button class="btn-action" style="margin-top: 10px; width: 100%; background: #dc3545; color: #fff;" onclick="document.getElementById('admin-winner-banner-modal').style.display='none'">Fèmen Paj Gayan an</button>
     </div>
@@ -547,6 +599,8 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
+
+    const SUPABASE_CREATE_PAYMENT_URL = "https://jiylhsqwnrofexeaeoto.supabase.co/functions/v1/create-payment";
 
     const ALL_GROUPS = ["1250", "250", "100"];
     const MAX_PLAYERS_PER_SESSION = 5000;
@@ -589,12 +643,8 @@
     const urlEmpKey = (urlParams.get('emp_key') || "").trim();
     const urlRefEmp = (urlParams.get('ref_emp') || "").trim();
 
-    if (urlEmpKey) {
-      localStorage.setItem('employee_key', urlEmpKey);
-    }
-    if (urlRefEmp) {
-      localStorage.setItem('client_ref_emp', urlRefEmp);
-    }
+    if (urlEmpKey) localStorage.setItem('employee_key', urlEmpKey);
+    if (urlRefEmp) localStorage.setItem('client_ref_emp', urlRefEmp);
 
     function getActiveReferralEmployeeId() {
       if (urlRefEmp) return urlRefEmp;
@@ -621,9 +671,7 @@
       const keyLabel = document.getElementById('worker-active-key-label');
       const shareInput = document.getElementById('worker-client-share-link');
       if (keyLabel) keyLabel.innerText = cleanKey || "---";
-      if (shareInput && cleanKey) {
-        shareInput.value = buildClientShareUrl(cleanKey);
-      }
+      if (shareInput && cleanKey) shareInput.value = buildClientShareUrl(cleanKey);
     }
 
     function copyWorkerClientShareLink() {
@@ -653,22 +701,20 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    let localPhase = "collecting"; // "collecting" | "playing"
+    let localPhase = "collecting";
     let localCycle = 1;
     let localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
     let clockOffsetMs = 0;
     let phaseSwitchInProgress = false;
     let lastCompletedPhaseKey = "";
 
-    const announcedWinnersCache = {
-      "1250": null,
-      "250": null,
-      "100": null
-    };
+    const announcedWinnersCache = { "1250": null, "250": null, "100": null };
     let pendingWinnersMapAfterShooting = {};
 
     let isAppAvailable = true;
+    let autoCodeEnabled = true;
     let nextAvailableHour = "---";
+    let lastTranzakPaymentUrl = "";
 
     let logoClickCount = 0;
     let clickTimer;
@@ -693,24 +739,9 @@
     let netShake = 0;
 
     const groupSessionStats = {
-      "1250": {
-        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
-        cycleId: 1, usedCodes: [], consumedCodes: [],
-        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
-        winnerCleared: false, ownerAdvantageCleared: false
-      },
-      "250": {
-        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
-        cycleId: 1, usedCodes: [], consumedCodes: [],
-        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
-        winnerCleared: false, ownerAdvantageCleared: false
-      },
-      "100": {
-        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
-        cycleId: 1, usedCodes: [], consumedCodes: [],
-        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
-        winnerCleared: false, ownerAdvantageCleared: false
-      }
+      "1250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
+      "250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
+      "100": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false }
     };
 
     if (urlParams.get('role') === 'worker') {
@@ -726,7 +757,6 @@
         alert("Ou fin pèdi tann pou wè moun ki genyen an AK kantite kòb li fè");
       }
     });
-
     history.pushState(null, null, window.location.href);
 
     function formatMMSS(totalSec) {
@@ -736,9 +766,7 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function getMasterNowMs() {
-      return Date.now() + clockOffsetMs;
-    }
+    function getMasterNowMs() { return Date.now() + clockOffsetMs; }
 
     function getRemainingSyncedSeconds() {
       const maxDur = getPhaseDurationSec(localPhase);
@@ -778,20 +806,17 @@
     function resetLocalPlayerForNewGathering() {
       exitArenaBackToSetup();
       chances = 3;
-      const c1 = document.getElementById('c1');
-      const c2 = document.getElementById('c2');
-      const c3 = document.getElementById('c3');
-      if (c1) c1.classList.remove('off');
-      if (c2) c2.classList.remove('off');
-      if (c3) c3.classList.remove('off');
+      ['c1', 'c2', 'c3'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('off');
+      });
     }
 
     async function pushClockState(phase, cycle, durationSec) {
       const safePhase = phase === "playing" ? "playing" : "collecting";
       const safeCycle = Math.max(1, parseInt(cycle, 10) || 1);
       const safeDur = Math.max(1, parseInt(durationSec, 10) || getPhaseDurationSec(safePhase));
-      const nowMs = getMasterNowMs();
-      const nextEndMs = nowMs + (safeDur * 1000);
+      const nextEndMs = getMasterNowMs() + (safeDur * 1000);
 
       localPhase = safePhase;
       localCycle = safeCycle;
@@ -800,15 +825,13 @@
       updateClockTexts();
 
       try {
-        if (typeof db !== "undefined" && db && typeof db.collection === "function") {
-          await db.collection("game_sessions").doc("live_clock").set({
-            phase: localPhase,
-            cycleId: localCycle,
-            durationSec: safeDur,
-            phaseEndAtMs: localEndMs,
-            updatedAt: Date.now()
-          }, { merge: true });
-        }
+        await db.collection("game_sessions").doc("live_clock").set({
+          phase: localPhase,
+          cycleId: localCycle,
+          durationSec: safeDur,
+          phaseEndAtMs: localEndMs,
+          updatedAt: Date.now()
+        }, { merge: true });
       } catch (e) {}
     }
 
@@ -843,32 +866,26 @@
             try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
           }
           await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
-        } else if (localPhase === "playing") {
+        } else {
           closeBlockedPopup();
           if (isCodeValidated && chances > 0) {
             hasUserLostAllChances = true;
             chances = 0;
-            const c1 = document.getElementById('c1');
-            const c2 = document.getElementById('c2');
-            const c3 = document.getElementById('c3');
-            if (c1) c1.classList.add('off');
-            if (c2) c2.classList.add('off');
-            if (c3) c3.classList.add('off');
+            ['c1', 'c2', 'c3'].forEach(id => {
+              const el = document.getElementById(id);
+              if (el) el.classList.add('off');
+            });
           }
 
           exitArenaBackToSetup();
-          if (typeof determineSessionWinnerAtEnd === "function") {
-            try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
-          }
+          try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
 
           const hasPending = Object.values(pendingWinnersMapAfterShooting).some(
             w => w && (parseInt(w.playersInSession, 10) || 0) > 0
           );
           if (hasPending) {
             ALL_GROUPS.forEach(g => {
-              if (pendingWinnersMapAfterShooting[g]) {
-                announcedWinnersCache[g] = pendingWinnersMapAfterShooting[g];
-              }
+              if (pendingWinnersMapAfterShooting[g]) announcedWinnersCache[g] = pendingWinnersMapAfterShooting[g];
             });
             pendingWinnersMapAfterShooting = {};
             showAllGroupsWinnersModalWithAutoHide(localCycle);
@@ -877,15 +894,12 @@
           }
 
           await new Promise(resolve => setTimeout(resolve, 10500));
-
           if (localCycle === parseInt(doneKey.split("_")[1], 10)) {
             await pushClockState("collecting", localCycle + 1, COLLECTING_DURATION_SEC);
           }
         }
       } finally {
-        setTimeout(() => {
-          phaseSwitchInProgress = false;
-        }, 500);
+        setTimeout(() => { phaseSwitchInProgress = false; }, 500);
       }
     }
 
@@ -912,7 +926,6 @@
           if (lbl) lbl.textContent = "Tan Rasanbleman (4 minit):";
           if (ind) ind.textContent = "🔴 RASANBLEMAN AP FÈ (4 MIN)...";
           if (admPhase) admPhase.textContent = "RASANBLEMAN (4 MIN)";
-
           if (shootBtn) {
             shootBtn.disabled = true;
             shootBtn.classList.remove("active-shoot");
@@ -922,7 +935,6 @@
           if (lbl) lbl.textContent = "Tan K ap Rete pou Tire (1 min):";
           if (ind) ind.textContent = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
           if (admPhase) admPhase.textContent = "TIRE BOUL LA (1 MIN)";
-
           if (rem > 0) {
             const winModal = document.getElementById("winner-banner-modal");
             if (winModal) winModal.style.display = "none";
@@ -939,24 +951,19 @@
               shootBtn.classList.remove("active-shoot");
               shootBtn.innerText = "CHANS FINI";
             }
-          } else {
-            if (shootBtn) {
-              shootBtn.disabled = true;
-              shootBtn.classList.remove("active-shoot");
-              shootBtn.innerText = "SESYON FINI";
-            }
+          } else if (shootBtn) {
+            shootBtn.disabled = true;
+            shootBtn.classList.remove("active-shoot");
+            shootBtn.innerText = "SESYON FINI";
           }
         }
 
-        if (rem <= 0 && !phaseSwitchInProgress) {
-          switchToNextPhase();
-        }
+        if (rem <= 0 && !phaseSwitchInProgress) switchToNextPhase();
       } catch (e) {}
     }
 
     function connectFirestoreClock() {
       try {
-        if (typeof db === "undefined" || !db || typeof db.collection !== "function") return;
         db.collection("game_sessions").doc("live_clock").onSnapshot((snap) => {
           if (!snap.exists) {
             pushClockState("collecting", 1, COLLECTING_DURATION_SEC);
@@ -976,14 +983,9 @@
               localEndMs = d.phaseEndAtMs;
               if (changed) {
                 lastCompletedPhaseKey = "";
-                if (remotePhase === "playing") {
-                  closeBlockedPopup();
-                  document.getElementById("winner-banner-modal").style.display = "none";
-                } else if (remotePhase === "collecting") {
-                  closeBlockedPopup();
-                  document.getElementById("winner-banner-modal").style.display = "none";
-                  resetLocalPlayerForNewGathering();
-                }
+                closeBlockedPopup();
+                document.getElementById("winner-banner-modal").style.display = "none";
+                if (remotePhase === "collecting") resetLocalPlayerForNewGathering();
               }
               updateClockTexts();
             }
@@ -1004,16 +1006,12 @@
 
       function belowHundred(n) {
         if (n < 10) return units[n];
-        if (n >= 11 && n <= 16) {
-          const special = { 11: "Onz", 12: "Douz", 13: "Trèz", 14: "Katòz", 15: "Kenz", 16: "Sèz" };
-          return special[n];
-        }
+        if (n >= 11 && n <= 16) return ({ 11: "Onz", 12: "Douz", 13: "Trèz", 14: "Katòz", 15: "Kenz", 16: "Sèz" })[n];
         if (n === 17) return "Disèt";
         if (n === 18) return "Dizuit";
         if (n === 19) return "Diznèf";
         if (n === 20) return "Ven";
-        const t = Math.floor(n / 10);
-        const u = n % 10;
+        const t = Math.floor(n / 10), u = n % 10;
         if (t === 7 || t === 9) {
           const base = t === 7 ? "Swasant" : "Katreven";
           const rem = n - (t * 10);
@@ -1024,16 +1022,14 @@
 
       function belowThousand(n) {
         if (n < 100) return belowHundred(n);
-        const h = Math.floor(n / 100);
-        const rem = n % 100;
+        const h = Math.floor(n / 100), rem = n % 100;
         const hWord = h === 1 ? "San" : units[h] + " San";
         return hWord + (rem ? " " + belowHundred(rem) : "");
       }
 
-      let parts = [];
+      const parts = [];
       if (num >= 1000) {
-        const th = Math.floor(num / 1000);
-        const rem = num % 1000;
+        const th = Math.floor(num / 1000), rem = num % 1000;
         parts.push(th === 1 ? "Mil" : belowThousand(th) + " Mil");
         if (rem) parts.push(belowThousand(rem));
       } else {
@@ -1055,9 +1051,7 @@
       const codeInput = document.getElementById('game-code');
       if (codeInput) codeInput.value = "";
       localStorage.removeItem('my_request_id');
-      if (clearLatestConfirmed) {
-        localStorage.removeItem('latest_confirmed_request_id');
-      }
+      if (clearLatestConfirmed) localStorage.removeItem('latest_confirmed_request_id');
       if (typeof myRequestUnsubscribe === 'function') {
         myRequestUnsubscribe();
         myRequestUnsubscribe = null;
@@ -1069,9 +1063,7 @@
       const gStats = groupSessionStats[String(grp)];
       if (!gStats) return false;
       const sameCycle = (parseInt(gStats.cycleId, 10) || localCycle) === localCycle;
-      const inUsed = sameCycle && Array.isArray(gStats.usedCodes) && gStats.usedCodes.includes(codeUpper);
-      const inConsumed = Array.isArray(gStats.consumedCodes) && gStats.consumedCodes.includes(codeUpper);
-      return inUsed || inConsumed;
+      return (sameCycle && gStats.usedCodes.includes(codeUpper)) || gStats.consumedCodes.includes(codeUpper);
     }
 
     function isStrictEligiblePlayerCount(totalPlayers) {
@@ -1084,9 +1076,7 @@
     }
 
     function triggerSessionLockedPopup(inputEl) {
-      if (inputEl && typeof inputEl.blur === 'function') {
-        inputEl.blur();
-      }
+      if (inputEl && typeof inputEl.blur === 'function') inputEl.blur();
       document.getElementById('blocked-screen').style.display = 'flex';
     }
 
@@ -1096,50 +1086,146 @@
 
     function handleRequestFieldInteract(inputEl) {
       if (!checkAppAvailability(inputEl)) return;
-      if (isShootingMinuteActive() || localPhase !== "collecting") {
-        triggerSessionLockedPopup(inputEl);
+      if (isShootingMinuteActive() || localPhase !== "collecting") triggerSessionLockedPopup(inputEl);
+    }
+
+    function handleClientCodeBoxClick() {
+      const codeInput = document.getElementById('game-code');
+      if (!codeInput.value.trim()) {
+        alert("Ou pa ka mete kòd pa ou. Tann peman an konfime & kòd la ap parèt la.");
       }
     }
 
-    function handleGroupChange() {
-      userGroup = document.getElementById('group-select').value || "1250";
-      checkAppAvailability();
+    /* ================= PEMAN TRANZAK ENTEGRE (SAN *202#) ================= */
+    function closeTranzakModal() {
+      document.getElementById('tranzak-pay-modal').style.display = 'none';
+      const iframe = document.getElementById('tranzak-iframe');
+      if (iframe) {
+        iframe.src = "about:blank";
+        iframe.style.display = "none";
+      }
     }
 
-    function selectPriceAndDial(price) {
+    function openTranzakPopupFallback() {
+      if (!lastTranzakPaymentUrl) return;
+      window.open(lastTranzakPaymentUrl, "tranzakPayPopup", "width=430,height=680,scrollbars=yes");
+    }
+
+    function setClientPaymentStatus(text, isError = false) {
+      const el = document.getElementById('client-payment-status');
+      if (!el) return;
+      el.style.display = 'block';
+      el.style.borderColor = isError ? '#ff4500' : '#00ffcc';
+      el.style.color = isError ? '#ff8c00' : '#00ffcc';
+      el.innerText = text;
+    }
+
+    async function selectPriceAndPay(price) {
       const cleanPrice = String(price || "1250");
       userGroup = cleanPrice;
-
       const hiddenGroup = document.getElementById('group-select');
       if (hiddenGroup) hiddenGroup.value = cleanPrice;
 
       ALL_GROUPS.forEach(p => {
         const btn = document.getElementById('btn-price-' + p);
         if (btn) {
-          if (p === cleanPrice) {
-            btn.style.background = "#dc3545";
-            btn.style.border = "2px solid #ffd700";
-          } else {
-            btn.style.background = "#222";
-            btn.style.border = "1px solid #ffd700";
-          }
+          btn.style.background = (p === cleanPrice) ? "#dc3545" : "#222";
+          btn.style.border = (p === cleanPrice) ? "2px solid #ffd700" : "1px solid #ffd700";
         }
       });
 
-      checkAppAvailability();
-      window.location.href = "tel:*202%23";
-    }
-
-    function handleClientCodeBoxClick() {
-      const codeInput = document.getElementById('game-code');
-      if (!codeInput.value.trim()) {
-        alert("Ou pa ka mete kòd pa ou. Tann pwopriyetè a oswa anplwaye a konfime & voye kòd la.");
+      if (!checkAppAvailability()) return;
+      if (clientReferralLinkBlocked) {
+        alert("⛔ Lyen anplwaye ou pase sou li a pa aksesib kounye a.");
+        return;
       }
-    }
+      if (isShootingMinuteActive() || localPhase !== "collecting") {
+        triggerSessionLockedPopup();
+        return;
+      }
 
-    function copyNum(num) {
-      navigator.clipboard.writeText(num);
-      alert("Kòd ajan " + num + " kopye!");
+      const name = document.getElementById('player-name').value.trim();
+      const phone = document.getElementById('player-phone').value.trim();
+      if (!name || !phone) {
+        alert("Mete non ou ak nimewo telefòn ou anvan w klike sou pri kòd la!");
+        return;
+      }
+
+      clearClientCodeBox(false);
+      const refEmpId = getActiveReferralEmployeeId();
+
+      const docRef = await db.collection("payment_requests").add({
+        playerName: name,
+        playerPhone: phone,
+        groupPrice: cleanPrice,
+        cycleId: localCycle,
+        referralEmployeeId: refEmpId,
+        paymentProvider: "tranzak",
+        paymentVerified: false,
+        sentToClient: false,
+        consumed: false,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+        status: "pending"
+      });
+
+      localStorage.setItem('my_request_id', docRef.id);
+      listenToMyRequest(docRef.id);
+
+      const modal = document.getElementById('tranzak-pay-modal');
+      const statusBox = document.getElementById('tranzak-status-box');
+      const titleEl = document.getElementById('tranzak-status-title');
+      const descEl = document.getElementById('tranzak-status-desc');
+      const fallbackWrap = document.getElementById('tranzak-fallback-wrap');
+      const iframe = document.getElementById('tranzak-iframe');
+
+      modal.style.display = 'flex';
+      statusBox.style.display = 'block';
+      iframe.style.display = 'none';
+      fallbackWrap.style.display = 'none';
+      titleEl.innerText = `⏳ Preparasyon peman ${cleanPrice} Gdes...`;
+      descEl.innerText = "N ap konekte ak Tranzak san kite paj Ange Game la.";
+      setClientPaymentStatus(`⏳ Peman ${cleanPrice} Gdes an preparasyon...`);
+
+      try {
+        const res = await fetch(SUPABASE_CREATE_PAYMENT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            requestId: docRef.id,
+            amount: Number(cleanPrice),
+            playerName: name,
+            playerPhone: phone,
+            referralEmployeeId: refEmpId,
+            cycleId: localCycle,
+            autoCodeEnabled: autoCodeEnabled
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (data && data.directPush === true) {
+          titleEl.innerText = "📲 Konfime sou Telefòn Ou";
+          descEl.innerText = "Tranzak voye pwompt peman an. Rete sou paj sa a — lè w valide, kòd la ap parèt otomatikman.";
+          return;
+        }
+
+        if (data && data.paymentUrl) {
+          lastTranzakPaymentUrl = data.paymentUrl;
+          iframe.src = data.paymentUrl;
+          iframe.style.display = "block";
+          statusBox.style.display = "none";
+          fallbackWrap.style.display = "block";
+          return;
+        }
+
+        titleEl.innerText = "⚡ Demann Anrejistre";
+        descEl.innerText = "Demann ou an sove. Si bwat peman an pa parèt, tann konfimasyon webhook Tranzak la sou menm paj la.";
+        fallbackWrap.style.display = "block";
+      } catch (err) {
+        titleEl.innerText = "⚠️ Koneksyon Peman";
+        descEl.innerText = "Pa ka ouvri bwat peman an kounye a. Demann ou an rete sove; eseye ankò oswa tann konfimasyon.";
+        setClientPaymentStatus("⚠️ Pa ka konekte ak sèvè peman an kounye a.", true);
+      }
     }
 
     function calculateGroupFinance(grp, count) {
@@ -1150,41 +1236,15 @@
       const minPrize = GROUP_WINNER_PRIZE[grpKey] || 2000;
       const fixedOwnerAdv = GROUP_FIXED_OWNER_ADVANTAGE[grpKey] || 2500;
 
-      if (safeCount === 0) {
-        return {
-          count: 0,
-          totalPot: 0,
-          winnerPrize: 0,
-          displayPrize: 0,
-          ownerAdvantage: 0,
-          ownerShare: 0
-        };
-      }
-
+      if (safeCount === 0) return { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0 };
       if (safeCount < 5) {
         const ownerFixedShare = Math.min(totalPot, fixedOwnerAdv);
-        return {
-          count: safeCount,
-          totalPot: totalPot,
-          winnerPrize: 0,
-          displayPrize: 0,
-          ownerAdvantage: ownerFixedShare,
-          ownerShare: ownerFixedShare
-        };
+        return { count: safeCount, totalPot, winnerPrize: 0, displayPrize: 0, ownerAdvantage: ownerFixedShare, ownerShare: ownerFixedShare };
       }
-
       const scaledWinnerPrize = Math.max(minPrize, Math.round(totalPot * GROUP_WINNER_POT_RATE));
       const idealOwnerShare = Math.round(totalPot * GROUP_OWNER_SHARE_RATE);
       const safeOwnerShare = Math.max(0, Math.min(idealOwnerShare, totalPot - scaledWinnerPrize));
-
-      return {
-        count: safeCount,
-        totalPot: totalPot,
-        winnerPrize: scaledWinnerPrize,
-        displayPrize: scaledWinnerPrize,
-        ownerAdvantage: safeOwnerShare,
-        ownerShare: safeOwnerShare
-      };
+      return { count: safeCount, totalPot, winnerPrize: scaledWinnerPrize, displayPrize: scaledWinnerPrize, ownerAdvantage: safeOwnerShare, ownerShare: safeOwnerShare };
     }
 
     async function registerPlayerInActiveSession(group, name, phone, code, cycleId) {
@@ -1201,7 +1261,6 @@
       });
       currentPlayerSessionDocId = docRef.id;
       validatedPlayerCycleId = parseInt(cycleId, 10) || localCycle;
-
       await ensureSystemDesignatedWinnerForGroup(group, cycleId);
     }
 
@@ -1209,12 +1268,9 @@
       const targetGroup = String(grp || "1250");
       const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
-
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
 
-      if (!isStrictEligiblePlayerCount(exactCount) || activePlayers.length < 5) {
-        return null;
-      }
+      if (!isStrictEligiblePlayerCount(exactCount) || activePlayers.length < 5) return null;
 
       const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
       const cleanForcedName = String(forcedWinnerName || "").trim();
@@ -1225,7 +1281,6 @@
           const sameName = cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase();
           return samePhone || sameName;
         });
-
         if (manualMatch) {
           const chosenCode = manualMatch.code || generateOwnerSecretCode();
           const chosenName = cleanForcedName || manualMatch.playerName || "Jwè a";
@@ -1238,12 +1293,7 @@
             sessionWinnerPhone: chosenPhone,
             sessionWinnerName: chosenName
           }, { merge: true });
-          return {
-            mode: "manual",
-            code: chosenCode,
-            phone: chosenPhone,
-            name: chosenName
-          };
+          return { mode: "manual", code: chosenCode, phone: chosenPhone, name: chosenName };
         }
       }
 
@@ -1252,12 +1302,7 @@
       const stillInSession = existingCode && activePlayers.some(p => String(p.code || "").trim().toUpperCase() === existingCode.toUpperCase());
 
       if (blockData.sessionWinnerDeclared === true && stillInSession && blockData.sessionWinnerMode !== "manual_pending") {
-        return {
-          mode: blockData.sessionWinnerMode || "system",
-          code: existingCode,
-          phone: existingPhone,
-          name: blockData.sessionWinnerName || "Jwè a"
-        };
+        return { mode: blockData.sessionWinnerMode || "system", code: existingCode, phone: existingPhone, name: blockData.sessionWinnerName || "Jwè a" };
       }
 
       const picked = activePlayers[Math.floor(Math.random() * activePlayers.length)];
@@ -1274,21 +1319,13 @@
         sessionWinnerName: pickedName
       }, { merge: true });
 
-      return {
-        mode: "system",
-        code: pickedCode,
-        phone: pickedPhone,
-        name: pickedName
-      };
+      return { mode: "system", code: pickedCode, phone: pickedPhone, name: pickedName };
     }
 
     async function recordPlayerShotOrEnd(forceFinish = false) {
       if (!isCodeValidated) return;
-      if (!forceFinish) {
-        myShotsUsed++;
-      }
+      if (!forceFinish) myShotsUsed++;
       const isDone = forceFinish || myShotsUsed >= 3;
-
       if (currentPlayerSessionDocId) {
         db.collection("session_players").doc(currentPlayerSessionDocId).update({
           shotsUsed: myShotsUsed,
@@ -1299,17 +1336,12 @@
     }
 
     async function clearSessionPlayersForGroup(grp, targetCycleId = null) {
-      const snap = await db.collection("session_players")
-        .where("group", "==", String(grp))
-        .get();
+      const snap = await db.collection("session_players").where("group", "==", String(grp)).get();
       if (!snap.empty) {
         const batch = db.batch();
         snap.forEach(d => {
-          const pData = d.data();
-          const pCycle = parseInt(pData.cycleId, 10);
-          if (!targetCycleId || !pCycle || pCycle === parseInt(targetCycleId, 10)) {
-            batch.delete(d.ref);
-          }
+          const pCycle = parseInt(d.data().cycleId, 10);
+          if (!targetCycleId || !pCycle || pCycle === parseInt(targetCycleId, 10)) batch.delete(d.ref);
         });
         await batch.commit();
       }
@@ -1318,12 +1350,8 @@
     async function getStrictActiveSessionPlayers(grp, targetCycleId = localCycle) {
       const targetGroup = String(grp);
       const activeCycle = parseInt(targetCycleId, 10) || localCycle;
-
       const [playersSnap, blockDoc] = await Promise.all([
-        db.collection("session_players")
-          .where("group", "==", targetGroup)
-          .where("cycleId", "==", activeCycle)
-          .get(),
+        db.collection("session_players").where("group", "==", targetGroup).where("cycleId", "==", activeCycle).get(),
         db.collection("game_blocks").doc("block_" + targetGroup).get()
       ]);
 
@@ -1339,21 +1367,13 @@
       });
 
       const bData = blockDoc.exists ? blockDoc.data() : {};
-      const blockCycle = parseInt(bData.cycleId, 10) || 0;
-      const isBlockForThisCycle = (blockCycle === activeCycle) && (bData.settled !== true);
+      const isBlockForThisCycle = ((parseInt(bData.cycleId, 10) || 0) === activeCycle) && (bData.settled !== true);
       const usedCodesCount = isBlockForThisCycle && Array.isArray(bData.usedCodes) ? bData.usedCodes.length : 0;
 
-      const exactCount = Math.max(activePlayers.length, usedCodesCount);
       return {
-        exactCount,
+        exactCount: Math.max(activePlayers.length, usedCodesCount),
         activePlayers,
-        blockData: isBlockForThisCycle ? bData : {
-          cycleId: activeCycle,
-          sessionWinnerDeclared: false,
-          sessionWinnerPhone: "",
-          sessionWinnerName: "",
-          sessionWinnerCode: ""
-        }
+        blockData: isBlockForThisCycle ? bData : { cycleId: activeCycle, sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "" }
       };
     }
 
@@ -1362,9 +1382,11 @@
         if (doc.exists) {
           const data = doc.data();
           isAppAvailable = data.isAvailable !== false;
+          autoCodeEnabled = data.autoCodeEnabled !== false;
           nextAvailableHour = data.nextHour || "---";
         } else {
           isAppAvailable = true;
+          autoCodeEnabled = true;
           nextAvailableHour = "---";
         }
         updateAvailabilityUI();
@@ -1374,6 +1396,7 @@
 
     function updateAvailabilityUI() {
       const btn = document.getElementById('toggle-app-status-btn');
+      const autoBtn = document.getElementById('toggle-auto-code-btn');
       const hourInput = document.getElementById('admin-next-hour');
       const nameInput = document.getElementById('player-name');
       const phoneInput = document.getElementById('player-phone');
@@ -1398,24 +1421,42 @@
         phoneInput.readOnly = true;
         clearClientCodeBox(true);
       }
+
+      if (autoBtn) {
+        if (autoCodeEnabled) {
+          autoBtn.style.background = "#00ffcc";
+          autoBtn.style.color = "#000";
+          autoBtn.innerText = "⚡ AUTO-CODE : ON (Kòd Otomatik apre Tranzak)";
+        } else {
+          autoBtn.style.background = "#ff8c00";
+          autoBtn.style.color = "#000";
+          autoBtn.innerText = "✋ AUTO-CODE : OFF (Validasyon Manyèl Anplwaye)";
+        }
+      }
+    }
+
+    async function toggleAutoCodeMode() {
+      const nextMode = !autoCodeEnabled;
+      await db.collection("app_settings").doc("availability").set({
+        autoCodeEnabled: nextMode
+      }, { merge: true });
+      alert(nextMode
+        ? "⚡ AUTO-CODE mete sou ON: kliyan yo ap resevwa kòd la otomatikman apre Tranzak."
+        : "✋ AUTO-CODE mete sou OFF: anplwaye yo ap wè konfimasyon Tranzak la epi valide kòd la manyèlman."
+      );
     }
 
     async function publishNextHour() {
       const hr = document.getElementById('admin-next-hour').value.trim();
       if (!hr) { alert("Antre lè jwèt la ap disponib la anvan!"); return; }
-      await db.collection("app_settings").doc("availability").set({
-        nextHour: hr
-      }, { merge: true });
+      await db.collection("app_settings").doc("availability").set({ nextHour: hr }, { merge: true });
       alert("Lè a (" + hr + ") pibliye ak siksè!");
     }
 
     async function toggleAppAvailability() {
       const newStatus = !isAppAvailable;
       const hr = document.getElementById('admin-next-hour').value.trim() || nextAvailableHour;
-      await db.collection("app_settings").doc("availability").set({
-        isAvailable: newStatus,
-        nextHour: hr
-      }, { merge: true });
+      await db.collection("app_settings").doc("availability").set({ isAvailable: newStatus, nextHour: hr }, { merge: true });
       alert(newStatus ? "✅ App la kounye a DISPONIB pou tout jwè!" : "⛔ App la mete an POZ (Pa Disponib).");
     }
 
@@ -1435,8 +1476,8 @@
       if (logoClickCount === 3) {
         logoClickCount = 0;
         const pin = prompt("Antre PIN Sekrè Pwopriyetè a :");
-        if (pin === "482915") { openAdminPanel(); }
-        else if(pin !== null) { alert("PIN pa bon! Aksè refize."); }
+        if (pin === "482915") openAdminPanel();
+        else if (pin !== null) alert("PIN pa bon! Aksè refize.");
       }
     }
 
@@ -1451,48 +1492,40 @@
     function renderAllGroupsWinnersUI() {
       const playerContainer = document.getElementById('player-winners-list-container');
       const quickSummary = document.getElementById('admin-winner-quick-summary');
-
       const activeEntries = ALL_GROUPS
         .map(g => ({ grp: g, data: announcedWinnersCache[g] }))
         .filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
 
       if (playerContainer) {
-        if (activeEntries.length === 0) {
-          playerContainer.innerHTML = '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>';
-        } else {
-          playerContainer.innerHTML = activeEntries.map(({ grp, data }) => {
-            const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
-            const winnerCode = data.winnerCode || generateOwnerSecretCode();
-            const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
-            const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
-            const rawAmount = safePrizeNum.toLocaleString() + " Gdes";
-            const wordsAmount = amountToWordsHT(safePrizeNum);
-            const isPaid = data.paid === true;
-
-            return `
-              <div class="winner-group-block">
-                <div class="winner-group-header">
-                  <span>🔹 Gwoup ${formatGroupLabel(grp)}</span>
-                  ${isPaid ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}
+        playerContainer.innerHTML = activeEntries.length === 0
+          ? '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>'
+          : activeEntries.map(({ grp, data }) => {
+              const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+              const winnerCode = data.winnerCode || generateOwnerSecretCode();
+              const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+              const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
+              const rawAmount = safePrizeNum.toLocaleString() + " Gdes";
+              const wordsAmount = amountToWordsHT(safePrizeNum);
+              const isPaid = data.paid === true;
+              return `
+                <div class="winner-group-block">
+                  <div class="winner-group-header">
+                    <span>🔹 Gwoup ${formatGroupLabel(grp)}</span>
+                    ${isPaid ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}
+                  </div>
+                  <div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div>
+                  <div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div>
+                  <div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${rawAmount}</b></span> <span style="color:#00ffcc; font-size:12px;">(${wordsAmount})</span></div>
                 </div>
-                <div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div>
-                <div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div>
-                <div>
-                  <b>KANTITE KÒB LI GAGNE :</b><br>
-                  <span style="color:#ffd700; font-size:15px;"><b>${rawAmount}</b></span>
-                  <span style="color:#00ffcc; font-size:12px;"> (${wordsAmount})</span>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
+              `;
+            }).join('');
       }
 
       if (quickSummary) {
         if (activeEntries.length === 0) {
           quickSummary.innerHTML = 'Pa gen gayan detekte pou kounye a.';
         } else {
-          let rowsHTML = activeEntries.map(({ grp, data }) => {
+          const rowsHTML = activeEntries.map(({ grp, data }) => {
             const pCount = parseInt(data.playersInSession, 10) || 0;
             const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
             const winnerCode = data.winnerCode || generateOwnerSecretCode();
@@ -1503,41 +1536,16 @@
             const wordsAmount = amountToWordsHT(safePrizeNum);
             const isPaid = data.paid === true;
             const fin = calculateGroupFinance(grp, pCount);
-
             return `
               <tr>
                 <td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td>
-                <td>
-                  <b style="color:#00ffcc;">${winnerName}</b><br>
-                  <span style="color:#ffd700;">${winnerCode}</span><br>
-                  <span>Tel: ${winnerPhone}</span>
-                  ${isPaid ? '<br><span class="paid-badge">✓ PEYE</span>' : ''}
-                </td>
-                <td>
-                  <b style="color:#ffd700;">${rawAmount}</b><br>
-                  <span style="color:#00ffcc; font-size:10px;">${wordsAmount}</span><br>
-                  <span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span>
-                </td>
-                <td style="text-align:center;">
-                  <button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button>
-                </td>
+                <td><b style="color:#00ffcc;">${winnerName}</b><br><span style="color:#ffd700;">${winnerCode}</span><br><span>Tel: ${winnerPhone}</span>${isPaid ? '<br><span class="paid-badge">✓ PEYE</span>' : ''}</td>
+                <td><b style="color:#ffd700;">${rawAmount}</b><br><span style="color:#00ffcc; font-size:10px;">${wordsAmount}</span><br><span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span></td>
+                <td style="text-align:center;"><button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button></td>
               </tr>
             `;
           }).join('');
-
-          quickSummary.innerHTML = `
-            <table class="admin-summary-table">
-              <thead>
-                <tr>
-                  <th>Gwoup</th>
-                  <th>Gayan & Kòd</th>
-                  <th>Kòb Gayan / Pwop.</th>
-                  <th>Aksyon</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHTML}</tbody>
-            </table>
-          `;
+          quickSummary.innerHTML = `<table class="admin-summary-table"><thead><tr><th>Gwoup</th><th>Gayan & Kòd</th><th>Kòb Gayan / Pwop.</th><th>Aksyon</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
         }
       }
     }
@@ -1545,45 +1553,32 @@
     function populateAdminSingleWinnerModal(grp, data) {
       const targetGrp = String(data.group || grp || "1250");
       currentWinnerGroup = targetGrp;
-
       const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
       const winnerCode = data.winnerCode || generateOwnerSecretCode();
       const winnerPhone = (data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---";
-
       const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
       const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(targetGrp, data.playersInSession || 0);
-      const rawAmount = safePrizeNum.toLocaleString() + " Gdes";
-      const wordsAmount = amountToWordsHT(safePrizeNum);
-      const isPaid = data.paid === true;
-
       document.getElementById('admin-winner-name-display').innerText = winnerName;
       document.getElementById('admin-winner-code-display').innerText = winnerCode;
       document.getElementById('admin-winner-phone-display').innerText = winnerPhone;
-      document.getElementById('admin-winner-amount-display').innerText = rawAmount;
-      document.getElementById('admin-winner-amount-words-display').innerText = wordsAmount;
+      document.getElementById('admin-winner-amount-display').innerText = safePrizeNum.toLocaleString() + " Gdes";
+      document.getElementById('admin-winner-amount-words-display').innerText = amountToWordsHT(safePrizeNum);
       document.getElementById('admin-winner-group-display').innerText = targetGrp;
-      document.getElementById('admin-winner-paid-status').innerHTML = isPaid
-        ? '<span class="paid-badge">✓ GAYAN SA A PEYE</span>'
-        : '';
+      document.getElementById('admin-winner-paid-status').innerHTML = data.paid === true ? '<span class="paid-badge">✓ GAYAN SA A PEYE</span>' : '';
     }
 
     function populateWinnerModalsFromData(grp, data) {
       const targetGrp = String((data && data.group) || grp || "1250");
       announcedWinnersCache[targetGrp] = data;
       renderAllGroupsWinnersUI();
-      if (data) {
-        populateAdminSingleWinnerModal(targetGrp, data);
-      }
+      if (data) populateAdminSingleWinnerModal(targetGrp, data);
     }
 
     function openWinnerPaymentPageFromAdmin(grp) {
       const targetGrp = grp || currentWinnerGroup || userGroup || "1250";
       db.collection("winners_announced").doc("group_" + targetGrp).get().then(doc => {
-        if (doc.exists) {
-          populateWinnerModalsFromData(targetGrp, doc.data());
-        } else if (announcedWinnersCache[targetGrp]) {
-          populateAdminSingleWinnerModal(targetGrp, announcedWinnersCache[targetGrp]);
-        }
+        if (doc.exists) populateWinnerModalsFromData(targetGrp, doc.data());
+        else if (announcedWinnersCache[targetGrp]) populateAdminSingleWinnerModal(targetGrp, announcedWinnersCache[targetGrp]);
         document.getElementById('admin-winner-banner-modal').style.display = 'flex';
       });
     }
@@ -1601,13 +1596,8 @@
     function closeAdminPanel() { document.getElementById('secret-admin-modal').style.display = 'none'; }
 
     function closeWinnerModalForPlayer() {
-      if (winnerAutoHideTimer) {
-        clearTimeout(winnerAutoHideTimer);
-        winnerAutoHideTimer = null;
-      }
-      ALL_GROUPS.forEach(g => {
-        localStorage.setItem("winner_dismissed_" + g + "_cycle_" + localCycle, "true");
-      });
+      if (winnerAutoHideTimer) { clearTimeout(winnerAutoHideTimer); winnerAutoHideTimer = null; }
+      ALL_GROUPS.forEach(g => localStorage.setItem("winner_dismissed_" + g + "_cycle_" + localCycle, "true"));
       localStorage.setItem("winner_dismissed_all_cycle_" + localCycle, "true");
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
@@ -1620,21 +1610,16 @@
         if (btn) btn.classList.remove('active');
         if (page) page.style.display = 'none';
       });
-      const activeBtn = document.getElementById('tab-btn-' + pageNum);
-      const activePage = document.getElementById('admin-page-' + pageNum);
-      if (activeBtn) activeBtn.classList.add('active');
-      if (activePage) activePage.style.display = 'block';
-      if (pageNum === 4) {
-        renderUniqueEmployeePageInAdmin();
-      }
+      document.getElementById('tab-btn-' + pageNum).classList.add('active');
+      document.getElementById('admin-page-' + pageNum).style.display = 'block';
+      if (pageNum === 4) renderUniqueEmployeePageInAdmin();
     }
 
     function switchWorkerTab(tabNum) {
-      document.getElementById('worker-tab-1').classList.remove('active');
-      document.getElementById('worker-tab-2').classList.remove('active');
-      document.getElementById('worker-page-1').style.display = 'none';
-      document.getElementById('worker-page-2').style.display = 'none';
-
+      [1, 2].forEach(n => {
+        document.getElementById('worker-tab-' + n).classList.remove('active');
+        document.getElementById('worker-page-' + n).style.display = 'none';
+      });
       document.getElementById('worker-tab-' + tabNum).classList.add('active');
       document.getElementById('worker-page-' + tabNum).style.display = 'block';
     }
@@ -1642,10 +1627,8 @@
     function generateNewWorkerLink() {
       const baseUrl = window.location.href.split('?')[0];
       const uniqueWorkerKey = "EMP-" + Math.floor(10000 + Math.random() * 90000);
-      document.getElementById('new-worker-link-input').value =
-        baseUrl + "?role=worker&emp_key=" + uniqueWorkerKey + "&ref_emp=" + uniqueWorkerKey;
-      document.getElementById('new-client-share-link-input').value =
-        buildClientShareUrl(uniqueWorkerKey);
+      document.getElementById('new-worker-link-input').value = baseUrl + "?role=worker&emp_key=" + uniqueWorkerKey + "&ref_emp=" + uniqueWorkerKey;
+      document.getElementById('new-client-share-link-input').value = buildClientShareUrl(uniqueWorkerKey);
       document.getElementById('generated-link-box').style.display = 'block';
     }
 
@@ -1656,80 +1639,54 @@
 
     function copyGeneratedClientShareLink() {
       navigator.clipboard.writeText(document.getElementById('new-client-share-link-input').value);
-      alert("Lyen Pataje pou Kliyan an kopye! Kliyan an ap louvri paj jwèt la dirèkteman.");
+      alert("Lyen Pataje pou Kliyan an kopye!");
     }
 
     function renderGroupFinancialCard(grp) {
       const st = groupSessionStats[grp];
       if (!st) return;
-
       const shownWinnerPrize = st.winnerCleared ? 0 : st.displayPrize;
       const shownOwnerAdvantage = st.ownerAdvantageCleared ? 0 : st.ownerAdvantage;
-
-      const countEl = document.getElementById('p' + grp + '-players-count');
-      const potEl = document.getElementById('p' + grp + '-total-pot');
-      const winEl = document.getElementById('p' + grp + '-winner-curr');
-      const fixedOwnerEl = document.getElementById('p' + grp + '-owner-fixed');
+      document.getElementById('p' + grp + '-players-count').innerText = st.count.toLocaleString();
+      document.getElementById('p' + grp + '-total-pot').innerText = st.totalPot.toLocaleString();
+      document.getElementById('p' + grp + '-winner-curr').innerText = shownWinnerPrize.toLocaleString();
+      document.getElementById('p' + grp + '-owner-fixed').innerText = shownOwnerAdvantage.toLocaleString();
       const badgeEl = document.getElementById('p' + grp + '-designated-badge');
-
-      if (countEl) countEl.innerText = st.count.toLocaleString();
-      if (potEl) potEl.innerText = st.totalPot.toLocaleString();
-      if (winEl) winEl.innerText = shownWinnerPrize.toLocaleString();
-      if (fixedOwnerEl) fixedOwnerEl.innerText = shownOwnerAdvantage.toLocaleString();
-
       if (badgeEl) {
-        if (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone)) {
-          const modeTxt = st.sessionWinnerMode === "manual" ? "Chwa Manyèl Pwopriyetè" : "Chwa Otomatik Sistèm";
-          badgeEl.innerText = `🎯 Gayan Deziye (${modeTxt}): ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''}`;
-        } else {
-          badgeEl.innerText = "";
-        }
+        badgeEl.innerText = (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone))
+          ? `🎯 Gayan Deziye (${st.sessionWinnerMode === "manual" ? "Chwa Manyèl Pwopriyetè" : "Chwa Otomatik Sistèm"}): ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''}`
+          : "";
       }
     }
 
     function listenAllGroups() {
       ALL_GROUPS.forEach(grp => {
-        const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
-        const blockRef = db.collection("game_blocks").doc("block_" + grp);
-
-        reserveRef.onSnapshot(resDoc => {
+        db.collection("owner_reserves").doc("group_" + grp).onSnapshot(resDoc => {
           const savedReserve = resDoc.exists ? (parseFloat(resDoc.data().amount) || 0) : 0;
           localStorage.setItem('owner_acc_' + grp, savedReserve.toString());
           const accEl = document.getElementById('p' + grp + '-owner-acc');
           if (accEl) accEl.innerText = savedReserve.toLocaleString();
         });
 
-        blockRef.onSnapshot(doc => {
+        db.collection("game_blocks").doc("block_" + grp).onSnapshot(doc => {
           const d = doc.exists ? doc.data() : {};
           const docCycle = parseInt(d.cycleId, 10) || localCycle;
           const isCurrentCycle = (docCycle === localCycle) && (d.settled !== true);
-
           const count = isCurrentCycle ? (parseInt(d.playersCount, 10) || 0) : 0;
-          const usedCodes = isCurrentCycle && Array.isArray(d.usedCodes) ? d.usedCodes : [];
-          const consumedCodes = Array.isArray(d.consumedCodes) ? d.consumedCodes : [];
-          const sessionWinnerDeclared = isCurrentCycle ? (d.sessionWinnerDeclared === true) : false;
-          const sessionWinnerPhone = isCurrentCycle ? (d.sessionWinnerPhone || "") : "";
-          const sessionWinnerName = isCurrentCycle ? (d.sessionWinnerName || "") : "";
-          const sessionWinnerCode = isCurrentCycle ? (d.sessionWinnerCode || "") : "";
-          const sessionWinnerMode = isCurrentCycle ? (d.sessionWinnerMode || "system") : "system";
-          const winnerCleared = isCurrentCycle ? (d.winnerCleared === true) : false;
-          const ownerAdvantageCleared = isCurrentCycle ? (d.ownerAdvantageCleared === true) : false;
-
           const stats = calculateGroupFinance(grp, count);
           groupSessionStats[grp] = {
             ...stats,
             cycleId: docCycle,
-            usedCodes,
-            consumedCodes,
-            sessionWinnerDeclared,
-            sessionWinnerPhone,
-            sessionWinnerName,
-            sessionWinnerCode,
-            sessionWinnerMode,
-            winnerCleared,
-            ownerAdvantageCleared
+            usedCodes: isCurrentCycle && Array.isArray(d.usedCodes) ? d.usedCodes : [],
+            consumedCodes: Array.isArray(d.consumedCodes) ? d.consumedCodes : [],
+            sessionWinnerDeclared: isCurrentCycle ? (d.sessionWinnerDeclared === true) : false,
+            sessionWinnerPhone: isCurrentCycle ? (d.sessionWinnerPhone || "") : "",
+            sessionWinnerName: isCurrentCycle ? (d.sessionWinnerName || "") : "",
+            sessionWinnerCode: isCurrentCycle ? (d.sessionWinnerCode || "") : "",
+            sessionWinnerMode: isCurrentCycle ? (d.sessionWinnerMode || "system") : "system",
+            winnerCleared: isCurrentCycle ? (d.winnerCleared === true) : false,
+            ownerAdvantageCleared: isCurrentCycle ? (d.ownerAdvantageCleared === true) : false
           };
-
           renderGroupFinancialCard(grp);
         });
       });
@@ -1737,44 +1694,16 @@
     listenAllGroups();
 
     async function clearSessionWinnerPrize(grp) {
-      const grpKey = String(grp);
-      if (confirm("Èske w sèten ou vle siprime / klè chif kòb GAYAN sesyon Gwoup " + grpKey + " Gdes la a 0?")) {
-        const blockRef = db.collection("game_blocks").doc("block_" + grpKey);
-        await blockRef.set({
-          cycleId: localCycle,
-          winnerCleared: true,
-          sessionWinnerDeclared: false,
-          sessionWinnerPhone: "",
-          sessionWinnerName: "",
-          sessionWinnerCode: ""
+      if (confirm("Èske w sèten ou vle siprime / klè chif kòb GAYAN sesyon Gwoup " + grp + " Gdes la a 0?")) {
+        await db.collection("game_blocks").doc("block_" + grp).set({
+          cycleId: localCycle, winnerCleared: true, sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: ""
         }, { merge: true });
-
-        if (groupSessionStats[grpKey]) {
-          groupSessionStats[grpKey].winnerCleared = true;
-          groupSessionStats[grpKey].sessionWinnerDeclared = false;
-          groupSessionStats[grpKey].sessionWinnerPhone = "";
-          groupSessionStats[grpKey].sessionWinnerName = "";
-          groupSessionStats[grpKey].sessionWinnerCode = "";
-          renderGroupFinancialCard(grpKey);
-        }
-        alert("Chif kòb GAYAN sesyon Gwoup " + grpKey + " Gdes la klè a 0 Gdes!");
       }
     }
 
     async function clearSessionOwnerAdvantage(grp) {
-      const grpKey = String(grp);
-      if (confirm("Èske w sèten ou vle klè chif Avantaj Pwopriyetè Sesyon Gwoup " + grpKey + " Gdes la a 0?")) {
-        const blockRef = db.collection("game_blocks").doc("block_" + grpKey);
-        await blockRef.set({
-          cycleId: localCycle,
-          ownerAdvantageCleared: true
-        }, { merge: true });
-
-        if (groupSessionStats[grpKey]) {
-          groupSessionStats[grpKey].ownerAdvantageCleared = true;
-          renderGroupFinancialCard(grpKey);
-        }
-        alert("Chif Avantaj Pwopriyetè Sesyon Gwoup " + grpKey + " Gdes la klè a 0 Gdes!");
+      if (confirm("Èske w sèten ou vle klè chif Avantaj Pwopriyetè Sesyon Gwoup " + grp + " Gdes la a 0?")) {
+        await db.collection("game_blocks").doc("block_" + grp).set({ cycleId: localCycle, ownerAdvantageCleared: true }, { merge: true });
       }
     }
 
@@ -1786,40 +1715,20 @@
       await db.runTransaction(async (transaction) => {
         const blockDoc = await transaction.get(blockRef);
         const resDoc = await transaction.get(reserveRef);
-
         const d = blockDoc.exists ? blockDoc.data() : {};
         settledCycleId = parseInt(d.cycleId, 10) || localCycle;
         const count = d.settled === true ? 0 : (parseInt(d.playersCount, 10) || 0);
         const alreadySettled = d.settled === true;
         const currentReserve = resDoc.exists ? (parseFloat(resDoc.data().amount) || 0) : 0;
-        const prevUsed = Array.isArray(d.usedCodes) ? d.usedCodes : [];
-        const prevConsumed = Array.isArray(d.consumedCodes) ? d.consumedCodes : [];
-        const mergedConsumed = Array.from(new Set([...prevConsumed, ...prevUsed]));
-
+        const mergedConsumed = Array.from(new Set([...(d.consumedCodes || []), ...(d.usedCodes || [])]));
         const stats = calculateGroupFinance(grp, count);
         const addToReserve = (alreadySettled || d.ownerAdvantageCleared === true) ? 0 : stats.ownerShare;
-        const nextReserve = currentReserve + addToReserve;
 
-        transaction.set(reserveRef, {
-          amount: nextReserve,
-          group: grp,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-
+        transaction.set(reserveRef, { amount: currentReserve + addToReserve, group: grp, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
         transaction.set(blockRef, {
-          cycleId: nextCycleId || (settledCycleId + 1),
-          playersCount: "0",
-          status: "collecting",
-          settled: true,
-          winnerCleared: false,
-          ownerAdvantageCleared: false,
-          sessionWinnerDeclared: false,
-          sessionWinnerPhone: "",
-          sessionWinnerName: "",
-          sessionWinnerCode: "",
-          sessionWinnerMode: "",
-          usedCodes: [],
-          consumedCodes: mergedConsumed
+          cycleId: nextCycleId || (settledCycleId + 1), playersCount: "0", status: "collecting", settled: true,
+          winnerCleared: false, ownerAdvantageCleared: false, sessionWinnerDeclared: false, sessionWinnerPhone: "",
+          sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerMode: "", usedCodes: [], consumedCodes: mergedConsumed
         }, { merge: true });
       });
 
@@ -1827,7 +1736,6 @@
       currentPlayerSessionDocId = null;
       validatedPlayerCycleId = null;
       myShotsUsed = 0;
-
       localStorage.removeItem("winner_dismissed_" + grp + "_cycle_" + settledCycleId);
       localStorage.removeItem("winner_dismissed_all_cycle_" + settledCycleId);
       clearClientCodeBox(true);
@@ -1835,118 +1743,76 @@
 
     async function clearOwnerAcc(grp) {
       if (confirm("Èske w sèten ou vle Clear (Reset) Total Rezèv Pwopriyetè a pou Gwoup " + grp + " Gdes la a 0?")) {
-        await db.collection("owner_reserves").doc("group_" + grp).set({
-          amount: 0,
-          group: grp,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
+        await db.collection("owner_reserves").doc("group_" + grp).set({ amount: 0, group: grp, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
         localStorage.setItem('owner_acc_' + grp, "0");
-        alert("Rezèv pwopriyetè a pou Gwoup " + grp + " Gdes la retounen a 0 siksè!");
       }
     }
 
     async function setForcedWinner() {
       forcedWinnerPhone = document.getElementById('forced-winner-phone').value.trim();
       forcedWinnerName = document.getElementById('forced-winner-name').value.trim();
-      if (!forcedWinnerPhone && !forcedWinnerName) {
-        alert("Antre non oswa nimewo moun ou vle fè genyen an!");
-        return;
-      }
-
+      if (!forcedWinnerPhone && !forcedWinnerName) { alert("Antre non oswa nimewo moun ou vle fè genyen an!"); return; }
       for (const grp of ALL_GROUPS) {
         const { activePlayers } = await getStrictActiveSessionPlayers(grp, localCycle);
-        const match = activePlayers.find(p => {
-          const samePhone = forcedWinnerPhone && String(p.playerPhone || "").trim() === forcedWinnerPhone;
-          const sameName = forcedWinnerName && String(p.playerName || "").trim().toLowerCase() === forcedWinnerName.toLowerCase();
-          return samePhone || sameName;
-        });
-
+        const match = activePlayers.find(p => (forcedWinnerPhone && String(p.playerPhone || "").trim() === forcedWinnerPhone) || (forcedWinnerName && String(p.playerName || "").trim().toLowerCase() === forcedWinnerName.toLowerCase()));
         if (match) {
           await db.collection("game_blocks").doc("block_" + grp).set({
-            cycleId: localCycle,
-            winnerCleared: false,
-            sessionWinnerDeclared: true,
-            sessionWinnerMode: "manual",
-            sessionWinnerCode: match.code || generateOwnerSecretCode(),
-            sessionWinnerPhone: match.playerPhone || forcedWinnerPhone,
+            cycleId: localCycle, winnerCleared: false, sessionWinnerDeclared: true, sessionWinnerMode: "manual",
+            sessionWinnerCode: match.code || generateOwnerSecretCode(), sessionWinnerPhone: match.playerPhone || forcedWinnerPhone,
             sessionWinnerName: forcedWinnerName || match.playerName || "Jwè a"
           }, { merge: true });
         }
       }
-
-      alert("Chwa manyèl pwopriyetè a anrejistre! Moun sa a ap genyen epi boul li ap antre nan panye a lè l tire pandan 1 minit la (sa depase chwa sistèm nan).");
+      alert("Chwa manyèl pwopriyetè a anrejistre!");
     }
 
     async function clearManualWinner() {
-      forcedWinnerPhone = "";
-      forcedWinnerName = "";
+      forcedWinnerPhone = ""; forcedWinnerName = "";
       document.getElementById('forced-winner-phone').value = "";
       document.getElementById('forced-winner-name').value = "";
       for (const grp of ALL_GROUPS) {
-        await db.collection("game_blocks").doc("block_" + grp).set({
-          sessionWinnerDeclared: false,
-          sessionWinnerMode: "",
-          sessionWinnerCode: "",
-          sessionWinnerPhone: "",
-          sessionWinnerName: ""
-        }, { merge: true });
+        await db.collection("game_blocks").doc("block_" + grp).set({ sessionWinnerDeclared: false, sessionWinnerMode: "", sessionWinnerCode: "", sessionWinnerPhone: "", sessionWinnerName: "" }, { merge: true });
         await ensureSystemDesignatedWinnerForGroup(grp, localCycle);
       }
-      alert("Chwa manyèl anile — sistèm nan retounen sou chwa otomatik li.");
+      alert("Chwa manyèl anile.");
     }
 
     async function deleteRequest(docId) {
       if (confirm("Èske w sèten ou vle siprime demann sa a?")) {
         await db.collection("payment_requests").doc(docId).delete();
-        if (localStorage.getItem('my_request_id') === docId || localStorage.getItem('latest_confirmed_request_id') === docId) {
-          clearClientCodeBox(true);
-        }
-        alert("Demann nan siprime ak siksè!");
+        if (localStorage.getItem('my_request_id') === docId || localStorage.getItem('latest_confirmed_request_id') === docId) clearClientCodeBox(true);
       }
     }
 
     async function moveToHistory() {
       const snapshot = await db.collection("payment_requests").get();
-      if (snapshot.empty) {
-        alert("Pa gen okenn demann aktif pou voye nan istorik!");
-        return;
-      }
+      if (snapshot.empty) { alert("Pa gen okenn demann aktif pou voye nan istorik!"); return; }
       if (confirm("Èske w vle voye tout demann aktyèl yo nan paj istorik la?")) {
         const batch = db.batch();
         snapshot.forEach(doc => {
-          const histRef = db.collection("payment_history").doc(doc.id);
-          batch.set(histRef, {
-            ...doc.data(),
-            archivedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          batch.set(db.collection("payment_history").doc(doc.id), { ...doc.data(), archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
           batch.delete(doc.ref);
         });
         await batch.commit();
         clearClientCodeBox(true);
-        alert("Done yo sove nan Paj Istorik la ak siksè!");
+        alert("Done yo sove nan Paj Istorik la!");
       }
     }
 
     function loadHistoryList() {
       db.collection("payment_history").orderBy("archivedAt", "desc").onSnapshot(snapshot => {
         const container = document.getElementById('admin-history-list');
-        container.innerHTML = "";
-        if (snapshot.empty) {
-          container.innerHTML = '<p style="color:#888;">Pa gen okenn done nan istorik la pou kounye a.</p>';
-          return;
-        }
+        container.innerHTML = snapshot.empty ? '<p style="color:#888;">Pa gen okenn done nan istorik la.</p>' : "";
         snapshot.forEach(doc => {
           const data = doc.data();
           const dateStr = data.archivedAt ? data.archivedAt.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
-          const srcLabel = (data.referralEmployeeId && data.referralEmployeeId !== "owner")
-            ? `Anplwaye (${data.referralEmployeeId})`
-            : "Lyen Pwopriyetè";
+          const srcLabel = (data.referralEmployeeId && data.referralEmployeeId !== "owner") ? `Anplwaye (${data.referralEmployeeId})` : "Lyen Pwopriyetè";
           const card = document.createElement('div');
           card.className = "admin-group-card";
           card.style.borderColor = "#00ffcc";
           card.innerHTML = `
             <button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="db.collection('payment_history').doc('${doc.id}').delete()">❌</button>
-            <div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 Achive le : ${dateStr} | <b>Sous :</b> ${srcLabel}</div>
+            <div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 ${dateStr} | <b>Sous :</b> ${srcLabel}</div>
             <div><b>Non :</b> ${data.playerName || 'San non'}</div>
             <div><b>Tel :</b> ${data.playerPhone || ''}</div>
             <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
@@ -1959,28 +1825,26 @@
     }
 
     async function clearAllHistory() {
-      if (confirm("Atansyon! Èske w sèten ou vle efase TOUT achiv ki nan istorik la nèt?")) {
+      if (confirm("Efase TOUT achiv istorik la nèt?")) {
         const snapshot = await db.collection("payment_history").get();
         const batch = db.batch();
         snapshot.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
-        alert("Tout istorik la efase!");
       }
     }
 
     function buildRequestCardHTML(id, data, options = {}) {
       const showDeleteButton = options.showDeleteButton === true;
-      const showSourceBadge = options.showSourceBadge === true;
       const name = data.playerName || 'San non';
       const phone = data.playerPhone || '';
       const group = data.groupPrice || '1250';
-      const refEmp = data.referralEmployeeId || 'owner';
       const validatedBy = data.validatedByEmployeeKey || data.validatedByWorkerId || '';
+      const verifiedBadge = data.paymentVerified === true ? `<div class="verified-badge">✅ PEMAN KONFIME PA TRANZAK</div>` : '';
 
       let actionHTML = '';
-      if (data.status === "pending" || !data.status) {
+      if (data.status !== "confirmed") {
         actionHTML = `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Konfime & Bay Kòd</button>`;
-      } else if (data.status === "confirmed") {
+      } else {
         const cleanPhone = phone.replace(/\D/g, '');
         const waMessage = encodeURIComponent(`Salut ${name}, men kòd inik ou pou jwèt la: *${data.generatedCode}*.`);
         actionHTML = `
@@ -1990,175 +1854,82 @@
         `;
       }
 
-      const delBtnHTML = showDeleteButton
-        ? `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteRequest('${id}')">❌ Siprime</button>`
-        : '';
-
-      const sourceHTML = showSourceBadge
-        ? `<div style="font-size:11px; color:#00ffcc; margin-bottom:4px;"><b>Lyen :</b> ${refEmp === 'owner' ? 'Lyen Pwopriyetè' : 'Lyen Anplwaye (' + refEmp + ')'}</div>`
-        : '';
-
-      return `
-        ${delBtnHTML}
-        ${sourceHTML}
-        <div><b>Non :</b> ${name}</div>
-        <div><b>Tel :</b> ${phone}</div>
-        <div><b>Gwoup :</b> <span style="color:#ffd700;">${group} Gdes</span></div>
-        ${actionHTML}
-      `;
+      const delBtnHTML = showDeleteButton ? `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteRequest('${id}')">❌ Siprime</button>` : '';
+      return `${delBtnHTML}${verifiedBadge}<div><b>Non :</b> ${name}</div><div><b>Tel :</b> ${phone}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${group} Gdes</span></div>${actionHTML}`;
     }
 
     function loadAdminRequests() {
       db.collection("payment_requests").onSnapshot((snapshot) => {
         allRequestsCache = [];
-        snapshot.forEach(doc => {
-          allRequestsCache.push({ id: doc.id, data: doc.data() });
-        });
-
-        const ownerOnlyList = allRequestsCache.filter(item => {
-          const refEmp = (item.data.referralEmployeeId || "owner").trim();
-          return !refEmp || refEmp === "owner";
-        });
-
+        snapshot.forEach(doc => allRequestsCache.push({ id: doc.id, data: doc.data() }));
+        const ownerOnlyList = allRequestsCache.filter(item => !(item.data.referralEmployeeId || "owner").trim() || item.data.referralEmployeeId === "owner");
         const container = document.getElementById('admin-requests-list');
-        container.innerHTML = "";
-        if (ownerOnlyList.length === 0) {
-          container.innerHTML = '<p style="color: #888;">Pa gen okenn demann sou lyen pwopriyetè a pou kounye a.</p>';
-        } else {
-          ownerOnlyList.forEach(item => {
-            const card = document.createElement('div');
-            card.className = "admin-group-card";
-            card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false });
-            container.appendChild(card);
-          });
-        }
-
+        container.innerHTML = ownerOnlyList.length === 0 ? '<p style="color: #888;">Pa gen okenn demann sou lyen pwopriyetè a.</p>' : "";
+        ownerOnlyList.forEach(item => {
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true });
+          container.appendChild(card);
+        });
         renderUniqueEmployeePageInAdmin();
       });
     }
 
     db.collection("employee_controls").onSnapshot(snapshot => {
       employeeControlsCache = {};
-      snapshot.forEach(doc => {
-        employeeControlsCache[doc.id] = doc.data() || {};
-      });
+      snapshot.forEach(doc => { employeeControlsCache[doc.id] = doc.data() || {}; });
       renderUniqueEmployeePageInAdmin();
     });
 
     function getEmployeeControlsState(empKey) {
       const cleanKey = (empKey || "").trim();
-      const empObj = employeesCache.find(e => {
-        const k = (e.data.employeeKey || e.data.idNumber || e.id || "").trim();
-        return k === cleanKey;
-      });
+      const empObj = employeesCache.find(e => ((e.data.employeeKey || e.data.idNumber || e.id || "").trim()) === cleanKey);
       const d = empObj ? empObj.data : {};
       const c = employeeControlsCache[cleanKey] || {};
-      const codeEnabled = (typeof c.codeIssuanceEnabled === "boolean")
-        ? c.codeIssuanceEnabled
-        : (d.codeIssuanceEnabled !== false);
-      const linkEnabled = (typeof c.linkAccessEnabled === "boolean")
-        ? c.linkAccessEnabled
-        : (d.linkAccessEnabled !== false);
       return {
-        codeIssuanceEnabled: codeEnabled,
-        linkAccessEnabled: linkEnabled
+        codeIssuanceEnabled: (typeof c.codeIssuanceEnabled === "boolean") ? c.codeIssuanceEnabled : (d.codeIssuanceEnabled !== false),
+        linkAccessEnabled: (typeof c.linkAccessEnabled === "boolean") ? c.linkAccessEnabled : (d.linkAccessEnabled !== false)
       };
     }
 
     async function toggleEmployeeCodeIssuance(empKey) {
       const cleanKey = (empKey || "").trim();
       if (!cleanKey) return;
-      const ctrl = getEmployeeControlsState(cleanKey);
-      const nextVal = !ctrl.codeIssuanceEnabled;
-
-      const existingEmp = employeesCache.find(e => {
-        const k = (e.data.employeeKey || e.data.idNumber || e.id || "").trim();
-        return k === cleanKey;
-      });
-      if (existingEmp) {
-        await db.collection("employees").doc(existingEmp.id).set({
-          codeIssuanceEnabled: nextVal,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-      await db.collection("employee_controls").doc(cleanKey).set({
-        employeeKey: cleanKey,
-        codeIssuanceEnabled: nextVal,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-
-      alert(nextVal
-        ? `✅ Bouton bay kòd la AKTIVE pou ${cleanKey}.`
-        : `🔒 Bouton bay kòd la DEZAKTIVE pou ${cleanKey}.`
-      );
+      const nextVal = !getEmployeeControlsState(cleanKey).codeIssuanceEnabled;
+      const existingEmp = employeesCache.find(e => ((e.data.employeeKey || e.data.idNumber || e.id || "").trim()) === cleanKey);
+      if (existingEmp) await db.collection("employees").doc(existingEmp.id).set({ codeIssuanceEnabled: nextVal }, { merge: true });
+      await db.collection("employee_controls").doc(cleanKey).set({ employeeKey: cleanKey, codeIssuanceEnabled: nextVal }, { merge: true });
       renderUniqueEmployeePageInAdmin();
     }
 
     async function toggleEmployeeLinkAccess(empKey) {
       const cleanKey = (empKey || "").trim();
       if (!cleanKey) return;
-      const ctrl = getEmployeeControlsState(cleanKey);
-      const nextAccess = !ctrl.linkAccessEnabled;
-
-      const existingEmp = employeesCache.find(e => {
-        const k = (e.data.employeeKey || e.data.idNumber || e.id || "").trim();
-        return k === cleanKey;
-      });
-      if (existingEmp) {
-        await db.collection("employees").doc(existingEmp.id).set({
-          linkAccessEnabled: nextAccess,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-      await db.collection("employee_controls").doc(cleanKey).set({
-        employeeKey: cleanKey,
-        linkAccessEnabled: nextAccess,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-
-      alert(nextAccess
-        ? `🔓 Lyen ${cleanKey} la kounye a AKSESIB (debloke).`
-        : `⛔ Lyen ${cleanKey} la kounye a PA AKSESIB (bloke).`
-      );
+      const nextAccess = !getEmployeeControlsState(cleanKey).linkAccessEnabled;
+      const existingEmp = employeesCache.find(e => ((e.data.employeeKey || e.data.idNumber || e.id || "").trim()) === cleanKey);
+      if (existingEmp) await db.collection("employees").doc(existingEmp.id).set({ linkAccessEnabled: nextAccess }, { merge: true });
+      await db.collection("employee_controls").doc(cleanKey).set({ employeeKey: cleanKey, linkAccessEnabled: nextAccess }, { merge: true });
       renderUniqueEmployeePageInAdmin();
     }
 
     function getEmployeeProfilesForUniquePages() {
       const map = new Map();
-
       employeesCache.forEach(emp => {
         const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim();
-        if (key && !map.has(key)) {
-          map.set(key, {
-            key: key,
-            fullName: emp.data.fullName || key,
-            phone: emp.data.phone || "---",
-            status: emp.data.status || "ON"
-          });
-        }
+        if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---" });
       });
-
       allRequestsCache.forEach(req => {
-        const refEmp = (req.data.referralEmployeeId || "").trim();
-        const valEmp = (req.data.validatedByEmployeeKey || "").trim();
-        [refEmp, valEmp].forEach(k => {
-          if (k && k !== "owner" && k !== "admin" && !map.has(k)) {
-            map.set(k, {
-              key: k,
-              fullName: "Anplwaye " + k,
-              phone: "---",
-              status: "ON"
-            });
-          }
+        [req.data.referralEmployeeId, req.data.validatedByEmployeeKey].forEach(raw => {
+          const k = (raw || "").trim();
+          if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---" });
         });
       });
-
       return Array.from(map.values());
     }
 
     function stepEmployeePage(delta) {
       const profiles = getEmployeeProfilesForUniquePages();
-      if (profiles.length === 0) return;
+      if (!profiles.length) return;
       selectedEmployeePageIndex = (selectedEmployeePageIndex + delta + profiles.length) % profiles.length;
       renderUniqueEmployeePageInAdmin();
     }
@@ -2174,15 +1945,12 @@
       if (!pillsContainer || !pageContainer) return;
 
       const profiles = getEmployeeProfilesForUniquePages();
-      if (profiles.length === 0) {
+      if (!profiles.length) {
         pillsContainer.innerHTML = `<span style="font-size:11px; color:#888;">Pa gen paj anplwaye</span>`;
-        pageContainer.innerHTML = `<p style="color:#888;">Poko gen anplwaye anrejistre oswa demann sou lyen anplwaye.</p>`;
+        pageContainer.innerHTML = `<p style="color:#888;">Poko gen anplwaye anrejistre.</p>`;
         return;
       }
-
-      if (selectedEmployeePageIndex >= profiles.length) {
-        selectedEmployeePageIndex = 0;
-      }
+      if (selectedEmployeePageIndex >= profiles.length) selectedEmployeePageIndex = 0;
 
       pillsContainer.innerHTML = "";
       profiles.forEach((p, idx) => {
@@ -2195,150 +1963,37 @@
 
       const currentEmp = profiles[selectedEmployeePageIndex];
       const ctrl = getEmployeeControlsState(currentEmp.key);
-
-      const empItems = allRequestsCache.filter(item => {
-        const refEmp = (item.data.referralEmployeeId || "").trim();
-        const valEmp = (item.data.validatedByEmployeeKey || "").trim();
-        return refEmp === currentEmp.key || valEmp === currentEmp.key;
-      });
-
-      const confirmedItems = empItems.filter(item => item.data.status === "confirmed");
-      const pendingItems = empItems.filter(item => item.data.status !== "confirmed");
-
-      const codeBtnLabel = ctrl.codeIssuanceEnabled
-        ? "🔒 Dezaktive Bouton Bay Kòd"
-        : "✅ Aktive Bouton Bay Kòd";
-      const codeBtnBg = ctrl.codeIssuanceEnabled ? "#ff8c00" : "#28a745";
-
-      const linkBtnLabel = ctrl.linkAccessEnabled
-        ? "⛔ Rann Lyen Pa Aksesib (Bloke)"
-        : "🔓 Debloke Lyen Anplwaye a";
-      const linkBtnBg = ctrl.linkAccessEnabled ? "#dc3545" : "#007bff";
+      const empItems = allRequestsCache.filter(item => ((item.data.referralEmployeeId || "").trim() === currentEmp.key) || ((item.data.validatedByEmployeeKey || "").trim() === currentEmp.key));
+      const confirmedCount = empItems.filter(i => i.data.status === "confirmed").length;
 
       let html = `
         <div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;">
-          <div class="group-title" style="color:#00ffcc;">
-            Paj Inik Anplwaye #${selectedEmployeePageIndex + 1} — ${currentEmp.fullName}
-          </div>
-          <div style="font-size:12px; color:#ddd;">
-            <b>ID Lyen :</b> <span style="color:#ffd700;">${currentEmp.key}</span> |
-            <b>Tel :</b> ${currentEmp.phone}
-          </div>
-          <div style="font-size:12px; margin-top:4px;">
-            <b>Dwa Bay Kòd :</b>
-            <span style="color:${ctrl.codeIssuanceEnabled ? '#00ff88' : '#ff8c00'}; font-weight:bold;">
-              ${ctrl.codeIssuanceEnabled ? 'AKTIF' : 'DEZAKTIVE'}
-            </span>
-            &nbsp;|&nbsp;
-            <b>Eta Lyen :</b>
-            <span style="color:${ctrl.linkAccessEnabled ? '#00ff88' : '#ff4500'}; font-weight:bold;">
-              ${ctrl.linkAccessEnabled ? 'AKSESIB' : 'BLOKE (PA AKSESIB)'}
-            </span>
-          </div>
+          <div class="group-title" style="color:#00ffcc;">Paj Inik Anplwaye #${selectedEmployeePageIndex + 1} — ${currentEmp.fullName}</div>
+          <div style="font-size:12px; color:#ddd;"><b>ID Lyen :</b> <span style="color:#ffd700;">${currentEmp.key}</span> | <b>Tel :</b> ${currentEmp.phone}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-            <button type="button" class="btn-pay" style="background:${codeBtnBg}; color:#fff; flex:1; min-width:160px; padding:9px 10px; font-size:12px;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">
-              ${codeBtnLabel}
-            </button>
-            <button type="button" class="btn-pay" style="background:${linkBtnBg}; color:#fff; flex:1; min-width:160px; padding:9px 10px; font-size:12px;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">
-              ${linkBtnLabel}
-            </button>
+            <button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; color:#fff; flex:1;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bouton Bay Kòd' : '✅ Aktive Bouton Bay Kòd'}</button>
+            <button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; color:#fff; flex:1;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Bloke Lyen' : '🔓 Debloke Lyen'}</button>
           </div>
-          <div style="font-size:12px; color:#aaa; margin-top:8px; word-break:break-all;">
-            <b>Lyen Pataje Kliyan :</b> <span style="color:#00ffcc;">${buildClientShareUrl(currentEmp.key)}</span>
-          </div>
-          <div style="font-size:13px; color:#fff; margin-top:6px;">
-            <b>Kantite Moun Konfime & Voye Kòd :</b> <span style="color:#00ffcc; font-size:15px;">${confirmedItems.length}</span> |
-            <b>An Atant :</b> <span style="color:#ffd700;">${pendingItems.length}</span>
-          </div>
+          <div style="font-size:13px; color:#fff; margin-top:8px;">Konfime : <span style="color:#00ffcc;">${confirmedCount}</span> | An Atant : <span style="color:#ffd700;">${empItems.length - confirmedCount}</span></div>
         </div>
       `;
-
-      if (empItems.length === 0) {
-        html += `<p style="color:#888;">Pa gen okenn demann oswa validasyon pou anplwaye sa a pou kounye a.</p>`;
-      } else {
-        empItems.forEach(item => {
-          html += `
-            <div class="admin-group-card" style="border-color:${item.data.status === 'confirmed' ? '#28a745' : '#ffd700'};">
-              ${buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false })}
-            </div>
-          `;
-        });
-      }
-
+      html += empItems.length === 0
+        ? `<p style="color:#888;">Pa gen demann pou anplwaye sa a.</p>`
+        : empItems.map(item => `<div class="admin-group-card" style="border-color:${item.data.status === 'confirmed' ? '#28a745' : '#ffd700'};">${buildRequestCardHTML(item.id, item.data, { showDeleteButton: true })}</div>`).join('');
       pageContainer.innerHTML = html;
     }
 
     function applyWorkerPermissionsUI() {
       const workerScreen = document.getElementById('worker-screen');
       if (!workerScreen || workerScreen.style.display !== 'block') return;
-
-      let blockedBanner = document.getElementById('worker-link-blocked-banner');
-      if (!blockedBanner) {
-        blockedBanner = document.createElement('div');
-        blockedBanner.id = 'worker-link-blocked-banner';
-        blockedBanner.className = 'admin-group-card';
-        blockedBanner.style.borderColor = '#ff4500';
-        blockedBanner.style.background = '#2b1111';
-        blockedBanner.style.color = '#fff';
-        workerScreen.insertBefore(blockedBanner, workerScreen.children[1] || null);
-      }
-
-      if (!workerLinkAccessible) {
-        blockedBanner.style.display = 'block';
-        blockedBanner.innerHTML = `
-          <div style="color:#ff4500; font-weight:bold; font-size:14px;">⛔ LYEN ANPLWAYE A PA AKSESIB (BLOKE)</div>
-          <div style="font-size:12px; color:#ddd; margin-top:4px;">Lyen travay ou a bloke pa administrasyon an. Kontakte pwopriyetè a si gen yon erè.</div>
-        `;
-        const dash = document.getElementById('worker-dashboard');
-        const signup = document.getElementById('worker-signup-form');
-        if (dash) dash.style.display = 'none';
-        if (signup) signup.style.display = 'none';
-        return;
-      } else {
-        blockedBanner.style.display = 'none';
-        if (currentWorkerId) {
-          const dash = document.getElementById('worker-dashboard');
-          if (dash) dash.style.display = 'block';
-        } else {
-          const signup = document.getElementById('worker-signup-form');
-          if (signup) signup.style.display = 'block';
-        }
-      }
-
       const notice = document.getElementById('worker-code-disabled-notice');
-      if (notice) {
-        notice.style.display = workerCanIssueCode ? 'none' : 'block';
-      }
-
-      document.querySelectorAll('#worker-requests-list button').forEach(btn => {
-        if (!workerCanIssueCode) {
-          btn.disabled = true;
-          btn.style.background = '#555';
-          btn.style.cursor = 'not-allowed';
-          btn.innerText = '🔒 Bay Kòd Dezaktive pa Pwopriyetè a';
-        } else {
-          btn.disabled = false;
-          btn.style.background = '#28a745';
-          btn.style.cursor = 'pointer';
-          btn.innerText = 'Valide Demann Moun Sa a';
-        }
-      });
+      if (notice) notice.style.display = workerCanIssueCode ? 'none' : 'block';
     }
 
     function listenEmployeePermissions() {
       const empKey = getCurrentWorkerKey();
       const refEmp = getActiveReferralEmployeeId();
-
       if (empKey && empKey !== "EMP-DEFAULT") {
-        db.collection("employees").where("employeeKey", "==", empKey).onSnapshot(snap => {
-          if (!snap.empty) {
-            const d = snap.docs[0].data();
-            workerCanIssueCode = d.codeIssuanceEnabled !== false;
-            workerLinkAccessible = d.linkAccessEnabled !== false;
-            applyWorkerPermissionsUI();
-          }
-        });
-
         db.collection("employee_controls").doc(empKey).onSnapshot(doc => {
           if (doc.exists) {
             const d = doc.data();
@@ -2348,14 +2003,7 @@
           }
         });
       }
-
       if (refEmp && refEmp !== "owner") {
-        db.collection("employees").where("employeeKey", "==", refEmp).onSnapshot(snap => {
-          if (!snap.empty) {
-            clientReferralLinkBlocked = (snap.docs[0].data().linkAccessEnabled === false);
-          }
-        });
-
         db.collection("employee_controls").doc(refEmp).onSnapshot(doc => {
           if (doc.exists && typeof doc.data().linkAccessEnabled === "boolean") {
             clientReferralLinkBlocked = (doc.data().linkAccessEnabled === false);
@@ -2368,16 +2016,9 @@
     async function confirmPaymentAdmin(docId) {
       const isWorkerRole = (urlParams.get('role') === 'worker');
       if (isWorkerRole) {
-        if (!workerLinkAccessible) {
-          alert("⛔ Lyen ou a bloke pa administrasyon an.");
-          return;
-        }
-        if (!workerCanIssueCode) {
-          alert("🔒 Pwopriyetè a dezaktive bouton bay kòd la pou ou kounye a.");
-          return;
-        }
+        if (!workerLinkAccessible) { alert("⛔ Lyen ou a bloke."); return; }
+        if (!workerCanIssueCode) { alert("🔒 Pwopriyetè a dezaktive bouton bay kòd la pou ou."); return; }
       }
-
       const uniqueCode = "ANG-" + Math.floor(1000 + Math.random() * 9000);
       const actorKey = isWorkerRole ? getCurrentWorkerKey() : "owner";
       await db.collection("payment_requests").doc(docId).update({
@@ -2395,30 +2036,18 @@
     }
 
     async function registerEmployee() {
-      if (!workerLinkAccessible) {
-        alert("⛔ Lyen sa a bloke pa administrasyon an.");
-        return;
-      }
+      if (!workerLinkAccessible) { alert("⛔ Lyen sa a bloke."); return; }
       const name = document.getElementById('w-fullname').value.trim();
       const phone = document.getElementById('w-phone').value.trim();
       const address = document.getElementById('w-address').value.trim();
       const idNum = document.getElementById('w-id').value.trim();
       if (!name || !phone || !address || !idNum) { alert("Ranpli tout bwat yo!"); return; }
-
       const assignedKey = (urlParams.get('emp_key') || localStorage.getItem('employee_key') || ("EMP-" + Math.floor(10000 + Math.random() * 90000))).trim();
       localStorage.setItem('employee_key', assignedKey);
       refreshWorkerShareLinkUI(assignedKey);
-
       const docRef = await db.collection("employees").add({
-        fullName: name,
-        phone: phone,
-        address: address,
-        idNumber: idNum,
-        employeeKey: assignedKey,
-        status: "ON",
-        codeIssuanceEnabled: true,
-        linkAccessEnabled: true,
-        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        fullName: name, phone, address, idNumber: idNum, employeeKey: assignedKey,
+        status: "ON", codeIssuanceEnabled: true, linkAccessEnabled: true, timestamp: firebase.firestore.FieldValue.serverTimestamp()
       });
       currentWorkerId = docRef.id;
       localStorage.setItem('employee_doc_id', currentWorkerId);
@@ -2427,32 +2056,22 @@
 
     function checkWorkerAccess() {
       refreshWorkerShareLinkUI();
-
       if (!currentWorkerId) {
         document.getElementById('worker-signup-form').style.display = 'block';
         document.getElementById('worker-dashboard').style.display = 'none';
-        applyWorkerPermissionsUI();
         return;
       }
       db.collection("employees").doc(currentWorkerId).onSnapshot(doc => {
         if (doc.exists && doc.data().status === "ON") {
           const d = doc.data();
-          if (typeof d.codeIssuanceEnabled === "boolean") workerCanIssueCode = d.codeIssuanceEnabled;
-          if (typeof d.linkAccessEnabled === "boolean") workerLinkAccessible = d.linkAccessEnabled;
           const empKey = (d.employeeKey || localStorage.getItem('employee_key') || getCurrentWorkerKey()).trim();
-          if (empKey) {
-            localStorage.setItem('employee_key', empKey);
-            refreshWorkerShareLinkUI(empKey);
-          }
+          localStorage.setItem('employee_key', empKey);
+          refreshWorkerShareLinkUI(empKey);
           document.getElementById('worker-signup-form').style.display = 'none';
           document.getElementById('worker-dashboard').style.display = 'block';
           loadWorkerRequests(empKey);
           loadWorkerValidatedList(empKey);
           loadWorkerHistoryList(empKey);
-          applyWorkerPermissionsUI();
-        } else {
-          document.getElementById('worker-signup-form').style.display = 'block';
-          document.getElementById('worker-dashboard').style.display = 'none';
           applyWorkerPermissionsUI();
         }
       });
@@ -2466,27 +2085,20 @@
         const filtered = [];
         snapshot.forEach(doc => {
           const d = doc.data();
-          if ((d.referralEmployeeId || "").trim() === targetKey) {
-            filtered.push({ id: doc.id, data: d });
-          }
+          if ((d.referralEmployeeId || "").trim() === targetKey) filtered.push({ id: doc.id, data: d });
         });
-        if (filtered.length === 0) {
-          container.innerHTML = '<p style="color:#888;">Pa gen demann sou lyen w pou kounye a.</p>';
-          return;
-        }
+        if (!filtered.length) { container.innerHTML = '<p style="color:#888;">Pa gen demann sou lyen w.</p>'; return; }
         filtered.forEach(item => {
           const data = item.data;
+          const verifiedBadge = data.paymentVerified === true ? `<div class="verified-badge">✅ PEMAN KONFIME PA TRANZAK</div>` : `<div style="font-size:11px; color:#ffd700; margin-top:4px;">⏳ Ap tann konfimasyon Tranzak</div>`;
           const card = document.createElement('div');
           card.className = "admin-group-card";
-          const btnDisabledAttr = workerCanIssueCode ? "" : "disabled";
-          const btnBg = workerCanIssueCode ? "#28a745" : "#555";
-          const btnCursor = workerCanIssueCode ? "pointer" : "not-allowed";
-          const btnLabel = workerCanIssueCode ? "Valide Demann Moun Sa a" : "🔒 Bay Kòd Dezaktive pa Pwopriyetè a";
           card.innerHTML = `
+            ${verifiedBadge}
             <div><b>Non :</b> ${data.playerName || 'San non'}</div>
             <div><b>Tel :</b> ${data.playerPhone || ''}</div>
             <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
-            <button class="btn-pay" ${btnDisabledAttr} style="background:${btnBg}; cursor:${btnCursor}; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${item.id}')">${btnLabel}</button>
+            <button class="btn-pay" ${workerCanIssueCode ? "" : "disabled"} style="background:${workerCanIssueCode ? '#28a745' : '#555'}; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${item.id}')">${workerCanIssueCode ? 'Valide & Bay Kòd (Manyèl)' : '🔒 Bay Kòd Dezaktive'}</button>
           `;
           container.appendChild(card);
         });
@@ -2501,27 +2113,15 @@
         const filtered = [];
         snapshot.forEach(doc => {
           const d = doc.data();
-          const refEmp = (d.referralEmployeeId || "").trim();
-          const valEmp = (d.validatedByEmployeeKey || "").trim();
-          if (refEmp === targetKey || valEmp === targetKey) {
-            filtered.push({ id: doc.id, data: d });
-          }
+          if ((d.referralEmployeeId || "").trim() === targetKey || (d.validatedByEmployeeKey || "").trim() === targetKey) filtered.push({ id: doc.id, data: d });
         });
-        if (filtered.length === 0) {
-          container.innerHTML = '<p style="color:#888;">Pa gen moun ou valide ankò.</p>';
-          return;
-        }
+        if (!filtered.length) { container.innerHTML = '<p style="color:#888;">Pa gen moun ou valide ankò.</p>'; return; }
         filtered.forEach(item => {
           const data = item.data;
           const card = document.createElement('div');
           card.className = "admin-group-card";
           card.style.borderColor = "#28a745";
-          card.innerHTML = `
-            <div><b>Non :</b> ${data.playerName || 'San non'}</div>
-            <div><b>Tel :</b> ${data.playerPhone || ''}</div>
-            <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
-            <div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode || ''}</span></div>
-          `;
+          card.innerHTML = `<div><b>Non :</b> ${data.playerName}</div><div><b>Tel :</b> ${data.playerPhone}</div><div><b>Gwoup :</b> ${data.groupPrice} Gdes</div><div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode}</span></div>`;
           container.appendChild(card);
         });
       });
@@ -2533,37 +2133,16 @@
       const matchingDocs = [];
       snapshot.forEach(doc => {
         const d = doc.data();
-        const refEmp = (d.referralEmployeeId || "").trim();
-        const valEmp = (d.validatedByEmployeeKey || "").trim();
-        if (refEmp === targetKey || valEmp === targetKey) {
-          matchingDocs.push(doc);
-        }
+        if ((d.referralEmployeeId || "").trim() === targetKey || (d.validatedByEmployeeKey || "").trim() === targetKey) matchingDocs.push(doc);
       });
-
-      if (matchingDocs.length === 0) {
-        alert("Pa gen moun ki valide sou lyen w pou voye nan istorik!");
-        return;
-      }
-      if (confirm("Èske w vle voye tout moun ou valide yo nan Paj 2: Istorik Moun Valide?")) {
-        const batch = db.batch();
-        const activeReqId = localStorage.getItem('my_request_id');
-        const latestConfId = localStorage.getItem('latest_confirmed_request_id');
-        matchingDocs.forEach(doc => {
-          const histRef = db.collection("worker_validated_history").doc(doc.id);
-          batch.set(histRef, {
-            ...doc.data(),
-            workerId: currentWorkerId || targetKey,
-            workerKey: targetKey,
-            archivedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-          batch.delete(doc.ref);
-          if (doc.id === activeReqId || doc.id === latestConfId) {
-            clearClientCodeBox(true);
-          }
-        });
-        await batch.commit();
-        alert("Tout moun ki valide yo ale nan Istorik la!");
-      }
+      if (!matchingDocs.length) { alert("Pa gen moun ki valide pou voye nan istorik!"); return; }
+      const batch = db.batch();
+      matchingDocs.forEach(doc => {
+        batch.set(db.collection("worker_validated_history").doc(doc.id), { ...doc.data(), workerKey: targetKey, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        batch.delete(doc.ref);
+      });
+      await batch.commit();
+      alert("Tout moun ki valide yo ale nan Istorik la!");
     }
 
     function loadWorkerHistoryList(empKey = getCurrentWorkerKey()) {
@@ -2574,28 +2153,15 @@
         const filtered = [];
         snapshot.forEach(doc => {
           const d = doc.data();
-          const wKey = (d.workerKey || d.referralEmployeeId || d.validatedByEmployeeKey || "").trim();
-          if (wKey === targetKey) {
-            filtered.push({ id: doc.id, data: d });
-          }
+          if (((d.workerKey || d.referralEmployeeId || d.validatedByEmployeeKey || "").trim()) === targetKey) filtered.push({ id: doc.id, data: d });
         });
-        if (filtered.length === 0) {
-          container.innerHTML = '<p style="color:#888;">Pa gen okenn moun nan istorik ou.</p>';
-          return;
-        }
+        if (!filtered.length) { container.innerHTML = '<p style="color:#888;">Pa gen achiv.</p>'; return; }
         filtered.forEach(item => {
           const data = item.data;
-          const dateStr = data.archivedAt ? data.archivedAt.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
           const card = document.createElement('div');
           card.className = "admin-group-card";
           card.style.borderColor = "#00ffcc";
-          card.innerHTML = `
-            <div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 Achive le : ${dateStr}</div>
-            <div><b>Non :</b> ${data.playerName || 'San non'}</div>
-            <div><b>Tel :</b> ${data.playerPhone || ''}</div>
-            <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
-            <div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode || ''}</span></div>
-          `;
+          card.innerHTML = `<div><b>Non :</b> ${data.playerName}</div><div><b>Gwoup :</b> ${data.groupPrice} Gdes</div><div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode}</span></div>`;
           container.appendChild(card);
         });
       });
@@ -2605,15 +2171,10 @@
       db.collection("employees").onSnapshot(snapshot => {
         employeesCache = [];
         const container = document.getElementById('employees-list-container');
-        container.innerHTML = "";
-        if (snapshot.empty) {
-          container.innerHTML = '<p style="color:#888;">Pa gen anplwaye.</p>';
-          renderUniqueEmployeePageInAdmin();
-          return;
-        }
+        container.innerHTML = snapshot.empty ? '<p style="color:#888;">Pa gen anplwaye.</p>' : "";
         snapshot.forEach(doc => {
           const data = doc.data();
-          employeesCache.push({ id: doc.id, data: data });
+          employeesCache.push({ id: doc.id, data });
           const empKey = data.employeeKey || data.idNumber || doc.id;
           const clientUrl = buildClientShareUrl(empKey);
           const card = document.createElement('div');
@@ -2622,7 +2183,6 @@
             <div><b>Non :</b> ${data.fullName}</div>
             <div><b>Telefòn :</b> ${data.phone}</div>
             <div><b>ID Lyen Inik :</b> <span style="color:#00ffcc;">${empKey}</span></div>
-            <div style="font-size:11px; color:#aaa; margin-top:4px; word-break:break-all;"><b>Lyen Kliyan :</b> ${clientUrl}</div>
             <button class="btn-pay" style="background:#007bff; width:100%; margin-top:8px;" onclick="navigator.clipboard.writeText('${clientUrl.replace(/'/g, "\\'")}'); alert('Lyen kliyan an kopye!')">📋 Kopye Lyen Kliyan</button>
             <button class="btn-pay" style="background:#dc3545; width:100%; margin-top:6px;" onclick="db.collection('employees').doc('${doc.id}').delete()">❌ Retire anplwaye</button>
           `;
@@ -2633,41 +2193,8 @@
     }
 
     async function submitPaymentRequest() {
-      if (!checkAppAvailability()) return;
-
-      if (clientReferralLinkBlocked) {
-        alert("⛔ Lyen anplwaye ou pase sou li a pa aksesib kounye a.");
-        return;
-      }
-
-      if (isShootingMinuteActive() || localPhase !== "collecting") {
-        triggerSessionLockedPopup();
-        return;
-      }
-      const name = document.getElementById('player-name').value.trim();
-      const phone = document.getElementById('player-phone').value.trim();
-      const group = document.getElementById('group-select').value;
-      userGroup = group;
-      if (name === "" || phone === "") { alert("Antre non ak telefòn ou!"); return; }
-
-      clearClientCodeBox(false);
-
-      const refEmpId = getActiveReferralEmployeeId();
-
-      const docRef = await db.collection("payment_requests").add({
-        playerName: name,
-        playerPhone: phone,
-        groupPrice: group,
-        cycleId: localCycle,
-        referralEmployeeId: refEmpId,
-        sentToClient: false,
-        consumed: false,
-        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-        status: "pending"
-      });
-      localStorage.setItem('my_request_id', docRef.id);
-      alert("Demann voye! Tann pwopriyetè a oswa anplwaye a konfime & voye kòd la.");
-      listenToMyRequest(docRef.id);
+      const group = document.getElementById('group-select').value || "1250";
+      await selectPriceAndPay(group);
     }
 
     function applyConfirmedCodeToClientBox(data, isLatestConfirmed = false) {
@@ -2676,41 +2203,31 @@
 
       const codeUpper = (data.generatedCode || "").trim().toUpperCase();
       if (data.consumed === true) {
-        if (isLatestConfirmed) {
-          localStorage.removeItem('latest_confirmed_request_id');
-        }
+        if (isLatestConfirmed) localStorage.removeItem('latest_confirmed_request_id');
         return;
       }
 
       if (data.status === "confirmed" && data.sentToClient === true && codeUpper) {
         codeInput.value = codeUpper;
+        setClientPaymentStatus("✅ Kòd inik ou pare! Peze 'Valide Kòd la' pou w antre jwe.");
+        closeTranzakModal();
+      } else if (data.paymentVerified === true && !autoCodeEnabled) {
+        setClientPaymentStatus("✅ Peman ou konfime pa Tranzak! Tann ajan an voye kòd inik ou a.");
       }
     }
 
     function listenToMyRequest(reqId) {
-      if (typeof myRequestUnsubscribe === 'function') {
-        myRequestUnsubscribe();
-      }
-
+      if (typeof myRequestUnsubscribe === 'function') myRequestUnsubscribe();
       myRequestUnsubscribe = db.collection("payment_requests").doc(reqId).onSnapshot(doc => {
-        if (!doc.exists) {
-          localStorage.removeItem('my_request_id');
-          return;
-        }
+        if (!doc.exists) { localStorage.removeItem('my_request_id'); return; }
         applyConfirmedCodeToClientBox(doc.data(), false);
       });
     }
 
     function listenToLatestConfirmedRequest(reqId) {
-      if (typeof latestConfirmedUnsubscribe === 'function') {
-        latestConfirmedUnsubscribe();
-      }
-
+      if (typeof latestConfirmedUnsubscribe === 'function') latestConfirmedUnsubscribe();
       latestConfirmedUnsubscribe = db.collection("payment_requests").doc(reqId).onSnapshot(doc => {
-        if (!doc.exists) {
-          localStorage.removeItem('latest_confirmed_request_id');
-          return;
-        }
+        if (!doc.exists) { localStorage.removeItem('latest_confirmed_request_id'); return; }
         applyConfirmedCodeToClientBox(doc.data(), true);
       });
     }
@@ -2718,12 +2235,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       const savedReqId = localStorage.getItem('my_request_id');
       const latestConfId = localStorage.getItem('latest_confirmed_request_id');
-      if (savedReqId) {
-        listenToMyRequest(savedReqId);
-      }
-      if (latestConfId) {
-        listenToLatestConfirmedRequest(latestConfId);
-      }
+      if (savedReqId) listenToMyRequest(savedReqId);
+      if (latestConfId) listenToLatestConfirmedRequest(latestConfId);
       listenToWinnersAnnouncements();
     });
 
@@ -2758,7 +2271,6 @@
           matched = { id: doc.id, fromCollection: "payment_history", data: d };
         }
       });
-
       return matched;
     }
 
@@ -2771,8 +2283,8 @@
 
       const codeInput = document.getElementById('game-code').value.trim();
       userGroup = document.getElementById('group-select').value || "1250";
-      if (codeInput === "") {
-        alert("Pa gen kòd nan espas kòd inik klian an. Tann pwopriyetè a oswa anplwaye a konfime & voye l.");
+      if (!codeInput) {
+        alert("Pa gen kòd nan espas kòd inik klian an.");
         return;
       }
 
@@ -2801,35 +2313,23 @@
         const usedCodes = isSameCycle && Array.isArray(d.usedCodes) ? [...d.usedCodes] : [];
         const consumedCodes = Array.isArray(d.consumedCodes) ? [...d.consumedCodes] : [];
 
-        if (usedCodes.includes(cleanCode) || consumedCodes.includes(cleanCode)) {
-          joinedOk = false;
-          return;
-        }
-
+        if (usedCodes.includes(cleanCode) || consumedCodes.includes(cleanCode)) { joinedOk = false; return; }
         let count = isSameCycle ? (parseInt(d.playersCount, 10) || 0) : 0;
-        if (count >= MAX_PLAYERS_PER_SESSION) {
-          joinedOk = false;
-          return;
-        }
+        if (count >= MAX_PLAYERS_PER_SESSION) { joinedOk = false; return; }
 
         count++;
         usedCodes.push(cleanCode);
         consumedCodes.push(cleanCode);
 
         transaction.set(blockRef, {
-          cycleId: joinCycleId,
-          playersCount: count.toString(),
-          status: "active",
-          settled: false,
-          winnerCleared: false,
-          ownerAdvantageCleared: false,
+          cycleId: joinCycleId, playersCount: count.toString(), status: "active", settled: false,
+          winnerCleared: false, ownerAdvantageCleared: false,
           sessionWinnerDeclared: isSameCycle ? (d.sessionWinnerDeclared === true) : false,
           sessionWinnerPhone: isSameCycle ? (d.sessionWinnerPhone || "") : "",
           sessionWinnerName: isSameCycle ? (d.sessionWinnerName || "") : "",
           sessionWinnerCode: isSameCycle ? (d.sessionWinnerCode || "") : "",
           sessionWinnerMode: isSameCycle ? (d.sessionWinnerMode || "system") : "system",
-          usedCodes: usedCodes,
-          consumedCodes: consumedCodes
+          usedCodes, consumedCodes
         }, { merge: true });
         joinedOk = true;
       });
@@ -2840,9 +2340,7 @@
         return;
       }
 
-      try {
-        await db.collection(officialMatch.fromCollection).doc(officialMatch.id).update({ consumed: true });
-      } catch (e) {}
+      try { await db.collection(officialMatch.fromCollection).doc(officialMatch.id).update({ consumed: true }); } catch (e) {}
 
       validatedPlayerName = (document.getElementById('player-name').value.trim() || officialMatch.data.playerName || "Jwè a");
       validatedPlayerPhone = (document.getElementById('player-phone').value.trim() || officialMatch.data.playerPhone || "");
@@ -2862,32 +2360,19 @@
     }
 
     function showAllGroupsWinnersModalWithAutoHide(targetCycle = localCycle) {
-      const hasAnyWinner = ALL_GROUPS.some(g => {
-        const d = announcedWinnersCache[g];
-        return d && (parseInt(d.playersInSession, 10) || 0) > 0;
-      });
-      if (!hasAnyWinner) {
-        document.getElementById('winner-banner-modal').style.display = 'none';
-        return;
-      }
+      const hasAnyWinner = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
+      if (!hasAnyWinner) { document.getElementById('winner-banner-modal').style.display = 'none'; return; }
       if (isShootingMinuteActive()) {
         ALL_GROUPS.forEach(g => {
-          if (announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0) {
-            pendingWinnersMapAfterShooting[g] = announcedWinnersCache[g];
-          }
+          if (announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0) pendingWinnersMapAfterShooting[g] = announcedWinnersCache[g];
         });
         return;
       }
       exitArenaBackToSetup();
       renderAllGroupsWinnersUI();
       document.getElementById('winner-banner-modal').style.display = 'flex';
-
-      if (winnerAutoHideTimer) {
-        clearTimeout(winnerAutoHideTimer);
-      }
-      winnerAutoHideTimer = setTimeout(() => {
-        closeWinnerModalForPlayer();
-      }, 10000);
+      if (winnerAutoHideTimer) clearTimeout(winnerAutoHideTimer);
+      winnerAutoHideTimer = setTimeout(() => closeWinnerModalForPlayer(), 10000);
     }
 
     function listenToWinnersAnnouncements() {
@@ -2900,34 +2385,18 @@
             if (pCount <= 0) {
               announcedWinnersCache[targetGrp] = null;
               renderAllGroupsWinnersUI();
-              const stillAny = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
-              if (!stillAny) {
-                document.getElementById('winner-banner-modal').style.display = 'none';
-              }
               return;
             }
-
             const winCycle = parseInt(data.cycleId, 10) || localCycle;
             populateWinnerModalsFromData(targetGrp, data);
-
-            const alreadyDismissed =
-              localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true" ||
-              localStorage.getItem("winner_dismissed_all_cycle_" + winCycle) === "true";
-
+            const alreadyDismissed = localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true" || localStorage.getItem("winner_dismissed_all_cycle_" + winCycle) === "true";
             if (!alreadyDismissed && winCycle === localCycle) {
-              if (isShootingMinuteActive()) {
-                pendingWinnersMapAfterShooting[targetGrp] = { ...data, group: targetGrp };
-              } else if (localPhase === "playing" && getRemainingSyncedSeconds() <= 0) {
-                showAllGroupsWinnersModalWithAutoHide(winCycle);
-              }
+              if (isShootingMinuteActive()) pendingWinnersMapAfterShooting[targetGrp] = { ...data, group: targetGrp };
+              else if (localPhase === "playing" && getRemainingSyncedSeconds() <= 0) showAllGroupsWinnersModalWithAutoHide(winCycle);
             }
           } else {
             announcedWinnersCache[grp] = null;
             renderAllGroupsWinnersUI();
-            const stillAny = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
-            if (!stillAny) {
-              document.getElementById('winner-banner-modal').style.display = 'none';
-            }
           }
         });
       });
@@ -2935,15 +2404,10 @@
 
     async function payWinnerAndReset() {
       const targetGroup = currentWinnerGroup || userGroup || "1250";
-      await db.collection("winners_announced").doc("group_" + targetGroup).set({
-        paid: true,
-        paidAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-
+      await db.collection("winners_announced").doc("group_" + targetGroup).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       await settleGroupSessionIntoReserve(targetGroup, localCycle + 1);
-
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
-      alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye, sesyon an retounen a 0, epi rezèv pwopriyetè a sove nèt.");
+      alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye.");
     }
 
     async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
@@ -2951,7 +2415,6 @@
       const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
       const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
-
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
 
       if (exactCount <= 0) {
@@ -2963,116 +2426,52 @@
       }
 
       const stats = calculateGroupFinance(targetGroup, exactCount);
-
-      let winningName = "";
-      let winningCode = "";
-      let winningPhone = "";
-      let winningPrizeNum = getAnnouncedWinnerPrizeAmount(targetGroup, exactCount);
-      let realPlayerWon = false;
+      let winningName = "", winningCode = "", winningPhone = "", winningPrizeNum = getAnnouncedWinnerPrizeAmount(targetGroup, exactCount), realPlayerWon = false;
 
       if (isStrictEligiblePlayerCount(exactCount) && activePlayers.length >= 5) {
         let chosenPlayer = null;
         const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
         const cleanForcedName = String(forcedWinnerName || "").trim();
-
         if (cleanForcedPhone || cleanForcedName) {
-          chosenPlayer = activePlayers.find(p => {
-            const samePhone = cleanForcedPhone && String(p.playerPhone || "").trim() === cleanForcedPhone;
-            const sameName = cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase();
-            return samePhone || sameName;
-          });
+          chosenPlayer = activePlayers.find(p => (cleanForcedPhone && String(p.playerPhone || "").trim() === cleanForcedPhone) || (cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase()));
         }
-        if (!chosenPlayer && blockData.sessionWinnerCode) {
-          chosenPlayer = activePlayers.find(p => String(p.code || "").trim().toUpperCase() === String(blockData.sessionWinnerCode).trim().toUpperCase());
-        }
-        if (!chosenPlayer && blockData.sessionWinnerPhone) {
-          chosenPlayer = activePlayers.find(p => String(p.playerPhone || "").trim() === String(blockData.sessionWinnerPhone).trim());
-        }
-        if (!chosenPlayer) {
-          chosenPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
-        }
-
+        if (!chosenPlayer && blockData.sessionWinnerCode) chosenPlayer = activePlayers.find(p => String(p.code || "").trim().toUpperCase() === String(blockData.sessionWinnerCode).trim().toUpperCase());
+        if (!chosenPlayer) chosenPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
         realPlayerWon = true;
         winningName = cleanForcedName || chosenPlayer.playerName || "Jwè a";
         winningCode = chosenPlayer.code || generateOwnerSecretCode();
         winningPhone = chosenPlayer.playerPhone || "";
         winningPrizeNum = stats.winnerPrize > 0 ? stats.winnerPrize : getAnnouncedWinnerPrizeAmount(targetGroup, exactCount);
       } else {
-        realPlayerWon = false;
         winningName = SECRET_WINNER_NAMES[Math.floor(Math.random() * SECRET_WINNER_NAMES.length)];
         winningCode = generateOwnerSecretCode();
-        winningPhone = "";
-        winningPrizeNum = getAnnouncedWinnerPrizeAmount(targetGroup, exactCount);
       }
 
       const winningPrizeStr = winningPrizeNum.toLocaleString() + " Gdes";
-      const winningPrizeWords = amountToWordsHT(winningPrizeNum);
-
-      await blockRef.set({
-        cycleId: activeCycle,
-        sessionWinnerDeclared: true,
-        sessionWinnerCode: winningCode,
-        sessionWinnerPhone: winningPhone,
-        sessionWinnerName: winningName
-      }, { merge: true });
-
       const winnerPayload = {
-        group: targetGroup,
-        cycleId: activeCycle,
-        playersInSession: exactCount,
-        winnerName: winningName,
-        winnerCode: winningCode,
-        winnerPhone: winningPhone,
-        prizeAmount: winningPrizeStr,
-        prizeAmountWords: winningPrizeWords,
-        realPlayerWon: realPlayerWon,
-        paid: false,
-        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        group: targetGroup, cycleId: activeCycle, playersInSession: exactCount,
+        winnerName: winningName, winnerCode: winningCode, winnerPhone: winningPhone,
+        prizeAmount: winningPrizeStr, prizeAmountWords: amountToWordsHT(winningPrizeNum),
+        realPlayerWon, paid: false, timestamp: firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      localStorage.removeItem("winner_dismissed_" + targetGroup + "_cycle_" + activeCycle);
-      localStorage.removeItem("winner_dismissed_all_cycle_" + activeCycle);
+      await blockRef.set({ cycleId: activeCycle, sessionWinnerDeclared: true, sessionWinnerCode: winningCode, sessionWinnerPhone: winningPhone, sessionWinnerName: winningName }, { merge: true });
       await winnerRef.set(winnerPayload);
-
       announcedWinnersCache[targetGroup] = winnerPayload;
-      if (isShootingMinuteActive()) {
-        pendingWinnersMapAfterShooting[targetGroup] = winnerPayload;
-      }
-
+      if (isShootingMinuteActive()) pendingWinnersMapAfterShooting[targetGroup] = winnerPayload;
       await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
-
-      if (realPlayerWon && winningPhone) {
-        let cleanPhone = winningPhone.replace(/\D/g, '');
-        if (cleanPhone) {
-          let msg = encodeURIComponent(`🏆 Felisitasyon ${winningName}! Ou genyen nan sesyon Gwoup ${targetGroup} Gdes la. Ou fè ${winningPrizeStr} (${winningPrizeWords}).`);
-          let waLink = `https://wa.me/509${cleanPhone}?text=${msg}`;
-          window.open(waLink, '_blank');
-        }
-      }
-
       return winnerPayload;
     }
 
     async function determineSessionWinnerAtEnd(finishedCycleId = localCycle) {
-      if (isCodeValidated && currentPlayerSessionDocId) {
-        await recordPlayerShotOrEnd(true);
-      }
-
+      if (isCodeValidated && currentPlayerSessionDocId) await recordPlayerShotOrEnd(true);
       let anyWinnerCreated = false;
       for (const grp of ALL_GROUPS) {
         const res = await finalizeSessionWinnerOnce(grp, finishedCycleId);
-        if (res && (parseInt(res.playersInSession, 10) || 0) > 0) {
-          anyWinnerCreated = true;
-        }
+        if (res && (parseInt(res.playersInSession, 10) || 0) > 0) anyWinnerCreated = true;
       }
-
       renderAllGroupsWinnersUI();
-
-      if (anyWinnerCreated && !isShootingMinuteActive()) {
-        showAllGroupsWinnersModalWithAutoHide(finishedCycleId);
-      } else if (!anyWinnerCreated) {
-        document.getElementById('winner-banner-modal').style.display = 'none';
-      }
+      if (anyWinnerCreated && !isShootingMinuteActive()) showAllGroupsWinnersModalWithAutoHide(finishedCycleId);
     }
 
     const canvas = document.getElementById('game-canvas');
@@ -3113,58 +2512,18 @@
 
     function getHoopPosition() {
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      return {
-        x: isFullScreen ? canvas.width * 0.625 : canvas.width * 0.585,
-        y: isFullScreen ? canvas.height * 0.228 : canvas.height * 0.205,
-        scale: isFullScreen ? 1.55 : 1.0
-      };
+      return { x: isFullScreen ? canvas.width * 0.625 : canvas.width * 0.585, y: isFullScreen ? canvas.height * 0.228 : canvas.height * 0.205, scale: isFullScreen ? 1.55 : 1.0 };
     }
 
     function generateRandomMissTrajectory(hoop) {
       const missType = Math.floor(Math.random() * 5);
-      let offsetX = 0;
-      let offsetY = 0;
-      let arcH = 90 + Math.random() * 60;
-      let bVX = 0;
-      let bVY = 0;
-
-      if (missType === 0) {
-        offsetX = -(32 + Math.random() * 65);
-        offsetY = -18 + Math.random() * 45;
-        bVX = -(18 + Math.random() * 25);
-        bVY = 28 + Math.random() * 25;
-      } else if (missType === 1) {
-        offsetX = 32 + Math.random() * 65;
-        offsetY = -18 + Math.random() * 45;
-        bVX = 18 + Math.random() * 25;
-        bVY = 28 + Math.random() * 25;
-      } else if (missType === 2) {
-        offsetX = (Math.random() - 0.5) * 70;
-        offsetY = -(30 + Math.random() * 35);
-        arcH = 135 + Math.random() * 35;
-        bVX = (Math.random() - 0.5) * 45;
-        bVY = 30 + Math.random() * 25;
-      } else if (missType === 3) {
-        offsetX = (Math.random() - 0.5) * 55;
-        offsetY = 25 + Math.random() * 38;
-        arcH = 75 + Math.random() * 25;
-        bVX = (Math.random() - 0.5) * 30;
-        bVY = 35 + Math.random() * 20;
-      } else {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        offsetX = side * (16 + Math.random() * 10);
-        offsetY = -3 + Math.random() * 6;
-        bVX = side * (25 + Math.random() * 30);
-        bVY = -(15 + Math.random() * 20);
-      }
-
-      return {
-        targetX: hoop.x + offsetX,
-        targetY: hoop.y + offsetY,
-        arcHeight: arcH,
-        bounceVX: bVX,
-        bounceVY: bVY
-      };
+      let offsetX = 0, offsetY = 0, arcH = 90 + Math.random() * 60, bVX = 0, bVY = 0;
+      if (missType === 0) { offsetX = -(32 + Math.random() * 65); offsetY = -18 + Math.random() * 45; bVX = -(18 + Math.random() * 25); bVY = 28 + Math.random() * 25; }
+      else if (missType === 1) { offsetX = 32 + Math.random() * 65; offsetY = -18 + Math.random() * 45; bVX = 18 + Math.random() * 25; bVY = 28 + Math.random() * 25; }
+      else if (missType === 2) { offsetX = (Math.random() - 0.5) * 70; offsetY = -(30 + Math.random() * 35); arcH = 135 + Math.random() * 35; bVX = (Math.random() - 0.5) * 45; bVY = 30 + Math.random() * 25; }
+      else if (missType === 3) { offsetX = (Math.random() - 0.5) * 55; offsetY = 25 + Math.random() * 38; arcH = 75 + Math.random() * 25; bVX = (Math.random() - 0.5) * 30; bVY = 35 + Math.random() * 20; }
+      else { const side = Math.random() < 0.5 ? -1 : 1; offsetX = side * (16 + Math.random() * 10); offsetY = -3 + Math.random() * 6; bVX = side * (25 + Math.random() * 30); bVY = -(15 + Math.random() * 20); }
+      return { targetX: hoop.x + offsetX, targetY: hoop.y + offsetY, arcHeight: arcH, bounceVX: bVX, bounceVY: bVY };
     }
 
     function handleShootTrigger(ev) {
@@ -3176,66 +2535,22 @@
     }
 
     async function shootBall3D() {
-      if (!isCodeValidated) { alert("Antre kòd ou a anvan!"); return; }
-      if (!isShootingMinuteActive()) { alert("Tann sesyon tire 1 minit lan louvri!"); return; }
-      if (chances <= 0 || ball.isShot) return;
-
+      if (!isCodeValidated || !isShootingMinuteActive() || chances <= 0 || ball.isShot) return;
       const shootBtn = document.getElementById('shoot-btn-3d');
-      if (shootBtn) {
-        shootBtn.disabled = true;
-        shootBtn.classList.remove('active-shoot');
-      }
-
+      if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); }
       if (chances === 3) document.getElementById('c3').classList.add('off');
       else if (chances === 2) document.getElementById('c2').classList.add('off');
       else if (chances === 1) document.getElementById('c1').classList.add('off');
       chances--;
-
-      if (chances === 0) {
-        hasUserLostAllChances = true;
-      }
-
+      if (chances === 0) hasUserLostAllChances = true;
       recordPlayerShotOrEnd(false);
 
       const shotCycleId = validatedPlayerCycleId || localCycle;
       await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
       const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
-
-      const userPhone = String(validatedPlayerPhone || document.getElementById('player-phone').value.trim() || "").trim();
-      const userName = String(validatedPlayerName || document.getElementById('player-name').value.trim() || "").trim();
+      const userPhone = String(validatedPlayerPhone || "").trim();
       const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
-      const blockRef = db.collection("game_blocks").doc("block_" + userGroup);
-
-      const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
-      const cleanForcedName = String(forcedWinnerName || "").trim();
-
-      const matchesManualDesignation =
-        (cleanForcedPhone && userPhone === cleanForcedPhone) ||
-        (cleanForcedName && userName.toLowerCase() === cleanForcedName.toLowerCase()) ||
-        (blockData.sessionWinnerMode === "manual" && (
-          (blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) ||
-          (blockData.sessionWinnerPhone && String(blockData.sessionWinnerPhone).trim() === userPhone)
-        ));
-
-      const matchesSystemDesignation =
-        !cleanForcedPhone && !cleanForcedName && blockData.sessionWinnerMode !== "manual" && (
-          (blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) ||
-          (blockData.sessionWinnerPhone && userPhone && String(blockData.sessionWinnerPhone).trim() === userPhone)
-        );
-
-      let isGoal = false;
-
-      if (isStrictEligiblePlayerCount(exactCount) && (matchesManualDesignation || matchesSystemDesignation)) {
-        await blockRef.set({
-          cycleId: shotCycleId,
-          sessionWinnerDeclared: true,
-          sessionWinnerMode: matchesManualDesignation ? "manual" : "system",
-          sessionWinnerPhone: userPhone,
-          sessionWinnerName: userName,
-          sessionWinnerCode: userCode
-        }, { merge: true }).catch(() => {});
-        isGoal = true;
-      }
+      const isGoal = isStrictEligiblePlayerCount(exactCount) && ((blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) || (blockData.sessionWinnerPhone && userPhone && String(blockData.sessionWinnerPhone).trim() === userPhone));
 
       const hoop = getHoopPosition();
       player.isShooting = true;
@@ -3244,78 +2559,26 @@
       ball.progress = 0;
       ball.startX = player.x;
       ball.startY = player.y - 45;
-
-      if (isGoal) {
-        ball.targetX = hoop.x;
-        ball.targetY = hoop.y;
-        ball.arcHeight = 110;
-        ball.bounceVX = 0;
-        ball.bounceVY = 0;
-      } else {
-        const missData = generateRandomMissTrajectory(hoop);
-        ball.targetX = missData.targetX;
-        ball.targetY = missData.targetY;
-        ball.arcHeight = missData.arcHeight;
-        ball.bounceVX = missData.bounceVX;
-        ball.bounceVY = missData.bounceVY;
-      }
+      if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 110; ball.bounceVX = 0; ball.bounceVY = 0; }
+      else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
     function gameLoop() {
       try {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         frameCount++;
-
-        let dx = player.targetX - player.x;
-        let dy = player.targetY - player.y;
-        let dist = Math.hypot(dx, dy);
-        if (dist > 2) {
-          player.x += (dx / dist) * 4;
-          player.y += (dy / dist) * 4;
-        }
-
+        let dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
+        if (dist > 2) { player.x += (dx / dist) * 4; player.y += (dy / dist) * 4; }
         player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 25 : 0;
         let py = player.y - player.jumpOffset;
 
-        ctx.beginPath();
-        ctx.ellipse(player.x, player.y + 12, 18, 6, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-        ctx.fill();
-
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(player.x - 10, py + 2, 7, 5);
-        ctx.fillRect(player.x + 3, py + 2, 7, 5);
-
-        ctx.fillStyle = "#8d5524";
-        ctx.fillRect(player.x - 8, py - 18, 5, 20);
-        ctx.fillRect(player.x + 3, py - 18, 5, 20);
-
-        ctx.fillStyle = "#0056b3";
-        ctx.fillRect(player.x - 11, py - 30, 22, 14);
-
-        ctx.fillStyle = "#007bff";
-        ctx.fillRect(player.x - 10, py - 58, 20, 28);
-        ctx.fillStyle = "#ffd700";
-        ctx.font = "bold 11px sans-serif";
-        ctx.fillText("10", player.x - 6, py - 40);
-
-        ctx.beginPath();
-        ctx.arc(player.x, py - 68, 8, 0, Math.PI * 2);
-        ctx.fillStyle = "#8d5524";
-        ctx.fill();
-
-        ctx.strokeStyle = "#8d5524";
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        if (player.isShooting) {
-          ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 14, py - 75);
-          ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 14, py - 75);
-        } else {
-          let dribbleArmY = py - 32 + (ball.dribbleOffset * 22);
-          ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 13, py - 32);
-          ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 15, dribbleArmY);
-        }
-        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(player.x, player.y + 12, 18, 6, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillRect(player.x - 10, py + 2, 7, 5); ctx.fillRect(player.x + 3, py + 2, 7, 5);
+        ctx.fillStyle = "#8d5524"; ctx.fillRect(player.x - 8, py - 18, 5, 20); ctx.fillRect(player.x + 3, py - 18, 5, 20);
+        ctx.fillStyle = "#0056b3"; ctx.fillRect(player.x - 11, py - 30, 22, 14);
+        ctx.fillStyle = "#007bff"; ctx.fillRect(player.x - 10, py - 58, 20, 28);
+        ctx.fillStyle = "#ffd700"; ctx.font = "bold 11px sans-serif"; ctx.fillText("10", player.x - 6, py - 40);
+        ctx.beginPath(); ctx.arc(player.x, py - 68, 8, 0, Math.PI * 2); ctx.fillStyle = "#8d5524"; ctx.fill();
 
         const hoop = getHoopPosition();
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
@@ -3323,113 +2586,52 @@
         if (!ball.isShot) {
           ball.dribbleOffset += 0.25 * ball.dribbleDir;
           if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
-          let bx = player.x + 16;
-          let by = py - 28 + (ball.dribbleOffset * 28);
-          drawBasketball(bx, by, 8);
+          drawBasketball(player.x + 16, py - 28 + (ball.dribbleOffset * 28), 8);
         } else {
           ball.progress += 0.025;
           if (ball.progress <= 1) {
             let currX = ball.startX + (ball.targetX - ball.startX) * ball.progress;
             let currY = ball.startY + (ball.targetY - ball.startY) * ball.progress - (Math.sin(ball.progress * Math.PI) * ball.arcHeight);
-            let radius = 10 - (ball.progress * 4);
-            drawBasketball(currX, currY, Math.max(radius, 4));
+            drawBasketball(currX, currY, Math.max(10 - (ball.progress * 4), 4));
             if (ball.isGoal && ball.progress > 0.85) netShake = Math.sin(frameCount * 0.8) * 6;
           } else if (ball.isGoal && ball.progress <= 1.4) {
-            let dropProgress = (ball.progress - 1) / 0.4;
-            let dropX = hoop.x;
-            let dropY = (hoop.y + 5) + (dropProgress * 25);
-            drawBasketball(dropX, dropY, 6);
-            netShake = Math.sin(frameCount * 0.8) * (6 * (1 - dropProgress));
+            let dp = (ball.progress - 1) / 0.4;
+            drawBasketball(hoop.x, (hoop.y + 5) + (dp * 25), 6);
+            netShake = Math.sin(frameCount * 0.8) * (6 * (1 - dp));
           } else if (!ball.isGoal && ball.progress <= 1.35) {
-            let bounceP = (ball.progress - 1) / 0.35;
-            let bx = ball.targetX + (ball.bounceVX * bounceP);
-            let by = ball.targetY + (ball.bounceVY * bounceP) + (bounceP * bounceP * 35);
-            drawBasketball(bx, by, 6);
+            let bp = (ball.progress - 1) / 0.35;
+            drawBasketball(ball.targetX + (ball.bounceVX * bp), ball.targetY + (ball.bounceVY * bp) + (bp * bp * 35), 6);
           } else {
             const shotWasGoal = ball.isGoal;
-            ball.isShot = false;
-            ball.isGoal = false;
-            player.isShooting = false;
-            netShake = 0;
+            ball.isShot = false; ball.isGoal = false; player.isShooting = false; netShake = 0;
             const shootBtn = document.getElementById('shoot-btn-3d');
             if (chances > 0 && isShootingMinuteActive()) {
-              if (shootBtn) {
-                shootBtn.disabled = false;
-                shootBtn.classList.add('active-shoot');
-                shootBtn.innerText = "TIRE BOUL LA!";
-              }
-              if (shotWasGoal) {
-                alert("BOUYEN! 🏀 Boul la rantre nan filè a pafètman! Ou rete " + chances + " chans!");
-              } else {
-                alert("Oups! Boul la pa antre. Ou rete " + chances + " chans!");
-              }
+              if (shootBtn) { shootBtn.disabled = false; shootBtn.classList.add('active-shoot'); shootBtn.innerText = "TIRE BOUL LA!"; }
+              alert(shotWasGoal ? "BOUYEN! 🏀 Boul la rantre! Ou rete " + chances + " chans!" : "Oups! Boul la pa antre. Ou rete " + chances + " chans!");
             } else if (chances === 0) {
-              if (shootBtn) {
-                shootBtn.disabled = true;
-                shootBtn.classList.remove('active-shoot');
-                shootBtn.innerText = "CHANS FINI";
-              }
-              if (shotWasGoal) {
-                alert("BOUYEN! 🏀 Boul la rantre nan filè a! Ou fè 3 chans ou yo. Tann 1 minit lan fini pou w wè gayan an.");
-              } else {
-                alert("Oups! 3 chans ou yo fini. Tann 1 minit lan fini pou w wè gayan an.");
-              }
+              if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); shootBtn.innerText = "CHANS FINI"; }
+              alert("3 chans ou yo fini. Tann 1 minit lan fini pou w wè gayan an.");
             }
           }
         }
       } catch (e) {}
-
       requestAnimationFrame(gameLoop);
     }
 
     function drawHighestCoverHoop(rimX, rimY, shake, scale = 1.0) {
-      ctx.save();
-      ctx.translate(rimX, rimY);
-      ctx.scale(scale, scale);
-
-      ctx.fillStyle = "#2c4c70";
-      ctx.fillRect(-38, -22, 82, 74);
-
+      ctx.save(); ctx.translate(rimX, rimY); ctx.scale(scale, scale);
+      ctx.fillStyle = "#2c4c70"; ctx.fillRect(-38, -22, 82, 74);
       ctx.translate(shake, 0);
-
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 5.5, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ff2200';
-      ctx.lineWidth = 3.2;
-      ctx.fillStyle = 'rgba(255, 34, 0, 0.35)';
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      let netW = 30;
-      let netH = 38;
-      for (let i = 0; i <= 4; i++) {
-        let x1 = (-netW/2) + (i * (netW/4));
-        let x2 = (-netW/2 + 4) + (i * (netW/5)) + Math.sin(frameCount * 0.15 + i) * 3;
-        ctx.moveTo(x1, 2);
-        ctx.lineTo(x2, netH);
-      }
-      for (let j = 1; j < 4; j++) {
-        let y = (j * 9);
-        ctx.moveTo(-netW/2 + j*2, y);
-        ctx.lineTo(netW/2 - j*2, y + 4);
-      }
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.ellipse(0, 0, 18, 5.5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ff2200'; ctx.lineWidth = 3.2; ctx.fillStyle = 'rgba(255,34,0,0.35)'; ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
     function drawBasketball(x, y, radius) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
       let grad = ctx.createRadialGradient(x - radius/3, y - radius/3, 1, x, y, radius);
       grad.addColorStop(0, '#ff9900'); grad.addColorStop(1, '#b33c00');
-      ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.restore();
+      ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     }
 
     requestAnimationFrame(gameLoop);
