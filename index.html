@@ -580,13 +580,23 @@
       return `${prefix}-${numPart}`;
     }
 
-    const GROUP_WINNER_PRIZE = { "1250": 2000, "250": 400, "100": 150 };
+    const GROUP_WINNER_PRIZE = {
+      "1250": 2000,
+      "250": 400,
+      "100": 150
+    };
+
     const GROUP_WINNER_POT_RATE = 0.10;
     const GROUP_OWNER_SHARE_RATE = 0.80;
-    const GROUP_FIXED_OWNER_ADVANTAGE = { "1250": 2500, "250": 500, "100": 200 };
 
-    const COLLECTING_DURATION_SEC = 240;
-    const PLAYING_DURATION_SEC = 60;
+    const GROUP_FIXED_OWNER_ADVANTAGE = {
+      "1250": 2500,
+      "250": 500,
+      "100": 200
+    };
+
+    const COLLECTING_DURATION_SEC = 240; // 4 minit rasanbleman
+    const PLAYING_DURATION_SEC = 60;    // 1 minit tire boul la
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -596,8 +606,12 @@
     const urlEmpKey = (urlParams.get('emp_key') || "").trim();
     const urlRefEmp = (urlParams.get('ref_emp') || "").trim();
 
-    if (urlEmpKey) localStorage.setItem('employee_key', urlEmpKey);
-    if (urlRefEmp) localStorage.setItem('client_ref_emp', urlRefEmp);
+    if (urlEmpKey) {
+      localStorage.setItem('employee_key', urlEmpKey);
+    }
+    if (urlRefEmp) {
+      localStorage.setItem('client_ref_emp', urlRefEmp);
+    }
 
     function getActiveReferralEmployeeId() {
       if (urlRefEmp) return urlRefEmp;
@@ -624,7 +638,9 @@
       const keyLabel = document.getElementById('worker-active-key-label');
       const shareInput = document.getElementById('worker-client-share-link');
       if (keyLabel) keyLabel.innerText = cleanKey || "---";
-      if (shareInput && cleanKey) shareInput.value = buildClientShareUrl(cleanKey);
+      if (shareInput && cleanKey) {
+        shareInput.value = buildClientShareUrl(cleanKey);
+      }
     }
 
     function copyWorkerClientShareLink() {
@@ -634,29 +650,84 @@
       alert("Lyen Pataje pou Kliyan an kopye! Voye l bay kliyan w yo pou yo antre sou paj jwèt la.");
     }
 
-    let currentPos = 1, chances = 3, userGroup = "1250", currentWinnerGroup = "1250";
-    let isCodeValidated = false, validatedPlayerName = "", validatedPlayerPhone = "", validatedPlayerCode = "";
-    let validatedPlayerCycleId = null, forcedWinnerPhone = "", forcedWinnerName = "", hasUserLostAllChances = false;
-    let myRequestUnsubscribe = null, latestConfirmedUnsubscribe = null, winnerAutoHideTimer = null;
-    let currentPlayerSessionDocId = null, myShotsUsed = 0, lastShootPointerMs = 0;
-    let localPhase = "collecting", localCycle = 1, localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
-    let clockOffsetMs = 0, phaseSwitchInProgress = false, lastCompletedPhaseKey = "";
+    let currentPos = 1;
+    let chances = 3;
+    let userGroup = "1250";
+    let currentWinnerGroup = "1250";
+    let isCodeValidated = false;
+    let validatedPlayerName = "";
+    let validatedPlayerPhone = "";
+    let validatedPlayerCode = "";
+    let validatedPlayerCycleId = null;
+    let forcedWinnerPhone = "";
+    let forcedWinnerName = "";
+    let hasUserLostAllChances = false;
+    let myRequestUnsubscribe = null;
+    let latestConfirmedUnsubscribe = null;
+    let winnerAutoHideTimer = null;
 
-    const announcedWinnersCache = { "1250": null, "250": null, "100": null };
+    let currentPlayerSessionDocId = null;
+    let myShotsUsed = 0;
+    let lastShootPointerMs = 0;
+
+    let localPhase = "collecting"; // "collecting" | "playing"
+    let localCycle = 1;
+    let localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
+    let clockOffsetMs = 0;
+    let phaseSwitchInProgress = false;
+    let lastCompletedPhaseKey = "";
+
+    const announcedWinnersCache = {
+      "1250": null,
+      "250": null,
+      "100": null
+    };
     let pendingWinnersMapAfterShooting = {};
-    let isAppAvailable = true, nextAvailableHour = "---", logoClickCount = 0, clickTimer;
+
+    let isAppAvailable = true;
+    let nextAvailableHour = "---";
+
+    let logoClickCount = 0;
+    let clickTimer;
     let currentWorkerId = localStorage.getItem('employee_doc_id') || "";
-    let employeesCache = [], employeeControlsCache = {}, allRequestsCache = [], selectedEmployeePageIndex = 0;
-    let workerCanIssueCode = true, workerLinkAccessible = true, clientReferralLinkBlocked = false;
+
+    let employeesCache = [];
+    let employeeControlsCache = {};
+    let allRequestsCache = [];
+    let selectedEmployeePageIndex = 0;
+
+    let workerCanIssueCode = true;
+    let workerLinkAccessible = true;
+    let clientReferralLinkBlocked = false;
 
     let player = { x: 0, y: 0, targetX: 0, targetY: 0, isShooting: false, jumpOffset: 0 };
-    let ball = { x: 0, y: 0, isShot: false, isGoal: false, progress: 0, dribbleOffset: 0, dribbleDir: 1, arcHeight: 110, bounceVX: 0, bounceVY: 0 };
-    let frameCount = 0, netShake = 0;
+    let ball = {
+      x: 0, y: 0, isShot: false, isGoal: false, progress: 0,
+      dribbleOffset: 0, dribbleDir: 1,
+      arcHeight: 110, bounceVX: 0, bounceVY: 0
+    };
+    let frameCount = 0;
+    let netShake = 0;
 
     const groupSessionStats = {
-      "1250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
-      "250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
-      "100": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false }
+      "1250": {
+        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
+        cycleId: 1, usedCodes: [], consumedCodes: [],
+        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
+        winnerCleared: false, ownerAdvantageCleared: false
+      },
+      "250": {
+        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
+        cycleId: 1, usedCodes: [], consumedCodes: [],
+        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
+        winnerCleared: false, ownerAdvantageCleared: false
+      },
+      "100": {
+        count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0,
+        cycleId: 1, usedCodes: [], consumedCodes: [],
+        sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "",
+        winnerCleared: false, ownerAdvantageCleared: false
+      }
     };
 
     if (urlParams.get('role') === 'worker') {
@@ -672,14 +743,19 @@
         alert("Ou fin pèdi tann pou wè moun ki genyen an AK kantite kòb li fè");
       }
     });
+
     history.pushState(null, null, window.location.href);
 
     function formatMMSS(totalSec) {
       const safe = Math.max(0, Math.floor(totalSec));
-      return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function getMasterNowMs() { return Date.now() + clockOffsetMs; }
+    function getMasterNowMs() {
+      return Date.now() + clockOffsetMs;
+    }
 
     function getRemainingSyncedSeconds() {
       const maxDur = getPhaseDurationSec(localPhase);
@@ -689,11 +765,24 @@
     }
 
     function exitArenaBackToSetup() {
-      isCodeValidated = false; hasUserLostAllChances = false; chances = 0; myShotsUsed = 0;
-      currentPlayerSessionDocId = null; validatedPlayerCycleId = null;
-      ball.isShot = false; ball.isGoal = false; ball.progress = 0; player.isShooting = false;
+      isCodeValidated = false;
+      hasUserLostAllChances = false;
+      chances = 0;
+      myShotsUsed = 0;
+      currentPlayerSessionDocId = null;
+      validatedPlayerCycleId = null;
+      ball.isShot = false;
+      ball.isGoal = false;
+      ball.progress = 0;
+      player.isShooting = false;
+
       const shootBtn = document.getElementById('shoot-btn-3d');
-      if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); shootBtn.innerText = "TANN LÈ A RIVE..."; }
+      if (shootBtn) {
+        shootBtn.disabled = true;
+        shootBtn.classList.remove('active-shoot');
+        shootBtn.innerText = "TANN LÈ A RIVE...";
+      }
+
       const arena = document.getElementById('game-arena');
       const setup = document.getElementById('setup-screen');
       const arenaTimer = document.getElementById('arena-timer-display');
@@ -706,32 +795,53 @@
     function resetLocalPlayerForNewGathering() {
       exitArenaBackToSetup();
       chances = 3;
-      ['c1', 'c2', 'c3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('off'); });
+      const c1 = document.getElementById('c1');
+      const c2 = document.getElementById('c2');
+      const c3 = document.getElementById('c3');
+      if (c1) c1.classList.remove('off');
+      if (c2) c2.classList.remove('off');
+      if (c3) c3.classList.remove('off');
     }
 
     async function pushClockState(phase, cycle, durationSec) {
       const safePhase = phase === "playing" ? "playing" : "collecting";
       const safeCycle = Math.max(1, parseInt(cycle, 10) || 1);
       const safeDur = Math.max(1, parseInt(durationSec, 10) || getPhaseDurationSec(safePhase));
-      const nextEndMs = getMasterNowMs() + (safeDur * 1000);
-      localPhase = safePhase; localCycle = safeCycle; localEndMs = nextEndMs; lastCompletedPhaseKey = "";
+      const nowMs = getMasterNowMs();
+      const nextEndMs = nowMs + (safeDur * 1000);
+
+      localPhase = safePhase;
+      localCycle = safeCycle;
+      localEndMs = nextEndMs;
+      lastCompletedPhaseKey = "";
       updateClockTexts();
+
       try {
-        await db.collection("game_sessions").doc("live_clock").set({
-          phase: localPhase, cycleId: localCycle, durationSec: safeDur, phaseEndAtMs: localEndMs, updatedAt: Date.now()
-        }, { merge: true });
+        if (typeof db !== "undefined" && db && typeof db.collection === "function") {
+          await db.collection("game_sessions").doc("live_clock").set({
+            phase: localPhase,
+            cycleId: localCycle,
+            durationSec: safeDur,
+            phaseEndAtMs: localEndMs,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
       } catch (e) {}
     }
 
     async function startNewGatheringCycle() {
       const nextCycle = localCycle + 1;
-      for (const grp of ALL_GROUPS) { try { await settleGroupSessionIntoReserve(grp, nextCycle); } catch (e) {} }
+      for (const grp of ALL_GROUPS) {
+        try { await settleGroupSessionIntoReserve(grp, nextCycle); } catch (e) {}
+      }
       resetLocalPlayerForNewGathering();
       await pushClockState("collecting", nextCycle, COLLECTING_DURATION_SEC);
     }
 
     async function forceStartShootingMinute() {
-      for (const grp of ALL_GROUPS) { try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {} }
+      for (const grp of ALL_GROUPS) {
+        try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
+      }
       await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
     }
 
@@ -739,33 +849,60 @@
       if (phaseSwitchInProgress) return;
       const doneKey = `${localPhase}_${localCycle}`;
       if (lastCompletedPhaseKey === doneKey) return;
-      phaseSwitchInProgress = true; lastCompletedPhaseKey = doneKey;
+
+      phaseSwitchInProgress = true;
+      lastCompletedPhaseKey = doneKey;
+
       try {
         if (localPhase === "collecting") {
           closeBlockedPopup();
-          for (const grp of ALL_GROUPS) { try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {} }
+          for (const grp of ALL_GROUPS) {
+            try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {}
+          }
           await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
-        } else {
+        } else if (localPhase === "playing") {
           closeBlockedPopup();
           if (isCodeValidated && chances > 0) {
-            hasUserLostAllChances = true; chances = 0;
-            ['c1', 'c2', 'c3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('off'); });
+            hasUserLostAllChances = true;
+            chances = 0;
+            const c1 = document.getElementById('c1');
+            const c2 = document.getElementById('c2');
+            const c3 = document.getElementById('c3');
+            if (c1) c1.classList.add('off');
+            if (c2) c2.classList.add('off');
+            if (c3) c3.classList.add('off');
           }
+
           exitArenaBackToSetup();
-          try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
-          const hasPending = Object.values(pendingWinnersMapAfterShooting).some(w => w && (parseInt(w.playersInSession, 10) || 0) > 0);
+          if (typeof determineSessionWinnerAtEnd === "function") {
+            try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
+          }
+
+          const hasPending = Object.values(pendingWinnersMapAfterShooting).some(
+            w => w && (parseInt(w.playersInSession, 10) || 0) > 0
+          );
           if (hasPending) {
-            ALL_GROUPS.forEach(g => { if (pendingWinnersMapAfterShooting[g]) announcedWinnersCache[g] = pendingWinnersMapAfterShooting[g]; });
+            ALL_GROUPS.forEach(g => {
+              if (pendingWinnersMapAfterShooting[g]) {
+                announcedWinnersCache[g] = pendingWinnersMapAfterShooting[g];
+              }
+            });
             pendingWinnersMapAfterShooting = {};
             showAllGroupsWinnersModalWithAutoHide(localCycle);
           } else {
             pendingWinnersMapAfterShooting = {};
           }
+
           await new Promise(resolve => setTimeout(resolve, 10500));
-          if (localCycle === parseInt(doneKey.split("_")[1], 10)) await pushClockState("collecting", localCycle + 1, COLLECTING_DURATION_SEC);
+
+          if (localCycle === parseInt(doneKey.split("_")[1], 10)) {
+            await pushClockState("collecting", localCycle + 1, COLLECTING_DURATION_SEC);
+          }
         }
       } finally {
-        setTimeout(() => { phaseSwitchInProgress = false; }, 500);
+        setTimeout(() => {
+          phaseSwitchInProgress = false;
+        }, 500);
       }
     }
 
@@ -773,53 +910,97 @@
       try {
         const rem = getRemainingSyncedSeconds();
         const label = formatMMSS(rem);
-        const t1 = document.getElementById("timer"), t2 = document.getElementById("arena-timer-display"), t3 = document.getElementById("admin-clock-display");
-        const lbl = document.getElementById("timer-label"), ind = document.getElementById("game-status-indicator");
-        const admPhase = document.getElementById("admin-clock-phase"), admCycle = document.getElementById("admin-cycle-num"), shootBtn = document.getElementById("shoot-btn-3d");
+
+        const t1 = document.getElementById("timer");
+        const t2 = document.getElementById("arena-timer-display");
+        const t3 = document.getElementById("admin-clock-display");
+        const lbl = document.getElementById("timer-label");
+        const ind = document.getElementById("game-status-indicator");
+        const admPhase = document.getElementById("admin-clock-phase");
+        const admCycle = document.getElementById("admin-cycle-num");
+        const shootBtn = document.getElementById("shoot-btn-3d");
+
         if (t1) t1.textContent = label;
         if (t2) t2.textContent = label;
         if (t3) t3.textContent = label;
         if (admCycle) admCycle.textContent = String(localCycle);
+
         if (localPhase === "collecting") {
           if (lbl) lbl.textContent = "Tan Rasanbleman (4 minit):";
           if (ind) ind.textContent = "🔴 RASANBLEMAN AP FÈ (4 MIN)...";
           if (admPhase) admPhase.textContent = "RASANBLEMAN (4 MIN)";
-          if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "TANN LÈ A RIVE..."; }
+
+          if (shootBtn) {
+            shootBtn.disabled = true;
+            shootBtn.classList.remove("active-shoot");
+            shootBtn.innerText = "TANN LÈ A RIVE...";
+          }
         } else {
           if (lbl) lbl.textContent = "Tan K ap Rete pou Tire (1 min):";
           if (ind) ind.textContent = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
           if (admPhase) admPhase.textContent = "TIRE BOUL LA (1 MIN)";
+
           if (rem > 0) {
             const winModal = document.getElementById("winner-banner-modal");
             if (winModal) winModal.style.display = "none";
-            if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) { shootBtn.disabled = false; shootBtn.classList.add("active-shoot"); shootBtn.innerText = "TIRE BOUL LA!"; }
-            else if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = isCodeValidated ? "CHANS FINI" : "SESYON AP JWE..."; }
-          } else if (shootBtn) {
-            shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON FINI";
+            if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) {
+              shootBtn.disabled = false;
+              shootBtn.classList.add("active-shoot");
+              shootBtn.innerText = "TIRE BOUL LA!";
+            } else if (shootBtn && !isCodeValidated) {
+              shootBtn.disabled = true;
+              shootBtn.classList.remove("active-shoot");
+              shootBtn.innerText = "SESYON AP JWE...";
+            } else if (shootBtn && chances <= 0 && !ball.isShot) {
+              shootBtn.disabled = true;
+              shootBtn.classList.remove("active-shoot");
+              shootBtn.innerText = "CHANS FINI";
+            }
+          } else {
+            if (shootBtn) {
+              shootBtn.disabled = true;
+              shootBtn.classList.remove("active-shoot");
+              shootBtn.innerText = "SESYON FINI";
+            }
           }
         }
-        if (rem <= 0 && !phaseSwitchInProgress) switchToNextPhase();
+
+        if (rem <= 0 && !phaseSwitchInProgress) {
+          switchToNextPhase();
+        }
       } catch (e) {}
     }
 
     function connectFirestoreClock() {
       try {
+        if (typeof db === "undefined" || !db || typeof db.collection !== "function") return;
         db.collection("game_sessions").doc("live_clock").onSnapshot((snap) => {
-          if (!snap.exists) { pushClockState("collecting", 1, COLLECTING_DURATION_SEC); return; }
+          if (!snap.exists) {
+            pushClockState("collecting", 1, COLLECTING_DURATION_SEC);
+            return;
+          }
           const d = snap.data() || {};
           const remotePhase = d.phase === "playing" ? "playing" : "collecting";
           const remoteCycle = Math.max(1, parseInt(d.cycleId, 10) || 1);
           const maxAllowedMs = getPhaseDurationSec(remotePhase) * 1000;
+
           if (typeof d.phaseEndAtMs === "number" && !isNaN(d.phaseEndAtMs)) {
             const nowMs = getMasterNowMs();
             if (d.phaseEndAtMs > nowMs && d.phaseEndAtMs <= nowMs + maxAllowedMs + 3000) {
               const changed = (localPhase !== remotePhase) || (localCycle !== remoteCycle);
-              localPhase = remotePhase; localCycle = remoteCycle; localEndMs = d.phaseEndAtMs;
+              localPhase = remotePhase;
+              localCycle = remoteCycle;
+              localEndMs = d.phaseEndAtMs;
               if (changed) {
                 lastCompletedPhaseKey = "";
-                closeBlockedPopup();
-                document.getElementById("winner-banner-modal").style.display = "none";
-                if (remotePhase === "collecting") resetLocalPlayerForNewGathering();
+                if (remotePhase === "playing") {
+                  closeBlockedPopup();
+                  document.getElementById("winner-banner-modal").style.display = "none";
+                } else if (remotePhase === "collecting") {
+                  closeBlockedPopup();
+                  document.getElementById("winner-banner-modal").style.display = "none";
+                  resetLocalPlayerForNewGathering();
+                }
               }
               updateClockTexts();
             }
@@ -828,32 +1009,53 @@
       } catch (e) {}
     }
 
-    updateClockTexts(); connectFirestoreClock(); setInterval(updateClockTexts, 250);
+    updateClockTexts();
+    connectFirestoreClock();
+    setInterval(updateClockTexts, 250);
 
     function amountToWordsHT(rawAmount) {
       const num = parseInt(String(rawAmount).replace(/\D/g, ''), 10) || 0;
       if (num === 0) return "Zewo Gourdes";
       const units = ["", "En", "De", "Twa", "Kat", "Senk", "Sis", "Sèt", "Uit", "Nèf"];
       const tens = ["", "Dis", "Ven", "Trant", "Karant", "Senkant", "Swasant", "Swasant-dis", "Katreven", "Katreven-dis"];
+
       function belowHundred(n) {
         if (n < 10) return units[n];
-        const special = { 11: "Onz", 12: "Douz", 13: "Trèz", 14: "Katòz", 15: "Kenz", 16: "Sèz", 17: "Disèt", 18: "Dizuit", 19: "Diznèf", 20: "Ven" };
-        if (special[n]) return special[n];
-        const t = Math.floor(n / 10), u = n % 10;
-        if (t === 7 || t === 9) return (t === 7 ? "Swasant" : "Katreven") + "-" + (u < 10 ? units[u] : belowHundred(10 + u));
+        if (n >= 11 && n <= 16) {
+          const special = { 11: "Onz", 12: "Douz", 13: "Trèz", 14: "Katòz", 15: "Kenz", 16: "Sèz" };
+          return special[n];
+        }
+        if (n === 17) return "Disèt";
+        if (n === 18) return "Dizuit";
+        if (n === 19) return "Diznèf";
+        if (n === 20) return "Ven";
+        const t = Math.floor(n / 10);
+        const u = n % 10;
+        if (t === 7 || t === 9) {
+          const base = t === 7 ? "Swasant" : "Katreven";
+          const rem = n - (t * 10);
+          return base + "-" + (rem < 10 ? units[rem] : belowHundred(10 + rem));
+        }
         return tens[t] + (u ? "-" + units[u] : "");
       }
+
       function belowThousand(n) {
         if (n < 100) return belowHundred(n);
-        const h = Math.floor(n / 100), rem = n % 100;
-        return (h === 1 ? "San" : units[h] + " San") + (rem ? " " + belowHundred(rem) : "");
+        const h = Math.floor(n / 100);
+        const rem = n % 100;
+        const hWord = h === 1 ? "San" : units[h] + " San";
+        return hWord + (rem ? " " + belowHundred(rem) : "");
       }
-      const parts = [];
+
+      let parts = [];
       if (num >= 1000) {
-        const th = Math.floor(num / 1000), rem = num % 1000;
+        const th = Math.floor(num / 1000);
+        const rem = num % 1000;
         parts.push(th === 1 ? "Mil" : belowThousand(th) + " Mil");
         if (rem) parts.push(belowThousand(rem));
-      } else parts.push(belowThousand(num));
+      } else {
+        parts.push(belowThousand(num));
+      }
       return parts.join(" ") + " Gourdes";
     }
 
@@ -862,23 +1064,31 @@
       const minPrize = GROUP_WINNER_PRIZE[grpKey] || 2000;
       const safeCount = Math.max(0, parseInt(exactCount, 10) || 0);
       if (safeCount <= 0) return 0;
-      return Math.max(minPrize, Math.round(safeCount * (parseInt(grpKey, 10) || 1250) * GROUP_WINNER_POT_RATE));
+      const totalPot = safeCount * (parseInt(grpKey, 10) || 1250);
+      return Math.max(minPrize, Math.round(totalPot * GROUP_WINNER_POT_RATE));
     }
 
     function clearClientCodeBox(clearLatestConfirmed = false) {
       const codeInput = document.getElementById('game-code');
       if (codeInput) codeInput.value = "";
       localStorage.removeItem('my_request_id');
-      if (clearLatestConfirmed) localStorage.removeItem('latest_confirmed_request_id');
-      if (typeof myRequestUnsubscribe === 'function') { myRequestUnsubscribe(); myRequestUnsubscribe = null; }
+      if (clearLatestConfirmed) {
+        localStorage.removeItem('latest_confirmed_request_id');
+      }
+      if (typeof myRequestUnsubscribe === 'function') {
+        myRequestUnsubscribe();
+        myRequestUnsubscribe = null;
+      }
     }
 
     function isCodeAlreadyPassed(codeUpper, grp) {
+      if (!codeUpper) return false;
       const gStats = groupSessionStats[String(grp)];
-      if (!codeUpper || !gStats) return false;
+      if (!gStats) return false;
       const sameCycle = (parseInt(gStats.cycleId, 10) || localCycle) === localCycle;
-      return (sameCycle && Array.isArray(gStats.usedCodes) && gStats.usedCodes.includes(codeUpper))
-        || (Array.isArray(gStats.consumedCodes) && gStats.consumedCodes.includes(codeUpper));
+      const inUsed = sameCycle && Array.isArray(gStats.usedCodes) && gStats.usedCodes.includes(codeUpper);
+      const inConsumed = Array.isArray(gStats.consumedCodes) && gStats.consumedCodes.includes(codeUpper);
+      return inUsed || inConsumed;
     }
 
     function isStrictEligiblePlayerCount(totalPlayers) {
@@ -886,47 +1096,76 @@
       return parsedCount >= 5 && parsedCount <= MAX_PLAYERS_PER_SESSION;
     }
 
-    function isShootingMinuteActive() { return localPhase === "playing" && getRemainingSyncedSeconds() > 0; }
+    function isShootingMinuteActive() {
+      return localPhase === "playing" && getRemainingSyncedSeconds() > 0;
+    }
 
     function triggerSessionLockedPopup(inputEl) {
-      if (inputEl && typeof inputEl.blur === 'function') inputEl.blur();
+      if (inputEl && typeof inputEl.blur === 'function') {
+        inputEl.blur();
+      }
       document.getElementById('blocked-screen').style.display = 'flex';
     }
 
-    function closeBlockedPopup() { document.getElementById('blocked-screen').style.display = 'none'; }
+    function closeBlockedPopup() {
+      document.getElementById('blocked-screen').style.display = 'none';
+    }
 
     function handleRequestFieldInteract(inputEl) {
       if (!checkAppAvailability(inputEl)) return;
-      if (isShootingMinuteActive() || localPhase !== "collecting") triggerSessionLockedPopup(inputEl);
+      if (isShootingMinuteActive() || localPhase !== "collecting") {
+        triggerSessionLockedPopup(inputEl);
+      }
+    }
+
+    function handleGroupChange() {
+      userGroup = document.getElementById('group-select').value || "1250";
+      checkAppAvailability();
     }
 
     function updateAutoCodeUI() {
       const btn = document.getElementById("toggle-auto-code-btn");
       if (!btn) return;
-      btn.style.background = autoCodeEnabled ? "#198754" : "#6c757d";
-      btn.style.color = "#fff";
-      btn.innerText = autoCodeEnabled ? "🤖 Auto-Code : ON (Klike pou OFF)" : "✋ Auto-Code : OFF — Manyèl (Klike pou ON)";
+      if (autoCodeEnabled) {
+        btn.style.background = "#198754";
+        btn.style.color = "#fff";
+        btn.innerText = "🤖 Auto-Code : ON (Klike pou OFF)";
+      } else {
+        btn.style.background = "#6c757d";
+        btn.style.color = "#fff";
+        btn.innerText = "✋ Auto-Code : OFF — Manyèl (Klike pou ON)";
+      }
     }
 
     async function toggleAutoCode() {
-      autoCodeEnabled = !autoCodeEnabled;
+      const nextVal = !autoCodeEnabled;
+      autoCodeEnabled = nextVal;
       updateAutoCodeUI();
-      await db.collection("app_settings").doc("availability").set({ autoCodeEnabled }, { merge: true });
+      await db.collection("app_settings").doc("availability").set({
+        autoCodeEnabled: nextVal
+      }, { merge: true });
+      alert(nextVal
+        ? "🤖 Auto-Code mete sou ON: kòd ANG-XXXX ap tonbe otomatikman apre peman Tranzak."
+        : "✋ Auto-Code mete sou OFF: ajan an ap wè badj ✅ PEMAN KONFIME PA TRANZAK pou bay kòd manyèlman."
+      );
     }
 
     function listenToTranzakRequestStatus(requestId) {
-      if (typeof myRequestUnsubscribe === 'function') myRequestUnsubscribe();
+      if (typeof myRequestUnsubscribe === "function") {
+        myRequestUnsubscribe();
+      }
       myRequestUnsubscribe = db.collection("payment_requests").doc(requestId).onSnapshot((doc) => {
         if (!doc.exists) return;
         const d = doc.data() || {};
         const statusMsg = document.getElementById("client-payment-status-msg");
         const codeInput = document.getElementById("game-code");
+
         if (d.paymentVerified === true) {
           if (d.generatedCode && codeInput) {
             codeInput.value = String(d.generatedCode).trim().toUpperCase();
             if (statusMsg) statusMsg.innerText = "✅ Peman konfime! Kòd inik ou a pare anba a.";
-          } else if (statusMsg) {
-            statusMsg.innerText = "✅ Peman w konfime! Tann ajan an voye kòd inik ou a.";
+          } else {
+            if (statusMsg) statusMsg.innerText = "✅ Peman w konfime! Tann ajan an voye kòd inik ou a.";
           }
         }
       });
@@ -934,8 +1173,14 @@
 
     async function selectPriceAndPay(price) {
       if (!checkAppAvailability()) return;
-      if (clientReferralLinkBlocked) { alert("⛔ Lyen anplwaye ou pase sou li a pa aksesib kounye a."); return; }
-      if (isShootingMinuteActive() || localPhase !== "collecting") { triggerSessionLockedPopup(); return; }
+      if (clientReferralLinkBlocked) {
+        alert("⛔ Lyen anplwaye ou pase sou li a pa aksesib kounye a.");
+        return;
+      }
+      if (isShootingMinuteActive() || localPhase !== "collecting") {
+        triggerSessionLockedPopup();
+        return;
+      }
 
       const cleanPrice = String(price || "1250");
       userGroup = cleanPrice;
@@ -945,8 +1190,13 @@
       ALL_GROUPS.forEach((p) => {
         const btn = document.getElementById("btn-price-" + p);
         if (btn) {
-          btn.style.background = p === cleanPrice ? "#dc3545" : "#222";
-          btn.style.border = p === cleanPrice ? "2px solid #ffd700" : "1px solid #ffd700";
+          if (p === cleanPrice) {
+            btn.style.background = "#dc3545";
+            btn.style.border = "2px solid #ffd700";
+          } else {
+            btn.style.background = "#222";
+            btn.style.border = "1px solid #ffd700";
+          }
         }
       });
 
@@ -970,7 +1220,7 @@
         referralEmployeeId: refEmpId,
         provider: "tranzak",
         paymentVerified: false,
-        autoCodeEnabled,
+        autoCodeEnabled: autoCodeEnabled,
         sentToClient: false,
         consumed: false,
         status: "pending",
@@ -1011,34 +1261,50 @@
     }
 
     function renderTranzakVerifiedBadge(data) {
-      return (data && data.paymentVerified === true)
-        ? `<span class="tranzak-badge-confirmed">✅ PEMAN KONFIME PA TRANZAK</span>`
-        : "";
+      if (data && data.paymentVerified === true) {
+        return `<span class="tranzak-badge-confirmed">✅ PEMAN KONFIME PA TRANZAK</span>`;
+      }
+      return "";
     }
 
     function handleClientCodeBoxClick() {
-      if (!document.getElementById('game-code').value.trim()) {
+      const codeInput = document.getElementById('game-code');
+      if (!codeInput.value.trim()) {
         alert("Ou pa ka mete kòd pa ou. Tann pwopriyetè a oswa anplwaye a konfime & voye kòd la.");
       }
     }
 
     function calculateGroupFinance(grp, count) {
-      const grpKey = String(grp), safeCount = Math.max(0, parseInt(count, 10) || 0);
-      const totalPot = safeCount * (parseInt(grpKey, 10) || 1250);
+      const grpKey = String(grp);
+      const safeCount = Math.max(0, parseInt(count, 10) || 0);
+      const price = parseInt(grpKey, 10) || 1250;
+      const totalPot = safeCount * price;
       const minPrize = GROUP_WINNER_PRIZE[grpKey] || 2000;
       const fixedOwnerAdv = GROUP_FIXED_OWNER_ADVANTAGE[grpKey] || 2500;
-      if (safeCount === 0) return { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0 };
-      if (safeCount < 5) { const s = Math.min(totalPot, fixedOwnerAdv); return { count: safeCount, totalPot, winnerPrize: 0, displayPrize: 0, ownerAdvantage: s, ownerShare: s }; }
-      const prize = Math.max(minPrize, Math.round(totalPot * GROUP_WINNER_POT_RATE));
-      const share = Math.max(0, Math.min(Math.round(totalPot * GROUP_OWNER_SHARE_RATE), totalPot - prize));
-      return { count: safeCount, totalPot, winnerPrize: prize, displayPrize: prize, ownerAdvantage: share, ownerShare: share };
+
+      if (safeCount === 0) {
+        return { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0 };
+      }
+      if (safeCount < 5) {
+        const ownerFixedShare = Math.min(totalPot, fixedOwnerAdv);
+        return { count: safeCount, totalPot, winnerPrize: 0, displayPrize: 0, ownerAdvantage: ownerFixedShare, ownerShare: ownerFixedShare };
+      }
+      const scaledWinnerPrize = Math.max(minPrize, Math.round(totalPot * GROUP_WINNER_POT_RATE));
+      const idealOwnerShare = Math.round(totalPot * GROUP_OWNER_SHARE_RATE);
+      const safeOwnerShare = Math.max(0, Math.min(idealOwnerShare, totalPot - scaledWinnerPrize));
+      return { count: safeCount, totalPot, winnerPrize: scaledWinnerPrize, displayPrize: scaledWinnerPrize, ownerAdvantage: safeOwnerShare, ownerShare: safeOwnerShare };
     }
 
     async function registerPlayerInActiveSession(group, name, phone, code, cycleId) {
       myShotsUsed = 0;
       const docRef = await db.collection("session_players").add({
-        group: String(group), cycleId: parseInt(cycleId, 10) || localCycle,
-        playerName: name, playerPhone: phone, code, shotsUsed: 0, finishedShooting: false,
+        group: String(group),
+        cycleId: parseInt(cycleId, 10) || localCycle,
+        playerName: name,
+        playerPhone: phone,
+        code: code,
+        shotsUsed: 0,
+        finishedShooting: false,
         joinedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       currentPlayerSessionDocId = docRef.id;
@@ -1047,25 +1313,57 @@
     }
 
     async function ensureSystemDesignatedWinnerForGroup(grp, targetCycleId = localCycle) {
-      const targetGroup = String(grp || "1250"), activeCycle = parseInt(targetCycleId, 10) || localCycle;
+      const targetGroup = String(grp || "1250");
+      const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
       if (!isStrictEligiblePlayerCount(exactCount) || activePlayers.length < 5) return null;
+
+      const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
+      const cleanForcedName = String(forcedWinnerName || "").trim();
+      if (cleanForcedPhone || cleanForcedName) {
+        const manualMatch = activePlayers.find(p => {
+          const samePhone = cleanForcedPhone && String(p.playerPhone || "").trim() === cleanForcedPhone;
+          const sameName = cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase();
+          return samePhone || sameName;
+        });
+        if (manualMatch) {
+          const chosenCode = manualMatch.code || generateOwnerSecretCode();
+          const chosenName = cleanForcedName || manualMatch.playerName || "Jwè a";
+          const chosenPhone = manualMatch.playerPhone || cleanForcedPhone;
+          await blockRef.set({
+            cycleId: activeCycle, sessionWinnerDeclared: true, sessionWinnerMode: "manual",
+            sessionWinnerCode: chosenCode, sessionWinnerPhone: chosenPhone, sessionWinnerName: chosenName
+          }, { merge: true });
+          return { mode: "manual", code: chosenCode, phone: chosenPhone, name: chosenName };
+        }
+      }
+
+      const existingCode = String(blockData.sessionWinnerCode || "").trim();
+      const existingPhone = String(blockData.sessionWinnerPhone || "").trim();
+      const stillInSession = existingCode && activePlayers.some(p => String(p.code || "").trim().toUpperCase() === existingCode.toUpperCase());
+      if (blockData.sessionWinnerDeclared === true && stillInSession && blockData.sessionWinnerMode !== "manual_pending") {
+        return { mode: blockData.sessionWinnerMode || "system", code: existingCode, phone: existingPhone, name: blockData.sessionWinnerName || "Jwè a" };
+      }
+
       const picked = activePlayers[Math.floor(Math.random() * activePlayers.length)];
       const pickedCode = picked.code || generateOwnerSecretCode();
+      const pickedName = picked.playerName || "Jwè a";
+      const pickedPhone = picked.playerPhone || "";
       await blockRef.set({
         cycleId: activeCycle, sessionWinnerDeclared: true, sessionWinnerMode: "system",
-        sessionWinnerCode: pickedCode, sessionWinnerPhone: picked.playerPhone || "", sessionWinnerName: picked.playerName || "Jwè a"
+        sessionWinnerCode: pickedCode, sessionWinnerPhone: pickedPhone, sessionWinnerName: pickedName
       }, { merge: true });
-      return { mode: "system", code: pickedCode, phone: picked.playerPhone || "", name: picked.playerName || "Jwè a" };
+      return { mode: "system", code: pickedCode, phone: pickedPhone, name: pickedName };
     }
 
     async function recordPlayerShotOrEnd(forceFinish = false) {
       if (!isCodeValidated) return;
       if (!forceFinish) myShotsUsed++;
+      const isDone = forceFinish || myShotsUsed >= 3;
       if (currentPlayerSessionDocId) {
         db.collection("session_players").doc(currentPlayerSessionDocId).update({
-          shotsUsed: myShotsUsed, finishedShooting: forceFinish || myShotsUsed >= 3, lastShotAt: firebase.firestore.FieldValue.serverTimestamp()
+          shotsUsed: myShotsUsed, finishedShooting: isDone, lastShotAt: firebase.firestore.FieldValue.serverTimestamp()
         }).catch(() => {});
       }
     }
@@ -1074,45 +1372,80 @@
       const snap = await db.collection("session_players").where("group", "==", String(grp)).get();
       if (!snap.empty) {
         const batch = db.batch();
-        snap.forEach(d => { if (!targetCycleId || parseInt(d.data().cycleId, 10) === parseInt(targetCycleId, 10)) batch.delete(d.ref); });
+        snap.forEach(d => {
+          const pCycle = parseInt(d.data().cycleId, 10);
+          if (!targetCycleId || !pCycle || pCycle === parseInt(targetCycleId, 10)) batch.delete(d.ref);
+        });
         await batch.commit();
       }
     }
 
     async function getStrictActiveSessionPlayers(grp, targetCycleId = localCycle) {
-      const targetGroup = String(grp), activeCycle = parseInt(targetCycleId, 10) || localCycle;
+      const targetGroup = String(grp);
+      const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const [playersSnap, blockDoc] = await Promise.all([
         db.collection("session_players").where("group", "==", targetGroup).where("cycleId", "==", activeCycle).get(),
         db.collection("game_blocks").doc("block_" + targetGroup).get()
       ]);
-      const activePlayers = [], seenCodes = new Set();
-      playersSnap.forEach(d => { const p = d.data(), c = String(p.code || "").trim().toUpperCase(); if (c && !seenCodes.has(c)) { seenCodes.add(c); activePlayers.push(p); } });
+      const activePlayers = [];
+      const seenCodes = new Set();
+      playersSnap.forEach(d => {
+        const p = d.data();
+        const c = String(p.code || "").trim().toUpperCase();
+        if (c && !seenCodes.has(c)) { seenCodes.add(c); activePlayers.push(p); }
+      });
       const bData = blockDoc.exists ? blockDoc.data() : {};
       const isBlockForThisCycle = ((parseInt(bData.cycleId, 10) || 0) === activeCycle) && (bData.settled !== true);
-      return { exactCount: Math.max(activePlayers.length, isBlockForThisCycle && Array.isArray(bData.usedCodes) ? bData.usedCodes.length : 0), activePlayers, blockData: isBlockForThisCycle ? bData : {} };
+      const usedCodesCount = isBlockForThisCycle && Array.isArray(bData.usedCodes) ? bData.usedCodes.length : 0;
+      return {
+        exactCount: Math.max(activePlayers.length, usedCodesCount),
+        activePlayers,
+        blockData: isBlockForThisCycle ? bData : { cycleId: activeCycle, sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "" }
+      };
     }
 
     function listenAppAvailability() {
       db.collection("app_settings").doc("availability").onSnapshot(doc => {
-        const data = doc.exists ? doc.data() : {};
-        isAppAvailable = data.isAvailable !== false; nextAvailableHour = data.nextHour || "---"; autoCodeEnabled = data.autoCodeEnabled !== false;
-        updateAutoCodeUI(); updateAvailabilityUI();
+        if (doc.exists) {
+          const data = doc.data();
+          isAppAvailable = data.isAvailable !== false;
+          nextAvailableHour = data.nextHour || "---";
+          autoCodeEnabled = data.autoCodeEnabled !== false;
+        } else {
+          isAppAvailable = true;
+          nextAvailableHour = "---";
+          autoCodeEnabled = true;
+        }
+        updateAutoCodeUI();
+        updateAvailabilityUI();
       });
     }
     listenAppAvailability();
 
     function updateAvailabilityUI() {
-      const btn = document.getElementById('toggle-app-status-btn'), hourInput = document.getElementById('admin-next-hour');
-      if (hourInput && nextAvailableHour !== "---" && document.activeElement !== hourInput) hourInput.value = nextAvailableHour;
-      if (btn) { btn.style.background = isAppAvailable ? "#28a745" : "#dc3545"; btn.innerText = isAppAvailable ? "✅ App Disponib (Klike pou w Mete l an Poz)" : "⛔ App Pa Disponib (Klike pou w Bay Aksè)"; }
-      document.getElementById('player-name').readOnly = !isAppAvailable;
-      document.getElementById('player-phone').readOnly = !isAppAvailable;
-      if (!isAppAvailable) clearClientCodeBox(true);
+      const btn = document.getElementById('toggle-app-status-btn');
+      const hourInput = document.getElementById('admin-next-hour');
+      const nameInput = document.getElementById('player-name');
+      const phoneInput = document.getElementById('player-phone');
+
+      if (hourInput && nextAvailableHour !== "---" && document.activeElement !== hourInput) {
+        hourInput.value = nextAvailableHour;
+      }
+      if (isAppAvailable) {
+        if (btn) { btn.style.background = "#28a745"; btn.innerText = "✅ App Disponib (Klike pou w Mete l an Poz)"; }
+        nameInput.readOnly = false;
+        phoneInput.readOnly = false;
+      } else {
+        if (btn) { btn.style.background = "#dc3545"; btn.innerText = "⛔ App Pa Disponib (Klike pou w Bay Aksè)"; }
+        nameInput.readOnly = true;
+        phoneInput.readOnly = true;
+        clearClientCodeBox(true);
+      }
     }
 
     async function publishNextHour() {
       const hr = document.getElementById('admin-next-hour').value.trim();
-      if (!hr) return alert("Antre lè jwèt la ap disponib la anvan!");
+      if (!hr) { alert("Antre lè jwèt la ap disponib la anvan!"); return; }
       await db.collection("app_settings").doc("availability").set({ nextHour: hr }, { merge: true });
       alert("Lè a (" + hr + ") pibliye ak siksè!");
     }
@@ -1121,39 +1454,136 @@
       const newStatus = !isAppAvailable;
       const hr = document.getElementById('admin-next-hour').value.trim() || nextAvailableHour;
       await db.collection("app_settings").doc("availability").set({ isAvailable: newStatus, nextHour: hr }, { merge: true });
+      alert(newStatus ? "✅ App la kounye a DISPONIB pou tout jwè!" : "⛔ App la mete an POZ (Pa Disponib).");
     }
 
     function checkAppAvailability(inputEl) {
-      if (!isAppAvailable) { if (inputEl) inputEl.blur(); alert(`Jwèt la pa actif kounye a. Tann nan lè sa (${nextAvailableHour}).`); return false; }
+      if (!isAppAvailable) {
+        if (inputEl) inputEl.blur();
+        alert(`Jwèt la pa actif kounye a. Tann nan lè sa (${nextAvailableHour}).`);
+        return false;
+      }
       return true;
     }
 
     function handleSecretClick() {
-      logoClickCount++; clearTimeout(clickTimer);
+      logoClickCount++;
+      clearTimeout(clickTimer);
       clickTimer = setTimeout(() => { logoClickCount = 0; }, 1200);
-      if (logoClickCount === 3) { logoClickCount = 0; if (prompt("Antre PIN Sekrè Pwopriyetè a :") === "482915") openAdminPanel(); }
+      if (logoClickCount === 3) {
+        logoClickCount = 0;
+        const pin = prompt("Antre PIN Sekrè Pwopriyetè a :");
+        if (pin === "482915") { openAdminPanel(); }
+        else if (pin !== null) { alert("PIN pa bon! Aksè refize."); }
+      }
     }
 
-    function formatGroupLabel(grp) { return grp === "1250" ? "1,250 Gdes" : grp + " Gdes"; }
+    function formatGroupLabel(grp) {
+      const g = String(grp);
+      if (g === "1250") return "1,250 Gdes";
+      if (g === "250") return "250 Gdes";
+      if (g === "100") return "100 Gdes";
+      return g + " Gdes";
+    }
 
     function renderAllGroupsWinnersUI() {
       const playerContainer = document.getElementById('player-winners-list-container');
       const quickSummary = document.getElementById('admin-winner-quick-summary');
-      const activeEntries = ALL_GROUPS.map(g => ({ grp: g, data: announcedWinnersCache[g] })).filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
+      const activeEntries = ALL_GROUPS
+        .map(g => ({ grp: g, data: announcedWinnersCache[g] }))
+        .filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
+
       if (playerContainer) {
-        playerContainer.innerHTML = activeEntries.length === 0 ? '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>'
+        playerContainer.innerHTML = activeEntries.length === 0
+          ? '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>'
           : activeEntries.map(({ grp, data }) => {
-              const safePrizeNum = (parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0) || getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
-              return `<div class="winner-group-block"><div class="winner-group-header"><span>🔹 Gwoup ${formatGroupLabel(grp)}</span>${data.paid === true ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}</div><div><b>NON GAYAN :</b> <span style="color:#00ffcc;">${data.winnerName || SECRET_WINNER_NAMES[0]}</span></div><div><b>KÒD LI :</b> <span style="color:#ffd700;">${data.winnerCode || ""}</span></div><div><b>KANTITE KÒB LI GAGNE :</b> <span style="color:#ffd700;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span></div></div>`;
+              const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+              const winnerCode = data.winnerCode || generateOwnerSecretCode();
+              const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+              const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
+              return `
+                <div class="winner-group-block">
+                  <div class="winner-group-header">
+                    <span>🔹 Gwoup ${formatGroupLabel(grp)}</span>
+                    ${data.paid === true ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}
+                  </div>
+                  <div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div>
+                  <div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div>
+                  <div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span> <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span></div>
+                </div>
+              `;
             }).join('');
       }
-      if (quickSummary) quickSummary.innerHTML = activeEntries.length === 0 ? 'Pa gen gayan detekte pou kounye a.' : 'Gen gayan anrejistre pou sesyon an.';
+
+      if (quickSummary) {
+        if (activeEntries.length === 0) {
+          quickSummary.innerHTML = 'Pa gen gayan detekte pou kounye a.';
+        } else {
+          const rowsHTML = activeEntries.map(({ grp, data }) => {
+            const pCount = parseInt(data.playersInSession, 10) || 0;
+            const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+            const winnerCode = data.winnerCode || generateOwnerSecretCode();
+            const winnerPhone = (data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---";
+            const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+            const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, pCount);
+            const fin = calculateGroupFinance(grp, pCount);
+            return `
+              <tr>
+                <td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td>
+                <td><b style="color:#00ffcc;">${winnerName}</b><br><span style="color:#ffd700;">${winnerCode}</span><br><span>Tel: ${winnerPhone}</span>${data.paid === true ? '<br><span class="paid-badge">✓ PEYE</span>' : ''}</td>
+                <td><b style="color:#ffd700;">${safePrizeNum.toLocaleString()} Gdes</b><br><span style="color:#00ffcc; font-size:10px;">${amountToWordsHT(safePrizeNum)}</span><br><span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span></td>
+                <td style="text-align:center;"><button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button></td>
+              </tr>
+            `;
+          }).join('');
+          quickSummary.innerHTML = `<table class="admin-summary-table"><thead><tr><th>Gwoup</th><th>Gayan & Kòd</th><th>Kòb Gayan / Pwop.</th><th>Aksyon</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+        }
+      }
+    }
+
+    function populateAdminSingleWinnerModal(grp, data) {
+      const targetGrp = String(data.group || grp || "1250");
+      currentWinnerGroup = targetGrp;
+      const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+      const winnerCode = data.winnerCode || generateOwnerSecretCode();
+      const winnerPhone = (data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---";
+      const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+      const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(targetGrp, data.playersInSession || 0);
+
+      document.getElementById('admin-winner-name-display').innerText = winnerName;
+      document.getElementById('admin-winner-code-display').innerText = winnerCode;
+      document.getElementById('admin-winner-phone-display').innerText = winnerPhone;
+      document.getElementById('admin-winner-amount-display').innerText = safePrizeNum.toLocaleString() + " Gdes";
+      document.getElementById('admin-winner-amount-words-display').innerText = amountToWordsHT(safePrizeNum);
+      document.getElementById('admin-winner-group-display').innerText = targetGrp;
+      document.getElementById('admin-winner-paid-status').innerHTML = data.paid === true ? '<span class="paid-badge">✓ GAYAN SA A PEYE</span>' : '';
+    }
+
+    function populateWinnerModalsFromData(grp, data) {
+      const targetGrp = String((data && data.group) || grp || "1250");
+      announcedWinnersCache[targetGrp] = data;
+      renderAllGroupsWinnersUI();
+      if (data) populateAdminSingleWinnerModal(targetGrp, data);
+    }
+
+    function openWinnerPaymentPageFromAdmin(grp) {
+      const targetGrp = grp || currentWinnerGroup || userGroup || "1250";
+      db.collection("winners_announced").doc("group_" + targetGrp).get().then(doc => {
+        if (doc.exists) populateWinnerModalsFromData(targetGrp, doc.data());
+        else if (announcedWinnersCache[targetGrp]) populateAdminSingleWinnerModal(targetGrp, announcedWinnersCache[targetGrp]);
+        document.getElementById('admin-winner-banner-modal').style.display = 'flex';
+      });
     }
 
     function openAdminPanel() {
       closeBlockedPopup();
       document.getElementById('secret-admin-modal').style.display = 'block';
-      loadAdminRequests(); loadEmployeesList(); loadHistoryList(); renderUniqueEmployeePageInAdmin(); renderAllGroupsWinnersUI(); updateAutoCodeUI();
+      loadAdminRequests();
+      loadEmployeesList();
+      loadHistoryList();
+      renderUniqueEmployeePageInAdmin();
+      renderAllGroupsWinnersUI();
+      updateAutoCodeUI();
     }
 
     function closeAdminPanel() { document.getElementById('secret-admin-modal').style.display = 'none'; }
@@ -1161,184 +1591,667 @@
     function closeWinnerModalForPlayer() {
       if (winnerAutoHideTimer) { clearTimeout(winnerAutoHideTimer); winnerAutoHideTimer = null; }
       ALL_GROUPS.forEach(g => localStorage.setItem("winner_dismissed_" + g + "_cycle_" + localCycle, "true"));
+      localStorage.setItem("winner_dismissed_all_cycle_" + localCycle, "true");
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
     }
 
     function switchAdminTab(pageNum) {
       [1, 2, 3, 4].forEach(num => {
-        document.getElementById('tab-btn-' + num)?.classList.toggle('active', num === pageNum);
+        const btn = document.getElementById('tab-btn-' + num);
         const page = document.getElementById('admin-page-' + num);
-        if (page) page.style.display = num === pageNum ? 'block' : 'none';
+        if (btn) btn.classList.remove('active');
+        if (page) page.style.display = 'none';
       });
+      const activeBtn = document.getElementById('tab-btn-' + pageNum);
+      const activePage = document.getElementById('admin-page-' + pageNum);
+      if (activeBtn) activeBtn.classList.add('active');
+      if (activePage) activePage.style.display = 'block';
       if (pageNum === 4) renderUniqueEmployeePageInAdmin();
     }
 
     function switchWorkerTab(tabNum) {
-      [1, 2].forEach(n => {
-        document.getElementById('worker-tab-' + n)?.classList.toggle('active', n === tabNum);
-        const p = document.getElementById('worker-page-' + n);
-        if (p) p.style.display = n === tabNum ? 'block' : 'none';
-      });
+      document.getElementById('worker-tab-1').classList.remove('active');
+      document.getElementById('worker-tab-2').classList.remove('active');
+      document.getElementById('worker-page-1').style.display = 'none';
+      document.getElementById('worker-page-2').style.display = 'none';
+      document.getElementById('worker-tab-' + tabNum).classList.add('active');
+      document.getElementById('worker-page-' + tabNum).style.display = 'block';
     }
 
     function generateNewWorkerLink() {
       const baseUrl = window.location.href.split('?')[0];
       const uniqueWorkerKey = "EMP-" + Math.floor(10000 + Math.random() * 90000);
-      document.getElementById('new-worker-link-input').value = `${baseUrl}?role=worker&emp_key=${uniqueWorkerKey}&ref_emp=${uniqueWorkerKey}`;
+      document.getElementById('new-worker-link-input').value = baseUrl + "?role=worker&emp_key=" + uniqueWorkerKey + "&ref_emp=" + uniqueWorkerKey;
       document.getElementById('new-client-share-link-input').value = buildClientShareUrl(uniqueWorkerKey);
       document.getElementById('generated-link-box').style.display = 'block';
     }
 
-    function copyGeneratedWorkerLink() { navigator.clipboard.writeText(document.getElementById('new-worker-link-input').value); alert("Lyen kopye!"); }
-    function copyGeneratedClientShareLink() { navigator.clipboard.writeText(document.getElementById('new-client-share-link-input').value); alert("Lyen kliyan kopye!"); }
+    function copyGeneratedWorkerLink() {
+      navigator.clipboard.writeText(document.getElementById('new-worker-link-input').value);
+      alert("Lyen Espace Travay Anplwaye a kopye!");
+    }
+
+    function copyGeneratedClientShareLink() {
+      navigator.clipboard.writeText(document.getElementById('new-client-share-link-input').value);
+      alert("Lyen Pataje pou Kliyan an kopye! Kliyan an ap louvri paj jwèt la dirèkteman.");
+    }
 
     function renderGroupFinancialCard(grp) {
       const st = groupSessionStats[grp];
       if (!st) return;
-      document.getElementById('p' + grp + '-players-count').innerText = st.count.toLocaleString();
-      document.getElementById('p' + grp + '-total-pot').innerText = st.totalPot.toLocaleString();
-      document.getElementById('p' + grp + '-winner-curr').innerText = (st.winnerCleared ? 0 : st.displayPrize).toLocaleString();
-      document.getElementById('p' + grp + '-owner-fixed').innerText = (st.ownerAdvantageCleared ? 0 : st.ownerAdvantage).toLocaleString();
+      const shownWinnerPrize = st.winnerCleared ? 0 : st.displayPrize;
+      const shownOwnerAdvantage = st.ownerAdvantageCleared ? 0 : st.ownerAdvantage;
+      const countEl = document.getElementById('p' + grp + '-players-count');
+      const potEl = document.getElementById('p' + grp + '-total-pot');
+      const winEl = document.getElementById('p' + grp + '-winner-curr');
+      const fixedOwnerEl = document.getElementById('p' + grp + '-owner-fixed');
+      const badgeEl = document.getElementById('p' + grp + '-designated-badge');
+      if (countEl) countEl.innerText = st.count.toLocaleString();
+      if (potEl) potEl.innerText = st.totalPot.toLocaleString();
+      if (winEl) winEl.innerText = shownWinnerPrize.toLocaleString();
+      if (fixedOwnerEl) fixedOwnerEl.innerText = shownOwnerAdvantage.toLocaleString();
+      if (badgeEl) {
+        if (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone)) {
+          const modeTxt = st.sessionWinnerMode === "manual" ? "Chwa Manyèl Pwopriyetè" : "Chwa Otomatik Sistèm";
+          badgeEl.innerText = `🎯 Gayan Deziye (${modeTxt}): ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''}`;
+        } else badgeEl.innerText = "";
+      }
     }
 
     function listenAllGroups() {
       ALL_GROUPS.forEach(grp => {
-        db.collection("owner_reserves").doc("group_" + grp).onSnapshot(resDoc => {
+        const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
+        const blockRef = db.collection("game_blocks").doc("block_" + grp);
+        reserveRef.onSnapshot(resDoc => {
           const savedReserve = resDoc.exists ? (parseFloat(resDoc.data().amount) || 0) : 0;
+          localStorage.setItem('owner_acc_' + grp, savedReserve.toString());
           const accEl = document.getElementById('p' + grp + '-owner-acc');
           if (accEl) accEl.innerText = savedReserve.toLocaleString();
         });
-        db.collection("game_blocks").doc("block_" + grp).onSnapshot(doc => {
+        blockRef.onSnapshot(doc => {
           const d = doc.exists ? doc.data() : {};
-          const count = ((parseInt(d.cycleId, 10) || localCycle) === localCycle && d.settled !== true) ? (parseInt(d.playersCount, 10) || 0) : 0;
-          groupSessionStats[grp] = { ...calculateGroupFinance(grp, count), cycleId: parseInt(d.cycleId, 10) || localCycle, usedCodes: d.usedCodes || [], consumedCodes: d.consumedCodes || [], winnerCleared: d.winnerCleared === true, ownerAdvantageCleared: d.ownerAdvantageCleared === true };
+          const docCycle = parseInt(d.cycleId, 10) || localCycle;
+          const isCurrentCycle = (docCycle === localCycle) && (d.settled !== true);
+          const count = isCurrentCycle ? (parseInt(d.playersCount, 10) || 0) : 0;
+          const stats = calculateGroupFinance(grp, count);
+          groupSessionStats[grp] = {
+            ...stats,
+            cycleId: docCycle,
+            usedCodes: isCurrentCycle && Array.isArray(d.usedCodes) ? d.usedCodes : [],
+            consumedCodes: Array.isArray(d.consumedCodes) ? d.consumedCodes : [],
+            sessionWinnerDeclared: isCurrentCycle ? (d.sessionWinnerDeclared === true) : false,
+            sessionWinnerPhone: isCurrentCycle ? (d.sessionWinnerPhone || "") : "",
+            sessionWinnerName: isCurrentCycle ? (d.sessionWinnerName || "") : "",
+            sessionWinnerCode: isCurrentCycle ? (d.sessionWinnerCode || "") : "",
+            sessionWinnerMode: isCurrentCycle ? (d.sessionWinnerMode || "system") : "system",
+            winnerCleared: isCurrentCycle ? (d.winnerCleared === true) : false,
+            ownerAdvantageCleared: isCurrentCycle ? (d.ownerAdvantageCleared === true) : false
+          };
           renderGroupFinancialCard(grp);
         });
       });
     }
     listenAllGroups();
 
-    async function clearSessionWinnerPrize(grp) { await db.collection("game_blocks").doc("block_" + grp).set({ winnerCleared: true }, { merge: true }); }
-    async function clearSessionOwnerAdvantage(grp) { await db.collection("game_blocks").doc("block_" + grp).set({ ownerAdvantageCleared: true }, { merge: true }); }
-    async function clearOwnerAcc(grp) { if (confirm("Clear Rezèv Gwoup " + grp + "?")) await db.collection("owner_reserves").doc("group_" + grp).set({ amount: 0 }, { merge: true }); }
+    async function clearSessionWinnerPrize(grp) {
+      const grpKey = String(grp);
+      if (confirm("Èske w sèten ou vle siprime / klè chif kòb GAYAN sesyon Gwoup " + grpKey + " Gdes la a 0?")) {
+        await db.collection("game_blocks").doc("block_" + grpKey).set({
+          cycleId: localCycle, winnerCleared: true, sessionWinnerDeclared: false,
+          sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: ""
+        }, { merge: true });
+        if (groupSessionStats[grpKey]) {
+          groupSessionStats[grpKey].winnerCleared = true;
+          groupSessionStats[grpKey].sessionWinnerDeclared = false;
+          renderGroupFinancialCard(grpKey);
+        }
+      }
+    }
+
+    async function clearSessionOwnerAdvantage(grp) {
+      const grpKey = String(grp);
+      if (confirm("Èske w sèten ou vle klè chif Avantaj Pwopriyetè Sesyon Gwoup " + grpKey + " Gdes la a 0?")) {
+        await db.collection("game_blocks").doc("block_" + grpKey).set({ cycleId: localCycle, ownerAdvantageCleared: true }, { merge: true });
+        if (groupSessionStats[grpKey]) { groupSessionStats[grpKey].ownerAdvantageCleared = true; renderGroupFinancialCard(grpKey); }
+      }
+    }
 
     async function settleGroupSessionIntoReserve(grp, nextCycleId = null) {
-      const blockRef = db.collection("game_blocks").doc("block_" + grp), reserveRef = db.collection("owner_reserves").doc("group_" + grp);
-      await db.runTransaction(async (t) => {
-        const bDoc = await t.get(blockRef), rDoc = await t.get(reserveRef);
-        const d = bDoc.exists ? bDoc.data() : {};
+      const blockRef = db.collection("game_blocks").doc("block_" + grp);
+      const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
+      let settledCycleId = localCycle;
+      await db.runTransaction(async (transaction) => {
+        const blockDoc = await transaction.get(blockRef);
+        const resDoc = await transaction.get(reserveRef);
+        const d = blockDoc.exists ? blockDoc.data() : {};
+        settledCycleId = parseInt(d.cycleId, 10) || localCycle;
         const count = d.settled === true ? 0 : (parseInt(d.playersCount, 10) || 0);
+        const alreadySettled = d.settled === true;
+        const currentReserve = resDoc.exists ? (parseFloat(resDoc.data().amount) || 0) : 0;
+        const mergedConsumed = Array.from(new Set([...(d.consumedCodes || []), ...(d.usedCodes || [])]));
         const stats = calculateGroupFinance(grp, count);
-        t.set(reserveRef, { amount: (rDoc.exists ? (parseFloat(rDoc.data().amount) || 0) : 0) + (d.settled === true || d.ownerAdvantageCleared === true ? 0 : stats.ownerShare) }, { merge: true });
-        t.set(blockRef, { cycleId: nextCycleId || (localCycle + 1), playersCount: "0", status: "collecting", settled: true, usedCodes: [], consumedCodes: Array.from(new Set([...(d.consumedCodes || []), ...(d.usedCodes || [])])) }, { merge: true });
+        const addToReserve = (alreadySettled || d.ownerAdvantageCleared === true) ? 0 : stats.ownerShare;
+        transaction.set(reserveRef, { amount: currentReserve + addToReserve, group: grp, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        transaction.set(blockRef, {
+          cycleId: nextCycleId || (settledCycleId + 1), playersCount: "0", status: "collecting", settled: true,
+          winnerCleared: false, ownerAdvantageCleared: false, sessionWinnerDeclared: false,
+          sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerMode: "",
+          usedCodes: [], consumedCodes: mergedConsumed
+        }, { merge: true });
       });
-      await clearSessionPlayersForGroup(grp);
+      await clearSessionPlayersForGroup(grp, settledCycleId);
+      currentPlayerSessionDocId = null;
+      validatedPlayerCycleId = null;
+      myShotsUsed = 0;
+      localStorage.removeItem("winner_dismissed_" + grp + "_cycle_" + settledCycleId);
+      localStorage.removeItem("winner_dismissed_all_cycle_" + settledCycleId);
       clearClientCodeBox(true);
+    }
+
+    async function clearOwnerAcc(grp) {
+      if (confirm("Èske w sèten ou vle Clear (Reset) Total Rezèv Pwopriyetè a pou Gwoup " + grp + " Gdes la a 0?")) {
+        await db.collection("owner_reserves").doc("group_" + grp).set({ amount: 0, group: grp, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        localStorage.setItem('owner_acc_' + grp, "0");
+      }
     }
 
     async function setForcedWinner() {
       forcedWinnerPhone = document.getElementById('forced-winner-phone').value.trim();
       forcedWinnerName = document.getElementById('forced-winner-name').value.trim();
-      alert("Chwa manyèl anrejistre!");
+      if (!forcedWinnerPhone && !forcedWinnerName) { alert("Antre non oswa nimewo moun ou vle fè genyen an!"); return; }
+      for (const grp of ALL_GROUPS) {
+        const { activePlayers } = await getStrictActiveSessionPlayers(grp, localCycle);
+        const match = activePlayers.find(p => {
+          const samePhone = forcedWinnerPhone && String(p.playerPhone || "").trim() === forcedWinnerPhone;
+          const sameName = forcedWinnerName && String(p.playerName || "").trim().toLowerCase() === forcedWinnerName.toLowerCase();
+          return samePhone || sameName;
+        });
+        if (match) {
+          await db.collection("game_blocks").doc("block_" + grp).set({
+            cycleId: localCycle, winnerCleared: false, sessionWinnerDeclared: true, sessionWinnerMode: "manual",
+            sessionWinnerCode: match.code || generateOwnerSecretCode(),
+            sessionWinnerPhone: match.playerPhone || forcedWinnerPhone,
+            sessionWinnerName: forcedWinnerName || match.playerName || "Jwè a"
+          }, { merge: true });
+        }
+      }
+      alert("Chwa manyèl pwopriyetè a anrejistre!");
     }
 
-    async function clearManualWinner() { forcedWinnerPhone = ""; forcedWinnerName = ""; alert("Chwa manyèl anile."); }
+    async function clearManualWinner() {
+      forcedWinnerPhone = ""; forcedWinnerName = "";
+      document.getElementById('forced-winner-phone').value = "";
+      document.getElementById('forced-winner-name').value = "";
+      for (const grp of ALL_GROUPS) {
+        await db.collection("game_blocks").doc("block_" + grp).set({
+          sessionWinnerDeclared: false, sessionWinnerMode: "", sessionWinnerCode: "", sessionWinnerPhone: "", sessionWinnerName: ""
+        }, { merge: true });
+        await ensureSystemDesignatedWinnerForGroup(grp, localCycle);
+      }
+      alert("Chwa manyèl anile.");
+    }
 
-    async function deleteRequest(docId) { await db.collection("payment_requests").doc(docId).delete(); }
+    async function deleteRequest(docId) {
+      if (confirm("Èske w sèten ou vle siprime demann sa a?")) {
+        await db.collection("payment_requests").doc(docId).delete();
+        if (localStorage.getItem('my_request_id') === docId || localStorage.getItem('latest_confirmed_request_id') === docId) clearClientCodeBox(true);
+      }
+    }
 
     async function moveToHistory() {
-      const snap = await db.collection("payment_requests").get();
-      if (snap.empty) return alert("Pa gen demann pou achive.");
-      const batch = db.batch();
-      snap.forEach(d => { batch.set(db.collection("payment_history").doc(d.id), { ...d.data(), archivedAt: firebase.firestore.FieldValue.serverTimestamp() }); batch.delete(d.ref); });
-      await batch.commit();
+      const snapshot = await db.collection("payment_requests").get();
+      if (snapshot.empty) { alert("Pa gen okenn demann aktif pou voye nan istorik!"); return; }
+      if (confirm("Èske w vle voye tout demann aktyèl yo nan paj istorik la?")) {
+        const batch = db.batch();
+        snapshot.forEach(doc => {
+          batch.set(db.collection("payment_history").doc(doc.id), { ...doc.data(), archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
+          batch.delete(doc.ref);
+        });
+        await batch.commit();
+        clearClientCodeBox(true);
+        alert("Done yo sove nan Paj Istorik la!");
+      }
     }
 
     function loadHistoryList() {
-      db.collection("payment_history").onSnapshot(snap => {
+      db.collection("payment_history").orderBy("archivedAt", "desc").onSnapshot(snapshot => {
         const container = document.getElementById('admin-history-list');
-        container.innerHTML = snap.empty ? '<p style="color:#888;">Pa gen istorik.</p>' : '';
-        snap.forEach(doc => {
-          const d = doc.data();
-          container.innerHTML += `<div class="admin-group-card"><b>${d.playerName || 'San non'}</b> (${d.groupPrice || '1250'} Gdes) — ${d.generatedCode || ''}</div>`;
+        container.innerHTML = "";
+        if (snapshot.empty) { container.innerHTML = '<p style="color:#888;">Pa gen okenn done nan istorik la.</p>'; return; }
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          const dateStr = data.archivedAt ? data.archivedAt.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
+          const srcLabel = (data.referralEmployeeId && data.referralEmployeeId !== "owner") ? `Anplwaye (${data.referralEmployeeId})` : "Lyen Pwopriyetè";
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.style.borderColor = "#00ffcc";
+          card.innerHTML = `
+            <button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="db.collection('payment_history').doc('${doc.id}').delete()">❌</button>
+            <div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 Achive le : ${dateStr} | <b>Sous :</b> ${srcLabel}</div>
+            <div><b>Non :</b> ${data.playerName || 'San non'}</div>
+            <div><b>Tel :</b> ${data.playerPhone || ''}</div>
+            <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
+            <div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode || 'Pa te bay kòd'}</span></div>
+            <div><b>Estati :</b> ${data.status === 'confirmed' ? '✅ Konfime' : '⏳ An atant'}</div>
+          `;
+          container.appendChild(card);
         });
       });
     }
 
     async function clearAllHistory() {
-      const snap = await db.collection("payment_history").get();
-      const batch = db.batch();
-      snap.forEach(d => batch.delete(d.ref));
-      await batch.commit();
+      if (confirm("Èske w sèten ou vle efase TOUT achiv ki nan istorik la nèt?")) {
+        const snapshot = await db.collection("payment_history").get();
+        const batch = db.batch();
+        snapshot.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+      }
     }
 
     function buildRequestCardHTML(id, data, options = {}) {
-      const name = data.playerName || 'San non', phone = data.playerPhone || '', group = data.groupPrice || '1250';
-      const badge = renderTranzakVerifiedBadge(data);
-      const action = data.status === "confirmed"
-        ? `<div style="color:#00ffcc; margin-top:6px;">Kòd Inik : <b>${data.generatedCode}</b></div>`
-        : `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Konfime & Bay Kòd</button>`;
-      const del = options.showDeleteButton ? `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px;" onclick="deleteRequest('${id}')">❌</button>` : '';
-      return `${del}<div><b>Non :</b> ${name} ${badge}</div><div><b>Tel :</b> ${phone}</div><div><b>Gwoup :</b> ${group} Gdes</div>${action}`;
+      const showDeleteButton = options.showDeleteButton === true;
+      const showSourceBadge = options.showSourceBadge === true;
+      const name = data.playerName || 'San non';
+      const phone = data.playerPhone || '';
+      const group = data.groupPrice || '1250';
+      const refEmp = data.referralEmployeeId || 'owner';
+      const validatedBy = data.validatedByEmployeeKey || data.validatedByWorkerId || '';
+      const tranzakBadge = renderTranzakVerifiedBadge(data);
+
+      let actionHTML = '';
+      if (data.status === "pending" || !data.status) {
+        actionHTML = `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Konfime & Bay Kòd</button>`;
+      } else if (data.status === "confirmed") {
+        const cleanPhone = phone.replace(/\D/g, '');
+        const waMessage = encodeURIComponent(`Salut ${name}, men kòd inik ou pou jwèt la: *${data.generatedCode}*.`);
+        actionHTML = `
+          <div style="color:#00ffcc; margin-top:6px; font-size:14px;">Kòd Inik : <b>${data.generatedCode}</b></div>
+          ${validatedBy ? `<div style="color:#aaa; font-size:11px; margin-top:2px;">Valide pa : <b>${validatedBy}</b></div>` : ''}
+          <a href="https://wa.me/509${cleanPhone}?text=${waMessage}" target="_blank" class="btn-ussd" style="background:#25D366; width:100%; text-align:center; margin-top:8px; display:block; text-decoration:none; padding:10px;">📲 Voye sou WhatsApp</a>
+        `;
+      }
+
+      const delBtnHTML = showDeleteButton ? `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteRequest('${id}')">❌ Siprime</button>` : '';
+      const sourceHTML = showSourceBadge ? `<div style="font-size:11px; color:#00ffcc; margin-bottom:4px;"><b>Lyen :</b> ${refEmp === 'owner' ? 'Lyen Pwopriyetè' : 'Lyen Anplwaye (' + refEmp + ')'}</div>` : '';
+
+      return `${delBtnHTML}${sourceHTML}<div><b>Non :</b> ${name} ${tranzakBadge}</div><div><b>Tel :</b> ${phone}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${group} Gdes</span></div>${actionHTML}`;
     }
 
     function loadAdminRequests() {
-      db.collection("payment_requests").onSnapshot(snap => {
+      db.collection("payment_requests").onSnapshot((snapshot) => {
         allRequestsCache = [];
-        snap.forEach(d => allRequestsCache.push({ id: d.id, data: d.data() }));
-        const ownerList = allRequestsCache.filter(i => !(i.data.referralEmployeeId || "owner").trim() || i.data.referralEmployeeId === "owner");
+        snapshot.forEach(doc => allRequestsCache.push({ id: doc.id, data: doc.data() }));
+        const ownerOnlyList = allRequestsCache.filter(item => !(item.data.referralEmployeeId || "owner").trim() || (item.data.referralEmployeeId || "owner").trim() === "owner");
         const container = document.getElementById('admin-requests-list');
-        container.innerHTML = ownerList.length ? '' : '<p style="color:#888;">Pa gen demann.</p>';
-        ownerList.forEach(i => { const c = document.createElement('div'); c.className = "admin-group-card"; c.innerHTML = buildRequestCardHTML(i.id, i.data, { showDeleteButton: true }); container.appendChild(c); });
+        container.innerHTML = "";
+        if (ownerOnlyList.length === 0) {
+          container.innerHTML = '<p style="color: #888;">Pa gen okenn demann sou lyen pwopriyetè a pou kounye a.</p>';
+        } else {
+          ownerOnlyList.forEach(item => {
+            const card = document.createElement('div');
+            card.className = "admin-group-card";
+            card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false });
+            container.appendChild(card);
+          });
+        }
         renderUniqueEmployeePageInAdmin();
       });
     }
 
-    function renderUniqueEmployeePageInAdmin() {
-      const pageContainer = document.getElementById('admin-unique-employee-page');
-      if (pageContainer) pageContainer.innerHTML = '<p style="color:#888;">Lis anplwaye ajou.</p>';
+    db.collection("employee_controls").onSnapshot(snapshot => {
+      employeeControlsCache = {};
+      snapshot.forEach(doc => { employeeControlsCache[doc.id] = doc.data() || {}; });
+      renderUniqueEmployeePageInAdmin();
+    });
+
+    function getEmployeeControlsState(empKey) {
+      const cleanKey = (empKey || "").trim();
+      const empObj = employeesCache.find(e => ((e.data.employeeKey || e.data.idNumber || e.id || "").trim()) === cleanKey);
+      const d = empObj ? empObj.data : {};
+      const c = employeeControlsCache[cleanKey] || {};
+      return {
+        codeIssuanceEnabled: typeof c.codeIssuanceEnabled === "boolean" ? c.codeIssuanceEnabled : (d.codeIssuanceEnabled !== false),
+        linkAccessEnabled: typeof c.linkAccessEnabled === "boolean" ? c.linkAccessEnabled : (d.linkAccessEnabled !== false)
+      };
     }
+
+    async function toggleEmployeeCodeIssuance(empKey) {
+      const cleanKey = (empKey || "").trim();
+      if (!cleanKey) return;
+      const nextVal = !getEmployeeControlsState(cleanKey).codeIssuanceEnabled;
+      const existingEmp = employeesCache.find(e => ((e.data.employeeKey || e.data.idNumber || e.id || "").trim()) === cleanKey);
+      if (existingEmp) await db.collection("employees").doc(existingEmp.id).set({ codeIssuanceEnabled: nextVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await db.collection("employee_controls").doc(cleanKey).set({ employeeKey: cleanKey, codeIssuanceEnabled: nextVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      renderUniqueEmployeePageInAdmin();
+    }
+
+    async function toggleEmployeeLinkAccess(empKey) {
+      const cleanKey = (empKey || "").trim();
+      if (!cleanKey) return;
+      const nextAccess = !getEmployeeControlsState(cleanKey).linkAccessEnabled;
+      const existingEmp = employeesCache.find(e => ((e.data.employeeKey || e.data.idNumber || e.id || "").trim()) === cleanKey);
+      if (existingEmp) await db.collection("employees").doc(existingEmp.id).set({ linkAccessEnabled: nextAccess, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await db.collection("employee_controls").doc(cleanKey).set({ employeeKey: cleanKey, linkAccessEnabled: nextAccess, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      renderUniqueEmployeePageInAdmin();
+    }
+
+    function getEmployeeProfilesForUniquePages() {
+      const map = new Map();
+      employeesCache.forEach(emp => {
+        const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim();
+        if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---", status: emp.data.status || "ON" });
+      });
+      allRequestsCache.forEach(req => {
+        [(req.data.referralEmployeeId || "").trim(), (req.data.validatedByEmployeeKey || "").trim()].forEach(k => {
+          if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---", status: "ON" });
+        });
+      });
+      return Array.from(map.values());
+    }
+
+    function stepEmployeePage(delta) {
+      const profiles = getEmployeeProfilesForUniquePages();
+      if (profiles.length === 0) return;
+      selectedEmployeePageIndex = (selectedEmployeePageIndex + delta + profiles.length) % profiles.length;
+      renderUniqueEmployeePageInAdmin();
+    }
+
+    function selectEmployeePage(idx) { selectedEmployeePageIndex = idx; renderUniqueEmployeePageInAdmin(); }
+
+    function renderUniqueEmployeePageInAdmin() {
+      const pillsContainer = document.getElementById('emp-page-pills');
+      const pageContainer = document.getElementById('admin-unique-employee-page');
+      if (!pillsContainer || !pageContainer) return;
+      const profiles = getEmployeeProfilesForUniquePages();
+      if (profiles.length === 0) {
+        pillsContainer.innerHTML = `<span style="font-size:11px; color:#888;">Pa gen paj anplwaye</span>`;
+        pageContainer.innerHTML = `<p style="color:#888;">Poko gen anplwaye anrejistre oswa demann sou lyen anplwaye.</p>`;
+        return;
+      }
+      if (selectedEmployeePageIndex >= profiles.length) selectedEmployeePageIndex = 0;
+      pillsContainer.innerHTML = "";
+      profiles.forEach((p, idx) => {
+        const pill = document.createElement('button');
+        pill.className = "emp-page-pill" + (idx === selectedEmployeePageIndex ? " active" : "");
+        pill.innerText = `Paj ${idx + 1}: ${p.fullName} (${p.key})`;
+        pill.onclick = () => selectEmployeePage(idx);
+        pillsContainer.appendChild(pill);
+      });
+      const currentEmp = profiles[selectedEmployeePageIndex];
+      const ctrl = getEmployeeControlsState(currentEmp.key);
+      const empItems = allRequestsCache.filter(item => ((item.data.referralEmployeeId || "").trim() === currentEmp.key) || ((item.data.validatedByEmployeeKey || "").trim() === currentEmp.key));
+      const confirmedItems = empItems.filter(item => item.data.status === "confirmed");
+      const pendingItems = empItems.filter(item => item.data.status !== "confirmed");
+      let html = `
+        <div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;">
+          <div class="group-title" style="color:#00ffcc;">Paj Inik Anplwaye #${selectedEmployeePageIndex + 1} — ${currentEmp.fullName}</div>
+          <div style="font-size:12px; color:#ddd;"><b>ID Lyen :</b> <span style="color:#ffd700;">${currentEmp.key}</span> | <b>Tel :</b> ${currentEmp.phone}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; color:#fff; flex:1; min-width:160px; padding:9px 10px; font-size:12px;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bouton Bay Kòd' : '✅ Aktive Bouton Bay Kòd'}</button>
+            <button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; color:#fff; flex:1; min-width:160px; padding:9px 10px; font-size:12px;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Rann Lyen Pa Aksesib (Bloke)' : '🔓 Debloke Lyen Anplwaye a'}</button>
+          </div>
+          <div style="font-size:13px; color:#fff; margin-top:8px;"><b>Konfime :</b> <span style="color:#00ffcc;">${confirmedItems.length}</span> | <b>An Atant :</b> <span style="color:#ffd700;">${pendingItems.length}</span></div>
+        </div>
+      `;
+      if (empItems.length === 0) html += `<p style="color:#888;">Pa gen okenn demann pou anplwaye sa a.</p>`;
+      else empItems.forEach(item => { html += `<div class="admin-group-card" style="border-color:${item.data.status === 'confirmed' ? '#28a745' : '#ffd700'};">${buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false })}</div>`; });
+      pageContainer.innerHTML = html;
+    }
+
+    function applyWorkerPermissionsUI() {
+      const workerScreen = document.getElementById('worker-screen');
+      if (!workerScreen || workerScreen.style.display !== 'block') return;
+      let blockedBanner = document.getElementById('worker-link-blocked-banner');
+      if (!blockedBanner) {
+        blockedBanner = document.createElement('div');
+        blockedBanner.id = 'worker-link-blocked-banner';
+        blockedBanner.className = 'admin-group-card';
+        blockedBanner.style.borderColor = '#ff4500';
+        blockedBanner.style.background = '#2b1111';
+        workerScreen.insertBefore(blockedBanner, workerScreen.children[1] || null);
+      }
+      if (!workerLinkAccessible) {
+        blockedBanner.style.display = 'block';
+        blockedBanner.innerHTML = `<div style="color:#ff4500; font-weight:bold;">⛔ LYEN ANPLWAYE A PA AKSESIB (BLOKE)</div>`;
+        document.getElementById('worker-dashboard').style.display = 'none';
+        document.getElementById('worker-signup-form').style.display = 'none';
+        return;
+      }
+      blockedBanner.style.display = 'none';
+      document.getElementById('worker-code-disabled-notice').style.display = workerCanIssueCode ? 'none' : 'block';
+      document.querySelectorAll('#worker-requests-list button').forEach(btn => {
+        btn.disabled = !workerCanIssueCode;
+        btn.style.background = workerCanIssueCode ? '#28a745' : '#555';
+        btn.style.cursor = workerCanIssueCode ? 'pointer' : 'not-allowed';
+        btn.innerText = workerCanIssueCode ? 'Valide Demann Moun Sa a' : '🔒 Bay Kòd Dezaktive pa Pwopriyetè a';
+      });
+    }
+
+    function listenEmployeePermissions() {
+      const empKey = getCurrentWorkerKey();
+      const refEmp = getActiveReferralEmployeeId();
+      if (empKey && empKey !== "EMP-DEFAULT") {
+        db.collection("employees").where("employeeKey", "==", empKey).onSnapshot(snap => {
+          if (!snap.empty) { const d = snap.docs[0].data(); workerCanIssueCode = d.codeIssuanceEnabled !== false; workerLinkAccessible = d.linkAccessEnabled !== false; applyWorkerPermissionsUI(); }
+        });
+        db.collection("employee_controls").doc(empKey).onSnapshot(doc => {
+          if (doc.exists) { const d = doc.data(); if (typeof d.codeIssuanceEnabled === "boolean") workerCanIssueCode = d.codeIssuanceEnabled; if (typeof d.linkAccessEnabled === "boolean") workerLinkAccessible = d.linkAccessEnabled; applyWorkerPermissionsUI(); }
+        });
+      }
+      if (refEmp && refEmp !== "owner") {
+        db.collection("employees").where("employeeKey", "==", refEmp).onSnapshot(snap => { if (!snap.empty) clientReferralLinkBlocked = (snap.docs[0].data().linkAccessEnabled === false); });
+        db.collection("employee_controls").doc(refEmp).onSnapshot(doc => { if (doc.exists && typeof doc.data().linkAccessEnabled === "boolean") clientReferralLinkBlocked = (doc.data().linkAccessEnabled === false); });
+      }
+    }
+    listenEmployeePermissions();
 
     async function confirmPaymentAdmin(docId) {
+      const isWorkerRole = (urlParams.get('role') === 'worker');
+      if (isWorkerRole && !workerLinkAccessible) { alert("⛔ Lyen ou a bloke pa administrasyon an."); return; }
+      if (isWorkerRole && !workerCanIssueCode) { alert("🔒 Pwopriyetè a dezaktive bouton bay kòd la pou ou kounye a."); return; }
       const uniqueCode = "ANG-" + Math.floor(1000 + Math.random() * 9000);
-      await db.collection("payment_requests").doc(docId).update({ status: "confirmed", sentToClient: true, consumed: false, generatedCode: uniqueCode });
-      alert("Kòd voye: " + uniqueCode);
+      const actorKey = isWorkerRole ? getCurrentWorkerKey() : "owner";
+      await db.collection("payment_requests").doc(docId).update({
+        status: "confirmed", sentToClient: true, consumed: false, generatedCode: uniqueCode,
+        validatedByEmployeeKey: actorKey, validatedByWorkerId: currentWorkerId || actorKey,
+        validatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      localStorage.setItem('latest_confirmed_request_id', docId);
+      listenToLatestConfirmedRequest(docId);
+      alert("Peman konfime & kòd voye bay kliyan an: " + uniqueCode);
     }
 
-    async function registerEmployee() { alert("Anrejistre."); }
-    function checkWorkerAccess() {}
-    function loadWorkerRequests() {}
-    function loadWorkerValidatedList() {}
-    function loadWorkerHistoryList() {}
-    async function sendValidatedToWorkerHistory() {}
-    function loadEmployeesList() {}
-    function stepEmployeePage() {}
+    async function registerEmployee() {
+      if (!workerLinkAccessible) { alert("⛔ Lyen sa a bloke."); return; }
+      const name = document.getElementById('w-fullname').value.trim();
+      const phone = document.getElementById('w-phone').value.trim();
+      const address = document.getElementById('w-address').value.trim();
+      const idNum = document.getElementById('w-id').value.trim();
+      if (!name || !phone || !address || !idNum) { alert("Ranpli tout bwat yo!"); return; }
+      const assignedKey = (urlParams.get('emp_key') || localStorage.getItem('employee_key') || ("EMP-" + Math.floor(10000 + Math.random() * 90000))).trim();
+      localStorage.setItem('employee_key', assignedKey);
+      refreshWorkerShareLinkUI(assignedKey);
+      const docRef = await db.collection("employees").add({
+        fullName: name, phone, address, idNumber: idNum, employeeKey: assignedKey,
+        status: "ON", codeIssuanceEnabled: true, linkAccessEnabled: true, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      currentWorkerId = docRef.id;
+      localStorage.setItem('employee_doc_id', currentWorkerId);
+      checkWorkerAccess();
+    }
+
+    function checkWorkerAccess() {
+      refreshWorkerShareLinkUI();
+      if (!currentWorkerId) { document.getElementById('worker-signup-form').style.display = 'block'; document.getElementById('worker-dashboard').style.display = 'none'; applyWorkerPermissionsUI(); return; }
+      db.collection("employees").doc(currentWorkerId).onSnapshot(doc => {
+        if (doc.exists && doc.data().status === "ON") {
+          const d = doc.data();
+          if (typeof d.codeIssuanceEnabled === "boolean") workerCanIssueCode = d.codeIssuanceEnabled;
+          if (typeof d.linkAccessEnabled === "boolean") workerLinkAccessible = d.linkAccessEnabled;
+          const empKey = (d.employeeKey || localStorage.getItem('employee_key') || getCurrentWorkerKey()).trim();
+          if (empKey) { localStorage.setItem('employee_key', empKey); refreshWorkerShareLinkUI(empKey); }
+          document.getElementById('worker-signup-form').style.display = 'none';
+          document.getElementById('worker-dashboard').style.display = 'block';
+          loadWorkerRequests(empKey); loadWorkerValidatedList(empKey); loadWorkerHistoryList(empKey); applyWorkerPermissionsUI();
+        }
+      });
+    }
+
+    function loadWorkerRequests(empKey = getCurrentWorkerKey()) {
+      const targetKey = (empKey || "").trim();
+      db.collection("payment_requests").where("status", "==", "pending").onSnapshot(snapshot => {
+        const container = document.getElementById('worker-requests-list');
+        container.innerHTML = "";
+        const filtered = [];
+        snapshot.forEach(doc => { if ((doc.data().referralEmployeeId || "").trim() === targetKey) filtered.push({ id: doc.id, data: doc.data() }); });
+        if (filtered.length === 0) { container.innerHTML = '<p style="color:#888;">Pa gen demann sou lyen w pou kounye a.</p>'; return; }
+        filtered.forEach(item => {
+          const data = item.data;
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.innerHTML = `
+            <div><b>Non :</b> ${data.playerName || 'San non'} ${renderTranzakVerifiedBadge(data)}</div>
+            <div><b>Tel :</b> ${data.playerPhone || ''}</div>
+            <div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>
+            <button class="btn-pay" ${workerCanIssueCode ? "" : "disabled"} style="background:${workerCanIssueCode ? '#28a745' : '#555'}; cursor:${workerCanIssueCode ? 'pointer' : 'not-allowed'}; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${item.id}')">${workerCanIssueCode ? 'Valide Demann Moun Sa a' : '🔒 Bay Kòd Dezaktive pa Pwopriyetè a'}</button>
+          `;
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function loadWorkerValidatedList(empKey = getCurrentWorkerKey()) {
+      const targetKey = (empKey || "").trim();
+      db.collection("payment_requests").where("status", "==", "confirmed").onSnapshot(snapshot => {
+        const container = document.getElementById('worker-validated-list');
+        container.innerHTML = "";
+        const filtered = [];
+        snapshot.forEach(doc => {
+          const d = doc.data();
+          if (((d.referralEmployeeId || "").trim() === targetKey) || ((d.validatedByEmployeeKey || "").trim() === targetKey)) filtered.push({ id: doc.id, data: d });
+        });
+        if (filtered.length === 0) { container.innerHTML = '<p style="color:#888;">Pa gen moun ou valide ankò.</p>'; return; }
+        filtered.forEach(item => {
+          const data = item.data;
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.style.borderColor = "#28a745";
+          card.innerHTML = `<div><b>Non :</b> ${data.playerName || 'San non'} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div><div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode || ''}</span></div>`;
+          container.appendChild(card);
+        });
+      });
+    }
+
+    async function sendValidatedToWorkerHistory() {
+      const targetKey = getCurrentWorkerKey().trim();
+      const snapshot = await db.collection("payment_requests").where("status", "==", "confirmed").get();
+      const matchingDocs = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        if (((d.referralEmployeeId || "").trim() === targetKey) || ((d.validatedByEmployeeKey || "").trim() === targetKey)) matchingDocs.push(doc);
+      });
+      if (matchingDocs.length === 0) { alert("Pa gen moun ki valide sou lyen w pou voye nan istorik!"); return; }
+      if (confirm("Èske w vle voye tout moun ou valide yo nan Paj 2: Istorik Moun Valide?")) {
+        const batch = db.batch();
+        matchingDocs.forEach(doc => {
+          batch.set(db.collection("worker_validated_history").doc(doc.id), { ...doc.data(), workerId: currentWorkerId || targetKey, workerKey: targetKey, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
+          batch.delete(doc.ref);
+        });
+        await batch.commit();
+      }
+    }
+
+    function loadWorkerHistoryList(empKey = getCurrentWorkerKey()) {
+      const targetKey = (empKey || "").trim();
+      db.collection("worker_validated_history").orderBy("archivedAt", "desc").onSnapshot(snapshot => {
+        const container = document.getElementById('worker-history-list');
+        container.innerHTML = "";
+        const filtered = [];
+        snapshot.forEach(doc => {
+          const d = doc.data();
+          if (((d.workerKey || d.referralEmployeeId || d.validatedByEmployeeKey || "").trim()) === targetKey) filtered.push({ id: doc.id, data: d });
+        });
+        if (filtered.length === 0) { container.innerHTML = '<p style="color:#888;">Pa gen okenn moun nan istorik ou.</p>'; return; }
+        filtered.forEach(item => {
+          const data = item.data;
+          const dateStr = data.archivedAt ? data.archivedAt.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.style.borderColor = "#00ffcc";
+          card.innerHTML = `<div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 Achive le : ${dateStr}</div><div><b>Non :</b> ${data.playerName || 'San non'}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div><div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode || ''}</span></div>`;
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function loadEmployeesList() {
+      db.collection("employees").onSnapshot(snapshot => {
+        employeesCache = [];
+        const container = document.getElementById('employees-list-container');
+        container.innerHTML = "";
+        if (snapshot.empty) { container.innerHTML = '<p style="color:#888;">Pa gen anplwaye.</p>'; renderUniqueEmployeePageInAdmin(); return; }
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          employeesCache.push({ id: doc.id, data });
+          const empKey = data.employeeKey || data.idNumber || doc.id;
+          const clientUrl = buildClientShareUrl(empKey);
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.innerHTML = `
+            <div><b>Non :</b> ${data.fullName}</div><div><b>Telefòn :</b> ${data.phone}</div><div><b>ID Lyen Inik :</b> <span style="color:#00ffcc;">${empKey}</span></div>
+            <div style="font-size:11px; color:#aaa; margin-top:4px; word-break:break-all;"><b>Lyen Kliyan :</b> ${clientUrl}</div>
+            <button class="btn-pay" style="background:#007bff; width:100%; margin-top:8px;" onclick="navigator.clipboard.writeText('${clientUrl.replace(/'/g, "\\'")}'); alert('Lyen kliyan an kopye!')">📋 Kopye Lyen Kliyan</button>
+            <button class="btn-pay" style="background:#dc3545; width:100%; margin-top:6px;" onclick="db.collection('employees').doc('${doc.id}').delete()">❌ Retire anplwaye</button>
+          `;
+          container.appendChild(card);
+        });
+        renderUniqueEmployeePageInAdmin();
+      });
+    }
 
     async function submitPaymentRequest() {
       if (!checkAppAvailability()) return;
+      if (clientReferralLinkBlocked) { alert("⛔ Lyen anplwaye ou pase sou li a pa aksesib kounye a."); return; }
       if (isShootingMinuteActive() || localPhase !== "collecting") { triggerSessionLockedPopup(); return; }
       const name = document.getElementById('player-name').value.trim();
       const phone = document.getElementById('player-phone').value.trim();
       const group = document.getElementById('group-select').value;
-      if (!name || !phone) return alert("Antre non ak telefòn ou!");
-      const reqRef = await db.collection("payment_requests").add({
+      userGroup = group;
+      if (!name || !phone) { alert("Antre non ak telefòn ou!"); return; }
+      clearClientCodeBox(false);
+      const docRef = await db.collection("payment_requests").add({
         playerName: name, playerPhone: phone, groupPrice: group, cycleId: localCycle,
         referralEmployeeId: getActiveReferralEmployeeId(), provider: "tranzak", paymentVerified: false,
-        autoCodeEnabled, sentToClient: false, consumed: false, status: "pending", timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        autoCodeEnabled, sentToClient: false, consumed: false, timestamp: firebase.firestore.FieldValue.serverTimestamp(), status: "pending"
       });
-      localStorage.setItem('my_request_id', reqRef.id);
-      listenToTranzakRequestStatus(reqRef.id);
-      document.getElementById("client-payment-status-msg").innerText = "⏳ Demann voye.";
+      localStorage.setItem('my_request_id', docRef.id);
+      const statusMsg = document.getElementById("client-payment-status-msg");
+      if (statusMsg) statusMsg.innerText = "⏳ Demann voye. Tann konfimasyon Tranzak oswa ajan an.";
+      listenToTranzakRequestStatus(docRef.id);
+    }
+
+    function applyConfirmedCodeToClientBox(data, isLatestConfirmed = false) {
+      const codeInput = document.getElementById('game-code');
+      if (!codeInput || !data) return;
+      const codeUpper = (data.generatedCode || "").trim().toUpperCase();
+      if (data.consumed === true) { if (isLatestConfirmed) localStorage.removeItem('latest_confirmed_request_id'); return; }
+      if (data.status === "confirmed" && data.sentToClient === true && codeUpper) codeInput.value = codeUpper;
+    }
+
+    function listenToMyRequest(reqId) {
+      if (typeof myRequestUnsubscribe === 'function') myRequestUnsubscribe();
+      myRequestUnsubscribe = db.collection("payment_requests").doc(reqId).onSnapshot(doc => {
+        if (!doc.exists) { localStorage.removeItem('my_request_id'); return; }
+        applyConfirmedCodeToClientBox(doc.data(), false);
+      });
     }
 
     function listenToLatestConfirmedRequest(reqId) {
-      db.collection("payment_requests").doc(reqId).onSnapshot(doc => {
-        if (!doc.exists) return;
-        const d = doc.data();
-        if (d.status === "confirmed" && d.sentToClient && !d.consumed && d.generatedCode) {
-          document.getElementById('game-code').value = d.generatedCode;
-        }
+      if (typeof latestConfirmedUnsubscribe === 'function') latestConfirmedUnsubscribe();
+      latestConfirmedUnsubscribe = db.collection("payment_requests").doc(reqId).onSnapshot(doc => {
+        if (!doc.exists) { localStorage.removeItem('latest_confirmed_request_id'); return; }
+        applyConfirmedCodeToClientBox(doc.data(), true);
       });
     }
 
@@ -1351,131 +2264,335 @@
     });
 
     async function findOfficialCodeRecord(code, group) {
-      const snap = await db.collection("payment_requests").where("generatedCode", "==", code).where("status", "==", "confirmed").get();
-      let match = null;
-      snap.forEach(d => { if (!d.data().consumed) match = { id: d.id, fromCollection: "payment_requests", data: d.data() }; });
-      return match;
+      const cleanCode = code.trim().toUpperCase();
+      if (!cleanCode) return null;
+      const reqSnap = await db.collection("payment_requests").where("generatedCode", "==", cleanCode).where("status", "==", "confirmed").where("sentToClient", "==", true).get();
+      let matched = null;
+      reqSnap.forEach(doc => { const d = doc.data(); if (d.consumed !== true && (!d.groupPrice || String(d.groupPrice) === String(group))) matched = { id: doc.id, fromCollection: "payment_requests", data: d }; });
+      if (matched) return matched;
+      const histSnap = await db.collection("payment_history").where("generatedCode", "==", cleanCode).where("status", "==", "confirmed").where("sentToClient", "==", true).get();
+      histSnap.forEach(doc => { const d = doc.data(); if (d.consumed !== true && (!d.groupPrice || String(d.groupPrice) === String(group))) matched = { id: doc.id, fromCollection: "payment_history", data: d }; });
+      return matched;
     }
 
     async function validateCode() {
-      if (isShootingMinuteActive() || localPhase !== "collecting") { triggerSessionLockedPopup(); return; }
-      const cleanCode = document.getElementById('game-code').value.trim().toUpperCase();
+      if (isShootingMinuteActive() || localPhase !== "collecting") { clearClientCodeBox(true); triggerSessionLockedPopup(); return; }
+      const codeInput = document.getElementById('game-code').value.trim();
       userGroup = document.getElementById('group-select').value || "1250";
-      const official = await findOfficialCodeRecord(cleanCode, userGroup);
-      if (!official) return alert("Kòd sa a pa valid.");
-      await db.collection(official.fromCollection).doc(official.id).update({ consumed: true });
-      validatedPlayerName = document.getElementById('player-name').value.trim() || official.data.playerName || "Jwè a";
-      validatedPlayerPhone = document.getElementById('player-phone').value.trim() || official.data.playerPhone || "";
+      if (!codeInput) { alert("Pa gen kòd nan espas kòd inik klian an."); return; }
+      const cleanCode = codeInput.toUpperCase();
+      if (isCodeAlreadyPassed(cleanCode, userGroup)) { clearClientCodeBox(true); alert("Kòd sa a deja pase / deja itilize."); return; }
+      const officialMatch = await findOfficialCodeRecord(cleanCode, userGroup);
+      if (!officialMatch) { clearClientCodeBox(true); alert("se pa système nan ki te ba ou kòd sa"); return; }
+
+      const blockRef = db.collection("game_blocks").doc("block_" + userGroup);
+      const joinCycleId = localCycle;
+      let joinedOk = false;
+      await db.runTransaction(async (transaction) => {
+        const doc = await transaction.get(blockRef);
+        const d = doc.exists ? doc.data() : {};
+        const isSameCycle = (parseInt(d.cycleId, 10) || 0) === joinCycleId && d.settled !== true;
+        const usedCodes = isSameCycle && Array.isArray(d.usedCodes) ? [...d.usedCodes] : [];
+        const consumedCodes = Array.isArray(d.consumedCodes) ? [...d.consumedCodes] : [];
+        if (usedCodes.includes(cleanCode) || consumedCodes.includes(cleanCode)) { joinedOk = false; return; }
+        let count = isSameCycle ? (parseInt(d.playersCount, 10) || 0) : 0;
+        if (count >= MAX_PLAYERS_PER_SESSION) { joinedOk = false; return; }
+        count++; usedCodes.push(cleanCode); consumedCodes.push(cleanCode);
+        transaction.set(blockRef, {
+          cycleId: joinCycleId, playersCount: count.toString(), status: "active", settled: false,
+          winnerCleared: false, ownerAdvantageCleared: false,
+          sessionWinnerDeclared: isSameCycle ? (d.sessionWinnerDeclared === true) : false,
+          sessionWinnerPhone: isSameCycle ? (d.sessionWinnerPhone || "") : "",
+          sessionWinnerName: isSameCycle ? (d.sessionWinnerName || "") : "",
+          sessionWinnerCode: isSameCycle ? (d.sessionWinnerCode || "") : "",
+          sessionWinnerMode: isSameCycle ? (d.sessionWinnerMode || "system") : "system",
+          usedCodes, consumedCodes
+        }, { merge: true });
+        joinedOk = true;
+      });
+      if (!joinedOk) { clearClientCodeBox(true); alert("Kòd sa a deja itilize nan sesyon aktyèl la."); return; }
+      try { await db.collection(officialMatch.fromCollection).doc(officialMatch.id).update({ consumed: true }); } catch (e) {}
+
+      validatedPlayerName = document.getElementById('player-name').value.trim() || officialMatch.data.playerName || "Jwè a";
+      validatedPlayerPhone = document.getElementById('player-phone').value.trim() || officialMatch.data.playerPhone || "";
       validatedPlayerCode = cleanCode;
-      chances = 3; isCodeValidated = true;
-      await registerPlayerInActiveSession(userGroup, validatedPlayerName, validatedPlayerPhone, validatedPlayerCode, localCycle);
+      chances = 3;
+      clearClientCodeBox(true);
+      isCodeValidated = true;
+      await registerPlayerInActiveSession(userGroup, validatedPlayerName, validatedPlayerPhone, validatedPlayerCode, joinCycleId);
       document.getElementById('setup-screen').style.display = 'none';
       document.getElementById('game-arena').classList.add('full-screen-mode');
       document.getElementById('arena-timer-display').style.display = 'block';
       resizeCanvas(); updateClockTexts();
+      setTimeout(() => selectPos3D(currentPos), 100);
     }
 
-    function showAllGroupsWinnersModalWithAutoHide() {
+    function showAllGroupsWinnersModalWithAutoHide(targetCycle = localCycle) {
+      const hasAnyWinner = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
+      if (!hasAnyWinner) { document.getElementById('winner-banner-modal').style.display = 'none'; return; }
+      if (isShootingMinuteActive()) {
+        ALL_GROUPS.forEach(g => { if (announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0) pendingWinnersMapAfterShooting[g] = announcedWinnersCache[g]; });
+        return;
+      }
       exitArenaBackToSetup(); renderAllGroupsWinnersUI();
       document.getElementById('winner-banner-modal').style.display = 'flex';
+      if (winnerAutoHideTimer) clearTimeout(winnerAutoHideTimer);
       winnerAutoHideTimer = setTimeout(() => closeWinnerModalForPlayer(), 10000);
     }
 
     function listenToWinnersAnnouncements() {
       ALL_GROUPS.forEach(grp => {
         db.collection("winners_announced").doc("group_" + grp).onSnapshot(doc => {
-          if (doc.exists) { announcedWinnersCache[grp] = doc.data(); renderAllGroupsWinnersUI(); }
+          if (doc.exists) {
+            const data = doc.data();
+            const pCount = parseInt(data.playersInSession, 10) || 0;
+            const targetGrp = String(data.group || grp);
+            if (pCount <= 0) { announcedWinnersCache[targetGrp] = null; renderAllGroupsWinnersUI(); return; }
+            const winCycle = parseInt(data.cycleId, 10) || localCycle;
+            populateWinnerModalsFromData(targetGrp, data);
+            const alreadyDismissed = localStorage.getItem("winner_dismissed_" + targetGrp + "_cycle_" + winCycle) === "true" || localStorage.getItem("winner_dismissed_all_cycle_" + winCycle) === "true";
+            if (!alreadyDismissed && winCycle === localCycle) {
+              if (isShootingMinuteActive()) pendingWinnersMapAfterShooting[targetGrp] = { ...data, group: targetGrp };
+              else if (localPhase === "playing" && getRemainingSyncedSeconds() <= 0) showAllGroupsWinnersModalWithAutoHide(winCycle);
+            }
+          } else { announcedWinnersCache[grp] = null; renderAllGroupsWinnersUI(); }
         });
       });
     }
 
     async function payWinnerAndReset() {
-      await settleGroupSessionIntoReserve(currentWinnerGroup || userGroup, localCycle + 1);
+      const targetGroup = currentWinnerGroup || userGroup || "1250";
+      await db.collection("winners_announced").doc("group_" + targetGroup).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await settleGroupSessionIntoReserve(targetGroup, localCycle + 1);
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
+      alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye.");
     }
 
     async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
-      const { exactCount, activePlayers } = await getStrictActiveSessionPlayers(grp, targetCycleId);
-      if (exactCount <= 0) return null;
-      const prize = getAnnouncedWinnerPrizeAmount(grp, exactCount);
-      const picked = activePlayers[0] || { playerName: SECRET_WINNER_NAMES[0], code: generateOwnerSecretCode(), playerPhone: "" };
-      const payload = { group: grp, cycleId: targetCycleId, playersInSession: exactCount, winnerName: picked.playerName, winnerCode: picked.code, winnerPhone: picked.playerPhone || "", prizeAmount: prize.toLocaleString() + " Gdes" };
-      await db.collection("winners_announced").doc("group_" + grp).set(payload);
-      announcedWinnersCache[grp] = payload;
-      await settleGroupSessionIntoReserve(grp, targetCycleId + 1);
-      return payload;
+      const targetGroup = String(grp || "1250");
+      const activeCycle = parseInt(targetCycleId, 10) || localCycle;
+      const blockRef = db.collection("game_blocks").doc("block_" + targetGroup);
+      const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
+      const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
+      if (exactCount <= 0) {
+        delete pendingWinnersMapAfterShooting[targetGroup]; announcedWinnersCache[targetGroup] = null;
+        try { await winnerRef.delete(); } catch (e) {}
+        await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
+        return null;
+      }
+      const stats = calculateGroupFinance(targetGroup, exactCount);
+      let winningName = "", winningCode = "", winningPhone = "", winningPrizeNum = getAnnouncedWinnerPrizeAmount(targetGroup, exactCount), realPlayerWon = false;
+      if (isStrictEligiblePlayerCount(exactCount) && activePlayers.length >= 5) {
+        let chosenPlayer = activePlayers.find(p => (forcedWinnerPhone && String(p.playerPhone || "").trim() === forcedWinnerPhone) || (forcedWinnerName && String(p.playerName || "").trim().toLowerCase() === forcedWinnerName.toLowerCase()))
+          || activePlayers.find(p => blockData.sessionWinnerCode && String(p.code || "").trim().toUpperCase() === String(blockData.sessionWinnerCode).trim().toUpperCase())
+          || activePlayers[Math.floor(Math.random() * activePlayers.length)];
+        realPlayerWon = true;
+        winningName = forcedWinnerName || chosenPlayer.playerName || "Jwè a";
+        winningCode = chosenPlayer.code || generateOwnerSecretCode();
+        winningPhone = chosenPlayer.playerPhone || "";
+        winningPrizeNum = stats.winnerPrize > 0 ? stats.winnerPrize : getAnnouncedWinnerPrizeAmount(targetGroup, exactCount);
+      } else {
+        winningName = SECRET_WINNER_NAMES[Math.floor(Math.random() * SECRET_WINNER_NAMES.length)];
+        winningCode = generateOwnerSecretCode();
+      }
+      const winnerPayload = {
+        group: targetGroup, cycleId: activeCycle, playersInSession: exactCount, winnerName: winningName,
+        winnerCode: winningCode, winnerPhone: winningPhone, prizeAmount: winningPrizeNum.toLocaleString() + " Gdes",
+        prizeAmountWords: amountToWordsHT(winningPrizeNum), realPlayerWon, paid: false, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      await blockRef.set({ cycleId: activeCycle, sessionWinnerDeclared: true, sessionWinnerCode: winningCode, sessionWinnerPhone: winningPhone, sessionWinnerName: winningName }, { merge: true });
+      await winnerRef.set(winnerPayload);
+      announcedWinnersCache[targetGroup] = winnerPayload;
+      if (isShootingMinuteActive()) pendingWinnersMapAfterShooting[targetGroup] = winnerPayload;
+      await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
+      return winnerPayload;
     }
 
     async function determineSessionWinnerAtEnd(finishedCycleId = localCycle) {
-      for (const grp of ALL_GROUPS) await finalizeSessionWinnerOnce(grp, finishedCycleId);
+      if (isCodeValidated && currentPlayerSessionDocId) await recordPlayerShotOrEnd(true);
+      let anyWinnerCreated = false;
+      for (const grp of ALL_GROUPS) {
+        const res = await finalizeSessionWinnerOnce(grp, finishedCycleId);
+        if (res && (parseInt(res.playersInSession, 10) || 0) > 0) anyWinnerCreated = true;
+      }
       renderAllGroupsWinnersUI();
+      if (anyWinnerCreated && !isShootingMinuteActive()) showAllGroupsWinnersModalWithAutoHide(finishedCycleId);
     }
 
-    const canvas = document.getElementById('game-canvas'), ctx = canvas.getContext('2d');
-    function resizeCanvas() { const a = document.getElementById('game-arena'); if (a && canvas) { canvas.width = a.clientWidth; canvas.height = a.clientHeight; } }
-    window.addEventListener('resize', resizeCanvas); resizeCanvas();
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas() {
+      const arena = document.getElementById('game-arena');
+      if (!arena || !canvas) return;
+      canvas.width = arena.clientWidth; canvas.height = arena.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
     function getPosCoords(posNum) {
-      const btn = document.getElementById('pos-' + posNum), arena = document.getElementById('game-arena');
+      const btn = document.getElementById('pos-' + posNum);
+      const arena = document.getElementById('game-arena');
       if (!btn || !arena) return { x: 120, y: 240 };
-      const ar = arena.getBoundingClientRect(), br = btn.getBoundingClientRect();
-      return { x: br.left - ar.left + br.width / 2, y: br.top - ar.top + br.height / 2 };
+      const arenaRect = arena.getBoundingClientRect(); const btnRect = btn.getBoundingClientRect();
+      return { x: btnRect.left - arenaRect.left + btnRect.width / 2, y: btnRect.top - arenaRect.top + btnRect.height / 2 };
     }
 
     function selectPos3D(p, ev) {
       if (ev) ev.preventDefault();
-      document.querySelectorAll('.pos-btn-3d').forEach(b => b.classList.remove('active'));
-      document.getElementById('pos-' + p)?.classList.add('active');
-      currentPos = p; const c = getPosCoords(p); player.targetX = c.x; player.targetY = c.y;
+      document.querySelectorAll('.pos-btn-3d').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById('pos-' + p);
+      if (activeBtn) activeBtn.classList.add('active');
+      currentPos = p;
+      const coords = getPosCoords(p);
+      player.targetX = coords.x; player.targetY = coords.y;
     }
+
+    setTimeout(() => { const c = getPosCoords(1); player.x = c.x; player.y = c.y; player.targetX = c.x; player.targetY = c.y; }, 300);
 
     function getHoopPosition() {
-      const isFull = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      return { x: isFull ? canvas.width * 0.625 : canvas.width * 0.585, y: isFull ? canvas.height * 0.228 : canvas.height * 0.205, scale: isFull ? 1.55 : 1.0 };
+      const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
+      return { x: isFullScreen ? canvas.width * 0.625 : canvas.width * 0.585, y: isFullScreen ? canvas.height * 0.228 : canvas.height * 0.205, scale: isFullScreen ? 1.55 : 1.0 };
     }
 
-    function handleShootTrigger(ev) { if (ev) ev.preventDefault(); if (Date.now() - lastShootPointerMs < 220) return; lastShootPointerMs = Date.now(); shootBall3D(); }
+    function generateRandomMissTrajectory(hoop) {
+      const missType = Math.floor(Math.random() * 5);
+      let offsetX = 0, offsetY = 0, arcH = 90 + Math.random() * 60, bVX = 0, bVY = 0;
+      if (missType === 0) { offsetX = -(32 + Math.random() * 65); offsetY = -18 + Math.random() * 45; bVX = -(18 + Math.random() * 25); bVY = 28 + Math.random() * 25; }
+      else if (missType === 1) { offsetX = 32 + Math.random() * 65; offsetY = -18 + Math.random() * 45; bVX = 18 + Math.random() * 25; bVY = 28 + Math.random() * 25; }
+      else if (missType === 2) { offsetX = (Math.random() - 0.5) * 70; offsetY = -(30 + Math.random() * 35); arcH = 135 + Math.random() * 35; bVX = (Math.random() - 0.5) * 45; bVY = 30 + Math.random() * 25; }
+      else if (missType === 3) { offsetX = (Math.random() - 0.5) * 55; offsetY = 25 + Math.random() * 38; arcH = 75 + Math.random() * 25; bVX = (Math.random() - 0.5) * 30; bVY = 35 + Math.random() * 20; }
+      else { const side = Math.random() < 0.5 ? -1 : 1; offsetX = side * (16 + Math.random() * 10); offsetY = -3 + Math.random() * 6; bVX = side * (25 + Math.random() * 30); bVY = -(15 + Math.random() * 20); }
+      return { targetX: hoop.x + offsetX, targetY: hoop.y + offsetY, arcHeight: arcH, bounceVX: bVX, bounceVY: bVY };
+    }
+
+    function handleShootTrigger(ev) {
+      if (ev) ev.preventDefault();
+      const now = Date.now();
+      if (now - lastShootPointerMs < 220) return;
+      lastShootPointerMs = now;
+      shootBall3D();
+    }
 
     async function shootBall3D() {
       if (!isCodeValidated || !isShootingMinuteActive() || chances <= 0 || ball.isShot) return;
+      const shootBtn = document.getElementById('shoot-btn-3d');
+      if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); }
+      if (chances === 3) document.getElementById('c3').classList.add('off');
+      else if (chances === 2) document.getElementById('c2').classList.add('off');
+      else if (chances === 1) document.getElementById('c1').classList.add('off');
       chances--;
-      if (chances === 2) document.getElementById('c3').classList.add('off');
-      if (chances === 1) document.getElementById('c2').classList.add('off');
-      if (chances === 0) { document.getElementById('c1').classList.add('off'); hasUserLostAllChances = true; }
-      await recordPlayerShotOrEnd(false);
+      if (chances === 0) hasUserLostAllChances = true;
+      recordPlayerShotOrEnd(false);
+
+      const shotCycleId = validatedPlayerCycleId || localCycle;
+      await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
+      const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
+      const userPhone = String(validatedPlayerPhone || "").trim();
+      const userName = String(validatedPlayerName || "").trim();
+      const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
+      const blockRef = db.collection("game_blocks").doc("block_" + userGroup);
+      const matchesManual = (forcedWinnerPhone && userPhone === forcedWinnerPhone) || (forcedWinnerName && userName.toLowerCase() === forcedWinnerName.toLowerCase()) || (blockData.sessionWinnerMode === "manual" && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode);
+      const matchesSystem = !forcedWinnerPhone && !forcedWinnerName && blockData.sessionWinnerMode !== "manual" && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode;
+      let isGoal = false;
+      if (isStrictEligiblePlayerCount(exactCount) && (matchesManual || matchesSystem)) {
+        await blockRef.set({ cycleId: shotCycleId, sessionWinnerDeclared: true, sessionWinnerMode: matchesManual ? "manual" : "system", sessionWinnerPhone: userPhone, sessionWinnerName: userName, sessionWinnerCode: userCode }, { merge: true }).catch(() => {});
+        isGoal = true;
+      }
       const hoop = getHoopPosition();
-      player.isShooting = true; ball.isShot = true; ball.isGoal = true; ball.progress = 0;
-      ball.startX = player.x; ball.startY = player.y - 45; ball.targetX = hoop.x; ball.targetY = hoop.y;
+      player.isShooting = true; ball.isShot = true; ball.isGoal = isGoal; ball.progress = 0; ball.startX = player.x; ball.startY = player.y - 45;
+      if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 110; ball.bounceVX = 0; ball.bounceVY = 0; }
+      else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
     function gameLoop() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      frameCount++;
-      const dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
-      if (dist > 2) { player.x += (dx / dist) * 4; player.y += (dy / dist) * 4; }
-      const py = player.y - (player.isShooting ? Math.sin(frameCount * 0.25) * 25 : 0);
-      ctx.beginPath(); ctx.arc(player.x, py - 40, 12, 0, Math.PI * 2); ctx.fillStyle = "#ffd700"; ctx.fill();
-      const hoop = getHoopPosition();
-      ctx.beginPath(); ctx.ellipse(hoop.x, hoop.y, 18, 5.5, 0, 0, Math.PI * 2); ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 3; ctx.stroke();
-      if (!ball.isShot) {
-        ball.dribbleOffset += 0.25 * ball.dribbleDir;
-        if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
-        drawBasketball(player.x + 16, py - 28 + (ball.dribbleOffset * 28), 8);
-      } else {
-        ball.progress += 0.025;
-        if (ball.progress <= 1) {
-          drawBasketball(ball.startX + (ball.targetX - ball.startX) * ball.progress, ball.startY + (ball.targetY - ball.startY) * ball.progress - Math.sin(ball.progress * Math.PI) * 110, 8);
+      try {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        frameCount++;
+        let dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
+        if (dist > 2) { player.x += (dx / dist) * 4; player.y += (dy / dist) * 4; }
+        player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 25 : 0;
+        let py = player.y - player.jumpOffset;
+        ctx.beginPath(); ctx.ellipse(player.x, player.y + 12, 18, 6, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(0, 0, 0, 0.5)"; ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillRect(player.x - 10, py + 2, 7, 5); ctx.fillRect(player.x + 3, py + 2, 7, 5);
+        ctx.fillStyle = "#8d5524"; ctx.fillRect(player.x - 8, py - 18, 5, 20); ctx.fillRect(player.x + 3, py - 18, 5, 20);
+        ctx.fillStyle = "#0056b3"; ctx.fillRect(player.x - 11, py - 30, 22, 14);
+        ctx.fillStyle = "#007bff"; ctx.fillRect(player.x - 10, py - 58, 20, 28);
+        ctx.fillStyle = "#ffd700"; ctx.font = "bold 11px sans-serif"; ctx.fillText("10", player.x - 6, py - 40);
+        ctx.beginPath(); ctx.arc(player.x, py - 68, 8, 0, Math.PI * 2); ctx.fillStyle = "#8d5524"; ctx.fill();
+        ctx.strokeStyle = "#8d5524"; ctx.lineWidth = 3.5; ctx.beginPath();
+        if (player.isShooting) { ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 14, py - 75); ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 14, py - 75); }
+        else { let dribbleArmY = py - 32 + (ball.dribbleOffset * 22); ctx.moveTo(player.x - 8, py - 50); ctx.lineTo(player.x - 13, py - 32); ctx.moveTo(player.x + 8, py - 50); ctx.lineTo(player.x + 15, dribbleArmY); }
+        ctx.stroke();
+        const hoop = getHoopPosition();
+        drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
+        if (!ball.isShot) {
+          ball.dribbleOffset += 0.25 * ball.dribbleDir;
+          if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
+          drawBasketball(player.x + 16, py - 28 + (ball.dribbleOffset * 28), 8);
         } else {
-          ball.isShot = false; player.isShooting = false;
-          alert(chances > 0 ? `BOUYEN! Ou rete ${chances} chans!` : "BOUYEN! 3 chans ou yo fini.");
+          ball.progress += 0.025;
+          if (ball.progress <= 1) {
+            let currX = ball.startX + (ball.targetX - ball.startX) * ball.progress;
+            let currY = ball.startY + (ball.targetY - ball.startY) * ball.progress - (Math.sin(ball.progress * Math.PI) * ball.arcHeight);
+            drawBasketball(currX, currY, Math.max(10 - ball.progress * 4, 4));
+            if (ball.isGoal && ball.progress > 0.85) netShake = Math.sin(frameCount * 0.8) * 6;
+          } else if (ball.isGoal && ball.progress <= 1.4) {
+            let dp = (ball.progress - 1) / 0.4;
+            drawBasketball(hoop.x, hoop.y + 5 + dp * 25, 6);
+            netShake = Math.sin(frameCount * 0.8) * (6 * (1 - dp));
+          } else if (!ball.isGoal && ball.progress <= 1.35) {
+            let bp = (ball.progress - 1) / 0.35;
+            drawBasketball(ball.targetX + ball.bounceVX * bp, ball.targetY + ball.bounceVY * bp + bp * bp * 35, 6);
+          } else {
+            const shotWasGoal = ball.isGoal;
+            ball.isShot = false; ball.isGoal = false; player.isShooting = false; netShake = 0;
+            const shootBtn = document.getElementById('shoot-btn-3d');
+            if (chances > 0 && isShootingMinuteActive()) {
+              if (shootBtn) { shootBtn.disabled = false; shootBtn.classList.add('active-shoot'); shootBtn.innerText = "TIRE BOUL LA!"; }
+              alert(shotWasGoal ? `BOUYEN! 🏀 Boul la rantre! Ou rete ${chances} chans!` : `Oups! Boul la pa antre. Ou rete ${chances} chans!`);
+            } else if (chances === 0) {
+              if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); shootBtn.innerText = "CHANS FINI"; }
+              alert(shotWasGoal ? "BOUYEN! 🏀 3 chans ou yo fini." : "Oups! 3 chans ou yo fini.");
+            }
+          }
+        }
+      } catch (e) {}
+      requestAnimationFrame(gameLoop);
+    }
+
+    function drawHighestCoverHoop(rimX, rimY, shake, scale = 1.0) {
+      ctx.save(); ctx.translate(rimX, rimY); ctx.scale(scale, scale);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-36, -38, 72, 42, 4); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 2; ctx.strokeRect(-14, -20, 28, 18);
+      ctx.fillStyle = "#222"; ctx.fillRect(-4, 4, 8, 10);
+      ctx.save(); ctx.translate(shake * 0.65, 0);
+      const netTopY = 2, netBotY = 36, topHalfW = 17, botHalfW = 10, rows = 5, cols = 8;
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
+      for (let r = 0; r < rows; r++) {
+        const t1 = r / rows, t2 = (r + 1) / rows;
+        const y1 = netTopY + (netBotY - netTopY) * t1, y2 = netTopY + (netBotY - netTopY) * t2;
+        const w1 = topHalfW + (botHalfW - topHalfW) * t1, w2 = topHalfW + (botHalfW - topHalfW) * t2;
+        for (let c = 0; c <= cols; c++) {
+          const sway1 = Math.sin(frameCount * 0.12 + c) * (t1 * 1.6), sway2 = Math.sin(frameCount * 0.12 + c) * (t2 * 1.6);
+          const x1 = -w1 + (2 * w1 * c) / cols + sway1, x2 = -w2 + (2 * w2 * c) / cols + sway2;
+          const x2Alt = -w2 + (2 * w2 * ((c + 1) % (cols + 1))) / cols + sway2;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          if (c < cols) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2Alt, y2); ctx.stroke(); }
         }
       }
-      requestAnimationFrame(gameLoop);
+      ctx.restore();
+      ctx.translate(shake, 0);
+      ctx.beginPath(); ctx.ellipse(0, 0, 18, 5.5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 3.5; ctx.fillStyle = "rgba(255, 34, 0, 0.2)"; ctx.fill(); ctx.stroke();
+      ctx.restore();
     }
 
     function drawBasketball(x, y, radius) {
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#ff8c00"; ctx.fill(); ctx.restore();
+      const grad = ctx.createRadialGradient(x - radius / 3, y - radius / 3, 1, x, y, radius);
+      grad.addColorStop(0, '#ff9900'); grad.addColorStop(1, '#b33c00');
+      ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     }
 
     requestAnimationFrame(gameLoop);
