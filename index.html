@@ -1245,18 +1245,31 @@
             autoCodeEnabled
           })
         });
-        const data = await res.json();
-        const payUrl = data.payment_url || data.checkout_url || data.url;
+
+        const rawText = await res.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch (_) { data = { raw: rawText }; }
+
+        const payUrl = data.payment_url || data.checkout_url || data.url || "";
+
+        // Bwat dyagnostik dirèk sou ekran an
+        if (statusMsg) {
+          statusMsg.innerHTML = `
+            <div style="text-align:left; background:#000; border:1px solid #ffd700; padding:8px; border-radius:8px; font-size:11px; color:#00ffcc; word-break:break-all;">
+              <div><b>HTTP Status:</b> ${res.status}</div>
+              <div><b>payment_url:</b> ${payUrl || "VID / PA JWENN"}</div>
+              <div><b>Repons konplè:</b> ${JSON.stringify(data)}</div>
+              ${payUrl ? `<div style="margin-top:6px;"><a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="color:#ffd700; text-decoration:underline; font-weight:bold;">Louvri lyen peman an nan nouvo onglet</a></div>` : ""}
+            </div>
+          `;
+        }
+
         if (!res.ok || !payUrl) {
           throw new Error(data.error || "Pa jwenn lyen peman Tranzak.");
         }
-        if (statusMsg) {
-          statusMsg.innerHTML = `💳 <a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="color:#00ffcc; text-decoration:underline; font-weight:bold;">Klike la pou konplete peman ${Number(cleanPrice).toLocaleString()} Gdes ou a</a>`;
-        }
-        window.open(payUrl, "_blank", "noopener,noreferrer");
+        // Nou pa ouvri window.open otomatikman pou w ka li bwat la anvan
       } catch (err) {
-        if (statusMsg) statusMsg.innerText = "⚠️ Erè peman Tranzak. Eseye ankò.";
-        alert("Pa kapab louvri Tranzak kounye a: " + (err.message || err));
+        alert("Erè: " + (err.message || err));
       }
     }
 
