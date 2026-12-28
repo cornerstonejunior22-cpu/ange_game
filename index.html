@@ -393,7 +393,6 @@
       </div>
     </div>
 
-    <!-- NOUVO: BOUTON BAY YON MOUN GENYEN (KONTWÒL KANTITE GAYAN) -->
     <div class="admin-group-card" style="border-color: #00ffcc; background: #112420;">
       <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (BOUYEN Reyèl)</div>
       <p style="font-size:11px; color:#ccc; margin-bottom:8px;">
@@ -433,7 +432,6 @@
       <button class="admin-tab-btn" style="background:#007bff; color:#fff; border-color:#00ffcc;" onclick="moveToHistory()">📦 Voye nan Istorik</button>
     </div>
 
-    <!-- PAJ 1: FINANS & DEMANN PWOPRIYETÈ -->
     <div id="admin-page-1">
       <div class="admin-group-card">
         <button class="btn-clear-group" onclick="clearSessionOwnerAdvantage('1250')">Clear Av. Pwop.</button>
@@ -483,7 +481,6 @@
         <p style="color: #aaa;">N ap chaje demann yo...</p>
       </div>
 
-      <!-- NOUVO: GAYAN POU PEYE AK ISTORIK GAYAN PÈMANAN -->
       <div class="admin-group-card" style="border-color:#28a745; margin-top:15px;">
         <div class="group-title" style="color:#28a745;">💰 Tout Gayan pou Peye & Istorik Gayan (Prèv Pèmanan)</div>
         <div id="admin-winners-history-list">
@@ -492,7 +489,6 @@
       </div>
     </div>
 
-    <!-- PAJ 2: JESYON ANPLWAYE -->
     <div id="admin-page-2" style="display:none;">
       <h4 style="color:#ffd700; margin-bottom:10px;">Jesyon ak Jenewatè Lyen Anplwaye:</h4>
       <div style="background:#222; padding:12px; border-radius:10px; margin-bottom:15px; border:1px solid #ffd700; text-align:center;">
@@ -513,7 +509,6 @@
       </div>
     </div>
 
-    <!-- PAJ 4: PAJ INIK CHAK ANPLWAYE (PWOPRIYETÈ SÈLMAN) -->
     <div id="admin-page-4" style="display:none;">
       <h4 style="color:#00ffcc; margin-bottom:10px;">👤 Paj Inik Chak Anplwaye (Kontwòl Pwopriyetè)</h4>
       <div class="emp-page-nav">
@@ -526,7 +521,6 @@
       </div>
     </div>
 
-    <!-- PAJ 3: PAJ ESPESYAL POU ISTORIK LA -->
     <div id="admin-page-3" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h4 style="color:#00ffcc;">📜 Achiv Done Istorik yo:</h4>
@@ -538,7 +532,6 @@
     </div>
   </div>
 
-  <!-- Bwat Pop-up tout ekran pou di men GAYAN TOUT GWOUP YO (PA FÈMEN POU KÒ L) -->
   <div id="winner-banner-modal">
     <div class="winner-box">
       <button class="btn-close-winner-small" onclick="closeWinnerModalForPlayer()">✕ Fèmen</button>
@@ -547,7 +540,6 @@
     </div>
   </div>
 
-  <!-- Paj / Bwat Gayan pou Pwopriyetè (AVÈK TEL) -->
   <div id="admin-winner-banner-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.94); z-index: 10060; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;">
     <div class="winner-box">
       <h2 style="color: #ffd700; margin-bottom: 10px; text-align: center;">🏆 PAJ GAYAN — PEMAN 🏆</h2>
@@ -586,7 +578,6 @@
     const TRANZAK_CREATE_PAYMENT_URL = "https://jiylhsqwnrofexeaeoto.supabase.co/functions/v1/create-tranzak-payment";
     let autoCodeEnabled = true;
 
-    // NOUVO: Kontwòl "Bay yon moun genyen"
     let forceWinnersEnabled = false;
     let forceWinnersCount = 1;
 
@@ -610,8 +601,8 @@
     const GROUP_OWNER_SHARE_RATE = 0.80;
     const GROUP_FIXED_OWNER_ADVANTAGE = { "1250": 2500, "250": 500, "100": 200 };
 
-    const COLLECTING_DURATION_SEC = 240; // 4 minit rasanbleman
-    const PLAYING_DURATION_SEC = 60;     // 1 minit tire boul la
+    const COLLECTING_DURATION_SEC = 240;
+    const PLAYING_DURATION_SEC = 60;
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -702,7 +693,6 @@
     let workerLinkAccessible = true;
     let clientReferralLinkBlocked = false;
 
-    // Pèsonaj reyèl Cornerstone Edumedia #23
     const playerImg = new Image();
     let playerImgLoaded = false;
     playerImg.onload = () => { playerImgLoaded = true; };
@@ -950,7 +940,6 @@
       return Math.max(minPrize, Math.round(safeCount * (parseInt(grpKey, 10) || 1250) * GROUP_WINNER_POT_RATE));
     }
 
-    // Sèlman efase kòd kliyan an lè li fin VALIDE l vre (consumed === true)
     function clearClientCodeBox(clearLatestConfirmed = false) {
       const codeInput = document.getElementById('game-code');
       if (codeInput) codeInput.value = "";
@@ -1389,7 +1378,6 @@
 
     function closeAdminPanel() { document.getElementById('secret-admin-modal').style.display = 'none'; }
 
-    // Kliyan an sèlman ki ka fèmen afich gayan an
     function closeWinnerModalForPlayer() {
       ALL_GROUPS.forEach(g => localStorage.setItem("winner_dismissed_" + g + "_cycle_" + localCycle, "true"));
       localStorage.setItem("winner_dismissed_all_cycle_" + localCycle, "true");
@@ -1480,7 +1468,6 @@
       }
     }
 
-    // PA efase kòd kliyan ki poko valide nan espas li lè sesyon chanje
     async function settleGroupSessionIntoReserve(grp, nextCycleId = null) {
       const blockRef = db.collection("game_blocks").doc("block_" + grp);
       const reserveRef = db.collection("owner_reserves").doc("group_" + grp);
@@ -1577,7 +1564,6 @@
       });
     }
 
-    // NOUVO: Istorik gayan pèmanan pou Pwopriyetè a
     function loadWinnersHistoryAdmin() {
       db.collection("winners_history").orderBy("timestamp", "desc").onSnapshot(snapshot => {
         const container = document.getElementById('admin-winners-history-list');
@@ -1928,7 +1914,6 @@
     }
 
     async function validateCode() {
-      // Si se faz tire, PA efase kòd kliyan an — l ap ka itilize l nan pwochen sesyon an!
       if (isShootingMinuteActive() || localPhase !== "collecting") { triggerSessionLockedPopup(); return; }
       const codeInput = document.getElementById('game-code').value.trim();
       userGroup = document.getElementById('group-select').value || "1250";
@@ -1963,7 +1948,6 @@
       validatedPlayerPhone = document.getElementById('player-phone').value.trim() || officialMatch.data.playerPhone || "";
       validatedPlayerCode = cleanCode;
       chances = 3;
-      // Kounye a kliyan an klike "Valide Kòd la" -> retire kòd la nan espas li nèt
       clearClientCodeBox(true);
       isCodeValidated = true;
       await registerPlayerInActiveSession(userGroup, validatedPlayerName, validatedPlayerPhone, validatedPlayerCode, joinCycleId);
@@ -1974,7 +1958,6 @@
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
-    // PA gen setTimeout fèmti otomatik — se kliyan an ki pou fèmen l lè li vle
     function showAllGroupsWinnersModal(targetCycle = localCycle) {
       const hasAnyWinner = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
       if (!hasAnyWinner) return;
@@ -2019,7 +2002,6 @@
       let winnersList = [];
 
       if (forceWinnersEnabled && activePlayers.length > 0) {
-        // Bay egzakteman kantite moun pwopriyetè a mete a genyen (menm si se 1 sèl jwè)
         const targetCount = Math.min(forceWinnersCount, activePlayers.length);
         const pool = [...activePlayers];
         for (let i = 0; i < targetCount; i++) {
@@ -2161,46 +2143,82 @@
         frameCount++;
         let dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
         if (dist > 2) { player.x += (dx / dist) * 4; player.y += (dy / dist) * 4; }
-        player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 25 : Math.sin(frameCount * 0.14) * 3;
+        player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 28 : Math.sin(frameCount * 0.14) * 3.5;
         let py = player.y - player.jumpOffset;
 
-        // Lonbraj reyèl
-        ctx.beginPath(); ctx.ellipse(player.x, player.y + 14, 22, 7, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(0, 0, 0, 0.55)"; ctx.fill();
+        // AJISTEMAN: Ti tonton an pi gwo nèg + ap mate boul la ak men l
+        const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
+        const spriteW = isFullScreen ? 116 : 92;
+        const spriteH = isFullScreen ? 132 : 104;
+        const dribbleCycle = Math.sin(frameCount * 0.28);
+        const handBallX = player.x + (isFullScreen ? 36 : 28);
+        const handBallY = py - (isFullScreen ? 26 : 20) + (dribbleCycle * (isFullScreen ? 16 : 12));
 
-        // Pèsonaj reyèl Cornerstone Edumedia #23 (player_23.png)
+        // Lonbraj pi laj anba pye l
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 16, spriteW * 0.34, 9, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+        ctx.fill();
+
+        // Pèsonaj Cornerstone Edumedia #23 pi gwo
         if (playerImgLoaded) {
-          const spriteW = 78;
-          const spriteH = 88;
           ctx.save();
-          ctx.translate(player.x, py - 32);
-          if (player.isShooting) ctx.scale(1.06, 1.06);
+          ctx.translate(player.x, py - (spriteH * 0.42));
+          const scaleBoost = player.isShooting ? 1.12 : (1 + Math.abs(dribbleCycle) * 0.03);
+          ctx.scale(scaleBoost, scaleBoost);
           ctx.beginPath();
-          ctx.arc(0, 0, spriteW / 2, 0, Math.PI * 2);
+          ctx.arc(0, 0, spriteW * 0.48, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
           ctx.drawImage(playerImg, -spriteW / 2, -spriteH / 2, spriteW, spriteH);
           ctx.restore();
+
           ctx.beginPath();
-          ctx.arc(player.x, py - 32, spriteW / 2, 0, Math.PI * 2);
+          ctx.arc(player.x, py - (spriteH * 0.42), spriteW * 0.48, 0, Math.PI * 2);
           ctx.strokeStyle = "#28a745";
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 3;
           ctx.stroke();
         } else {
-          // Fallback si player_23.png poko mete nan dosye a
-          ctx.fillStyle = "#fff"; ctx.fillRect(player.x - 10, py + 2, 7, 5); ctx.fillRect(player.x + 3, py + 2, 7, 5);
-          ctx.fillStyle = "#8d5524"; ctx.fillRect(player.x - 8, py - 18, 5, 20); ctx.fillRect(player.x + 3, py - 18, 5, 20);
-          ctx.fillStyle = "#0b6e2f"; ctx.fillRect(player.x - 11, py - 30, 22, 14);
-          ctx.fillStyle = "#198754"; ctx.fillRect(player.x - 10, py - 58, 20, 28);
-          ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif"; ctx.fillText("23", player.x - 6, py - 40);
-          ctx.beginPath(); ctx.arc(player.x, py - 68, 8, 0, Math.PI * 2); ctx.fillStyle = "#8d5524"; ctx.fill();
+          // Fallback pi gwo nèg si player_23.png poko chaje
+          ctx.fillStyle = "#fff"; ctx.fillRect(player.x - 14, py + 2, 10, 7); ctx.fillRect(player.x + 4, py + 2, 10, 7);
+          ctx.fillStyle = "#8d5524"; ctx.fillRect(player.x - 11, py - 22, 7, 24); ctx.fillRect(player.x + 4, py - 22, 7, 24);
+          ctx.fillStyle = "#0b6e2f"; ctx.fillRect(player.x - 15, py - 38, 30, 18);
+          ctx.fillStyle = "#198754"; ctx.fillRect(player.x - 14, py - 74, 28, 36);
+          ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.fillText("23", player.x - 8, py - 52);
+          ctx.beginPath(); ctx.arc(player.x, py - 87, 11, 0, Math.PI * 2); ctx.fillStyle = "#8d5524"; ctx.fill();
         }
+
+        // Bra + men k ap mate boul la (oswa leve anlè lè l ap tire)
+        ctx.save();
+        ctx.strokeStyle = "#8d5524";
+        ctx.lineWidth = isFullScreen ? 7.5 : 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        if (player.isShooting) {
+          ctx.moveTo(player.x + 14, py - (isFullScreen ? 74 : 58));
+          ctx.lineTo(player.x + 28, py - (isFullScreen ? 112 : 92));
+        } else {
+          ctx.moveTo(player.x + 12, py - (isFullScreen ? 70 : 56));
+          ctx.lineTo(handBallX - 4, handBallY);
+        }
+        ctx.stroke();
+
+        // Palm men an sou boul la
+        const palmX = player.isShooting ? player.x + 28 : handBallX - 3;
+        const palmY = player.isShooting ? py - (isFullScreen ? 113 : 93) : handBallY - 3;
+        ctx.beginPath();
+        ctx.arc(palmX, palmY, isFullScreen ? 7.5 : 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#8d5524";
+        ctx.fill();
+        ctx.restore();
 
         const hoop = getHoopPosition();
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
+
         if (!ball.isShot) {
           ball.dribbleOffset += 0.25 * ball.dribbleDir;
           if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
-          drawBasketball(player.x + 28, py - 24 + (ball.dribbleOffset * 26), 9);
+          drawBasketball(handBallX, handBallY, isFullScreen ? 12.5 : 10);
         } else {
           ball.progress += 0.025;
           if (ball.progress <= 1) {
