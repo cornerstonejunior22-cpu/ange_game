@@ -2125,14 +2125,18 @@
         isGoal = true;
       }
 
+      const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
+      const s = isFullScreen ? 1.22 : 0.96;
       const hoop = getHoopPosition();
+      const facingDir = hoop.x >= player.x ? 1 : -1;
+
       player.isShooting = true; ball.isShot = true; ball.isGoal = isGoal; ball.progress = 0;
-      ball.startX = player.x; ball.startY = player.y - 52;
+      ball.startX = player.x + facingDir * 18 * s;
+      ball.startY = player.y - player.jumpOffset - 88 * s;
       if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 110; ball.bounceVX = 0; ball.bounceVY = 0; }
       else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
-    // AJISTEMAN REYÈL: Do bay moun k ap telegide l, fas li bay poto baskèt la, 2 men l ap mate boul la vrèman
     function drawRealisticSegment(x1, y1, x2, y2, r1, r2, colors) {
       const dx = x2 - x1;
       const dy = y2 - y1;
@@ -2175,7 +2179,8 @@
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(facingDir, 1);
-      ctx.rotate(angle);
+      // Korije wotasyon men an lè facingDir === -1 pou dwèt yo pa tòde
+      ctx.rotate(facingDir === -1 ? -angle : angle);
 
       const skin = { hi: "#d89c68", mid: "#9a5d2c", lo: "#4f2b10" };
       const fingerSpread = (0.65 + openFactor * 0.35) * s;
@@ -2237,7 +2242,6 @@
       const jersey = { hi: "#34d399", mid: "#137a3c", lo: "#063b1d" };
       const shorts = { hi: "#1e6b43", mid: "#0d4728", lo: "#052414" };
 
-      // Lonbraj anba pye
       ctx.save();
       const sg = ctx.createRadialGradient(px, player.y + 10 * s, 2, px, player.y + 10 * s, 25 * s);
       sg.addColorStop(0, "rgba(0,0,0,0.72)");
@@ -2268,9 +2272,10 @@
       drawRealisticSegment(rKneeX, rKneeY, rAnkleX, rAnkleY, 6.1 * s, 4.4 * s, skin);
       drawRealisticSneaker(rAnkleX, rAnkleY, s, facingDir, 0.04);
 
-      // 3. Do mayo vèt (nimewo 23 bay moun k ap telegide l)
+      // 3. Do mayo vèt ak ti pivot anch selon direksyon panyen an
       ctx.save();
       ctx.translate(px, py - 49 * s);
+      ctx.scale(facingDir === -1 ? 0.94 : 1, 1);
       const tg = ctx.createLinearGradient(-22 * s, -20 * s, 22 * s, 20 * s);
       tg.addColorStop(0, jersey.hi);
       tg.addColorStop(0.5, jersey.mid);
@@ -2295,7 +2300,7 @@
       ctx.fillText("23", 0, 1 * s);
       ctx.restore();
 
-      // 4. Bra gòch (2e men ki ap mate boul la / gide l vè panyen an)
+      // 4. Bra gòch (men gid / pwoteksyon)
       const lShX = px - 19 * s, lShY = py - 62 * s;
       const lMidX = (lShX + leftHandTarget.x) * 0.5;
       const lMidY = (lShY + leftHandTarget.y) * 0.5;
@@ -2306,7 +2311,7 @@
       const lPalmAngle = isShooting ? -0.85 : (bounceWave < 0.25 ? 0.3 : -0.1);
       drawRealisticHand(leftHandTarget.x, leftHandTarget.y, s * 0.9, lPalmAngle, bounceWave > 0.7 ? 0.65 : 0.25, facingDir);
 
-      // 5. Kou + Tèt de do / kaskèt vèt oryante vè poto baskèt la
+      // 5. Kou + Tèt de do / kaskèt vèt
       const headX = px;
       const headY = py - 81 * s - (isShooting ? 3 * s : 0);
       drawRealisticSegment(px, py - 67 * s, headX, headY + 8 * s, 6.8 * s, 6.0 * s, skin);
@@ -2338,9 +2343,9 @@
       ctx.fill();
       ctx.restore();
 
-      // 6. Bra dwat (men k ap frape/mate boul la vrèman)
+      // 6. Bra dwat (men k ap frape/mate boul la)
       const rShX = px + 19 * s, rShY = py - 62 * s;
-      const maxReach = 36 * s;
+      const maxReach = 44 * s;
       let rTx = rightHandTarget.x;
       let rTy = rightHandTarget.y;
       const dReach = Math.hypot(rTx - rShX, rTy - rShY);
@@ -2376,22 +2381,25 @@
         const hoop = getHoopPosition();
         const facingDir = hoop.x >= player.x ? 1 : -1;
 
-        ball.dribblePhase = (ball.dribblePhase + 0.048) % 1;
-        const bounceWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
+        const dribbleSpeed = 0.052 + Math.sin(frameCount * 0.03) * 0.006;
+        ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
+        const rawWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
+        const bounceWave = Math.pow(rawWave, 0.78);
+
         const floorY = player.y + 11 * s;
-        const palmRestY = py - 34 * s;
-        // Boul la pozisyone devan tonton an (anfas poto baskèt la)
-        const dribbleBallX = player.x + facingDir * 24 * s;
+        const palmRestY = py - 36 * s;
+        const dribbleBallX = player.x + facingDir * (22 * s + Math.sin(frameCount * 0.08) * 2 * s);
         const dribbleBallY = floorY - bounceWave * (palmRestY - floorY);
 
-        // 2 men yo ap frape/mate boul la vrèman lè l ap rebondi anba men yo
+        const handPushOffset = bounceWave < 0.35 ? (0.35 - bounceWave) * 14 * s : 0;
+
         const rightHandTarget = player.isShooting
-          ? { x: player.x + facingDir * 24 * s, y: py - 92 * s }
-          : { x: dribbleBallX + facingDir * 4 * s, y: dribbleBallY - 7 * s };
+          ? { x: player.x + facingDir * 22 * s, y: py - 94 * s }
+          : { x: dribbleBallX + facingDir * 2 * s, y: dribbleBallY - (8 * s - handPushOffset) };
 
         const leftHandTarget = player.isShooting
-          ? { x: player.x + facingDir * 14 * s, y: py - 90 * s }
-          : { x: dribbleBallX - facingDir * 8 * s, y: dribbleBallY - 5 * s };
+          ? { x: player.x + facingDir * 12 * s, y: py - 90 * s }
+          : { x: player.x + facingDir * 12 * s, y: py - 46 * s + Math.cos(ball.dribblePhase * Math.PI) * 5 * s };
 
         drawUncle3D(player.x, py, s, bounceWave, player.isShooting, rightHandTarget, leftHandTarget, facingDir);
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
