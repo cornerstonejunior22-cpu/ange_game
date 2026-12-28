@@ -2132,7 +2132,7 @@
       else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
-    // AJISTEMAN: Do bay moun k ap telegide l (pa gen vizaj anfas), fas li bay poto baskèt la, men l ap mate boul la
+    // AJISTEMAN REYÈL: Do bay moun k ap telegide l, fas li bay poto baskèt la, 2 men l ap mate boul la vrèman
     function drawRealisticSegment(x1, y1, x2, y2, r1, r2, colors) {
       const dx = x2 - x1;
       const dy = y2 - y1;
@@ -2182,9 +2182,9 @@
 
       for (let i = 0; i < 4; i++) {
         const fy = (-3.2 + i * 2.1) * s;
-        const flen = (4.4 - Math.abs(i - 1.5) * 0.75) * s;
+        const flen = (4.8 - Math.abs(i - 1.5) * 0.7) * s;
         ctx.beginPath();
-        ctx.roundRect(1.2 * s, fy - 0.95 * s, flen, 1.9 * s, 1.0 * s);
+        ctx.roundRect(1.0 * s, fy - 0.95 * s, flen, 1.9 * s, 1.0 * s);
         ctx.fillStyle = i % 2 === 0 ? skin.mid : skin.lo;
         ctx.fill();
       }
@@ -2249,7 +2249,7 @@
       ctx.fill();
       ctx.restore();
 
-      const dribbleCycle = frameCount * 0.22;
+      const dribbleCycle = frameCount * 0.24;
       const stride = isShooting ? 3 * s : Math.sin(dribbleCycle) * 4.5 * s;
 
       // 1. Janm gòch (dèyè)
@@ -2268,7 +2268,7 @@
       drawRealisticSegment(rKneeX, rKneeY, rAnkleX, rAnkleY, 6.1 * s, 4.4 * s, skin);
       drawRealisticSneaker(rAnkleX, rAnkleY, s, facingDir, 0.04);
 
-      // 3. Do mayo vèt (moun k ap teleguide l wè do l + nimewo 23, li bay poto a fas)
+      // 3. Do mayo vèt (nimewo 23 bay moun k ap telegide l)
       ctx.save();
       ctx.translate(px, py - 49 * s);
       const tg = ctx.createLinearGradient(-22 * s, -20 * s, 22 * s, 20 * s);
@@ -2288,7 +2288,6 @@
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
-      // Nimewo 23 sou do a
       ctx.fillStyle = "#f8fafc";
       ctx.font = `800 ${Math.round(15 * s)}px 'Segoe UI', sans-serif`;
       ctx.textAlign = "center";
@@ -2296,15 +2295,18 @@
       ctx.fillText("23", 0, 1 * s);
       ctx.restore();
 
-      // 4. Bra gòch (ekilib)
+      // 4. Bra gòch (2e men ki ap mate boul la / gide l vè panyen an)
       const lShX = px - 19 * s, lShY = py - 62 * s;
-      const lElX = lShX - 8 * s;
-      const lElY = isShooting ? lShY - 14 * s : lShY + 8 * s;
+      const lMidX = (lShX + leftHandTarget.x) * 0.5;
+      const lMidY = (lShY + leftHandTarget.y) * 0.5;
+      const lElX = lMidX + facingDir * (isShooting ? 6 * s : 4 * s);
+      const lElY = lMidY + (isShooting ? -5 * s : 4 * s);
       drawRealisticSegment(lShX, lShY, lElX, lElY, 5.8 * s, 4.7 * s, jersey);
       drawRealisticSegment(lElX, lElY, leftHandTarget.x, leftHandTarget.y, 4.5 * s, 3.6 * s, skin);
-      drawRealisticHand(leftHandTarget.x, leftHandTarget.y, s * 0.88, isShooting ? -1.0 : 0.2, 0.3, facingDir);
+      const lPalmAngle = isShooting ? -0.85 : (bounceWave < 0.25 ? 0.3 : -0.1);
+      drawRealisticHand(leftHandTarget.x, leftHandTarget.y, s * 0.9, lPalmAngle, bounceWave > 0.7 ? 0.65 : 0.25, facingDir);
 
-      // 5. Kou + Tèt de do / kaskèt vèt oryante vè panyen an (PA gen vizaj anfas moun k ap teleguide l)
+      // 5. Kou + Tèt de do / kaskèt vèt oryante vè poto baskèt la
       const headX = px;
       const headY = py - 81 * s - (isShooting ? 3 * s : 0);
       drawRealisticSegment(px, py - 67 * s, headX, headY + 8 * s, 6.8 * s, 6.0 * s, skin);
@@ -2322,7 +2324,6 @@
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
-      // Kaskèt vèt (kalòt + ti vizyè k ap gade anlè/vè poto a, pa gade kamera a)
       ctx.beginPath();
       ctx.ellipse(headX, headY - 5 * s, 12.8 * s, 8.2 * s, 0, Math.PI, Math.PI * 2);
       ctx.fillStyle = jersey.mid;
@@ -2331,16 +2332,15 @@
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
-      // Ti kwen vizyè a ki parèt sou kote panyen an (fas li bay poto a)
       ctx.beginPath();
-      ctx.ellipse(headX + facingDir * 4.5 * s, headY - 7 * s, 8.5 * s, 3.2 * s, facingDir * -0.18, 0, Math.PI * 2);
+      ctx.ellipse(headX + facingDir * 5.5 * s, headY - 7 * s, 9.2 * s, 3.2 * s, facingDir * -0.18, 0, Math.PI * 2);
       ctx.fillStyle = jersey.lo;
       ctx.fill();
       ctx.restore();
 
-      // 6. Bra dwat k ap mate boul la (pwopòsyon nòmal, kontwole)
+      // 6. Bra dwat (men k ap frape/mate boul la vrèman)
       const rShX = px + 19 * s, rShY = py - 62 * s;
-      const maxReach = 34 * s;
+      const maxReach = 36 * s;
       let rTx = rightHandTarget.x;
       let rTy = rightHandTarget.y;
       const dReach = Math.hypot(rTx - rShX, rTy - rShY);
@@ -2376,20 +2376,22 @@
         const hoop = getHoopPosition();
         const facingDir = hoop.x >= player.x ? 1 : -1;
 
-        ball.dribblePhase = (ball.dribblePhase + 0.042) % 1;
+        ball.dribblePhase = (ball.dribblePhase + 0.048) % 1;
         const bounceWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
         const floorY = player.y + 11 * s;
         const palmRestY = py - 34 * s;
-        const dribbleBallX = player.x + 25 * s;
+        // Boul la pozisyone devan tonton an (anfas poto baskèt la)
+        const dribbleBallX = player.x + facingDir * 24 * s;
         const dribbleBallY = floorY - bounceWave * (palmRestY - floorY);
 
+        // 2 men yo ap frape/mate boul la vrèman lè l ap rebondi anba men yo
         const rightHandTarget = player.isShooting
           ? { x: player.x + facingDir * 24 * s, y: py - 92 * s }
-          : { x: dribbleBallX, y: dribbleBallY - 7 * s };
+          : { x: dribbleBallX + facingDir * 4 * s, y: dribbleBallY - 7 * s };
 
         const leftHandTarget = player.isShooting
-          ? { x: player.x - facingDir * 12 * s, y: py - 90 * s }
-          : { x: player.x - 22 * s, y: py - 46 * s + Math.sin(frameCount * 0.22) * 4 * s };
+          ? { x: player.x + facingDir * 14 * s, y: py - 90 * s }
+          : { x: dribbleBallX - facingDir * 8 * s, y: dribbleBallY - 5 * s };
 
         drawUncle3D(player.x, py, s, bounceWave, player.isShooting, rightHandTarget, leftHandTarget, facingDir);
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
