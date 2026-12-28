@@ -2132,152 +2132,270 @@
       else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
-    // 3D SHADED CHARACTER + 2 HANDS + REAL DRIBBLE
-    function drawLimb3D(x1, y1, x2, y2, thickness, color, highlightColor) {
+    // REALISTIC 3D ATHLETE + 2 HANDS + REAL DRIBBLE
+    function drawRealisticSegment(x1, y1, x2, y2, r1, r2, colors) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+
       ctx.save();
-      ctx.lineCap = "round";
+      ctx.translate(x1, y1);
+      ctx.rotate(ang);
+
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.strokeStyle = "rgba(0,0,0,0.45)";
-      ctx.lineWidth = thickness + 2.5;
+      ctx.moveTo(0, r1 * 0.7);
+      ctx.lineTo(len, r2 * 0.7);
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = Math.max(r1, r2) * 1.3;
+      ctx.lineCap = "round";
       ctx.stroke();
 
-      const grad = ctx.createLinearGradient(x1 - thickness, y1, x2 + thickness, y2);
-      grad.addColorStop(0, highlightColor || color);
-      grad.addColorStop(1, color);
+      const g = ctx.createLinearGradient(0, -r1, 0, r1);
+      g.addColorStop(0, colors.hi);
+      g.addColorStop(0.45, colors.mid);
+      g.addColorStop(1, colors.lo);
+
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = thickness;
+      ctx.moveTo(0, -r1);
+      ctx.lineTo(len, -r2);
+      ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(0, r1);
+      ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(12, 12, 12, 0.75)";
+      ctx.lineWidth = 1.1;
       ctx.stroke();
       ctx.restore();
     }
 
-    function drawHand3D(x, y, radius, angle) {
+    function drawRealisticHand(x, y, s, angle, openFactor) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, 1, 0, 0, radius);
-      grad.addColorStop(0, "#b87a46");
-      grad.addColorStop(0.65, "#8d5524");
-      grad.addColorStop(1, "#532e10");
+
+      const skin = { hi: "#d89c68", mid: "#9a5d2c", lo: "#4f2b10" };
+      const fingerSpread = (0.65 + openFactor * 0.45) * s;
+
+      for (let i = 0; i < 4; i++) {
+        const fy = (-4.2 + i * 2.8) * s;
+        const flen = (6.5 - Math.abs(i - 1.5) * 1.1) * s;
+        ctx.beginPath();
+        ctx.roundRect(2 * s, fy - 1.3 * s, flen, 2.7 * s, 1.5 * s);
+        ctx.fillStyle = i % 2 === 0 ? skin.mid : skin.lo;
+        ctx.fill();
+      }
+
+      const pg = ctx.createRadialGradient(-2 * s, -2 * s, 1, 0, 0, 7 * s);
+      pg.addColorStop(0, skin.hi);
+      pg.addColorStop(0.6, skin.mid);
+      pg.addColorStop(1, skin.lo);
       ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 1.15, radius * 0.9, 0, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
+      ctx.ellipse(0, 0, 5.8 * s, 4.9 * s * fingerSpread, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pg;
       ctx.fill();
-      ctx.strokeStyle = "#2b1607";
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#1c0e05";
+      ctx.lineWidth = 1;
       ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(-1.5 * s, 4.2 * s, 3.2 * s, 1.9 * s, 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = skin.hi;
+      ctx.fill();
       ctx.restore();
     }
 
-    function drawUncle3D(px, py, s, dribbleBounce, isShooting, rightHandTarget, leftHandTarget) {
-      const skinLight = "#c2844e";
-      const skinMid = "#8d5524";
-      const skinDark = "#4f2c11";
-      const jerseyLight = "#2ecc71";
-      const jerseyMid = "#147a3d";
-      const jerseyDark = "#094220";
-
-      // 1. Lonbraj 3D pwojete sou planche a
+    function drawRealisticSneaker(x, y, s, dir, tilt) {
       ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+      ctx.rotate(tilt);
+
       ctx.beginPath();
-      ctx.ellipse(px, player.y + 14 * s, 32 * s, 11 * s, 0, 0, Math.PI * 2);
-      const shGrad = ctx.createRadialGradient(px, player.y + 14 * s, 2, px, player.y + 14 * s, 34 * s);
-      shGrad.addColorStop(0, "rgba(0,0,0,0.75)");
-      shGrad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = shGrad;
+      ctx.roundRect(-10 * s, 3.5 * s, 25 * s, 4.2 * s, 2 * s);
+      ctx.fillStyle = "#141414";
+      ctx.fill();
+
+      const g = ctx.createLinearGradient(0, -7 * s, 0, 5 * s);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.55, "#d6dde2");
+      g.addColorStop(1, "#2f6f4e");
+      ctx.beginPath();
+      ctx.moveTo(-9 * s, -5 * s);
+      ctx.lineTo(2 * s, -7 * s);
+      ctx.quadraticCurveTo(12 * s, -3 * s, 15 * s, 3.5 * s);
+      ctx.lineTo(-9 * s, 4 * s);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 1.1 * s;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-4 * s, 0);
+      ctx.lineTo(9 * s, 1.5 * s);
+      ctx.strokeStyle = "#ffd700";
+      ctx.lineWidth = 1.8 * s;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawUncle3D(px, py, s, bounceWave, isShooting, rightHandTarget, leftHandTarget) {
+      const skin = { hi: "#d89c68", mid: "#9a5d2c", lo: "#4b280e" };
+      const jersey = { hi: "#34d399", mid: "#137a3c", lo: "#063b1d" };
+      const shorts = { hi: "#1e6b43", mid: "#0d4728", lo: "#052414" };
+
+      ctx.save();
+      const sg = ctx.createRadialGradient(px, player.y + 11 * s, 2, px, player.y + 11 * s, 30 * s);
+      sg.addColorStop(0, "rgba(0,0,0,0.72)");
+      sg.addColorStop(0.6, "rgba(0,0,0,0.28)");
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(px, player.y + 11 * s, 30 * s, 8 * s, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      const legSwing = isShooting ? 0.25 : Math.sin(frameCount * 0.28) * 0.35;
+      const dribbleCycle = frameCount * 0.24;
+      const stride = isShooting ? 5 * s : Math.sin(dribbleCycle) * 6.5 * s;
 
-      // 2. Janm gòch (aryè) + tenis 3D
-      const lHipX = px - 9 * s, lHipY = py - 34 * s;
-      const lFootX = lHipX - Math.sin(legSwing) * 14 * s, lFootY = py + 5 * s;
-      drawLimb3D(lHipX, lHipY, lFootX, lFootY, 9.5 * s, jerseyDark, jerseyMid);
-      drawLimb3D(lFootX, lFootY - 3 * s, lFootX + 11 * s, lFootY + 4 * s, 8 * s, "#cfd8dc", "#ffffff");
+      // 1. Janm gòch
+      const lHipX = px - 8.5 * s, lHipY = py - 35 * s;
+      const lKneeX = lHipX - stride * 0.45, lKneeY = py - 18 * s;
+      const lAnkleX = lHipX - stride * 0.9, lAnkleY = py + 3 * s;
+      drawRealisticSegment(lHipX, lHipY, lKneeX, lKneeY, 8.2 * s, 6.8 * s, shorts);
+      drawRealisticSegment(lKneeX, lKneeY, lAnkleX, lAnkleY, 6.2 * s, 4.4 * s, skin);
+      drawRealisticSneaker(lAnkleX, lAnkleY, s * 0.92, 1, -0.06);
 
-      // 3. Janm dwat (avan) + tenis 3D
-      const rHipX = px + 9 * s, rHipY = py - 34 * s;
-      const rFootX = rHipX + Math.sin(legSwing) * 14 * s, rFootY = py + 8 * s;
-      drawLimb3D(rHipX, rHipY, rFootX, rFootY, 10 * s, jerseyMid, jerseyLight);
-      drawLimb3D(rFootX, rFootY - 3 * s, rFootX + 13 * s, rFootY + 4 * s, 8.5 * s, "#e0e0e0", "#ffffff");
+      // 2. Janm dwat
+      const rHipX = px + 8.5 * s, rHipY = py - 35 * s;
+      const rKneeX = rHipX + stride * 0.45, rKneeY = py - 17 * s;
+      const rAnkleX = rHipX + stride * 0.9, rAnkleY = py + 6 * s;
+      drawRealisticSegment(rHipX, rHipY, rKneeX, rKneeY, 8.8 * s, 7.2 * s, shorts);
+      drawRealisticSegment(rKneeX, rKneeY, rAnkleX, rAnkleY, 6.6 * s, 4.7 * s, skin);
+      drawRealisticSneaker(rAnkleX, rAnkleY, s, 1, 0.05);
 
-      // 4. Bra gòch 3D (pwoteksyon / balanse, oswa leve si l ap tire)
-      const lShoulderX = px - 19 * s, lShoulderY = py - 68 * s;
-      const lElbowX = isShooting ? lShoulderX - 10 * s : lShoulderX - 18 * s;
-      const lElbowY = isShooting ? lShoulderY - 22 * s : lShoulderY + 14 * s + dribbleBounce * 4;
-      drawLimb3D(lShoulderX, lShoulderY, lElbowX, lElbowY, 8 * s, skinMid, skinLight);
-      drawLimb3D(lElbowX, lElbowY, leftHandTarget.x, leftHandTarget.y, 7 * s, skinDark, skinLight);
-      drawHand3D(leftHandTarget.x, leftHandTarget.y, 6.2 * s, isShooting ? -0.6 : 0.3);
-
-      // 5. Tòs 3D (Jersey #23 ak volim silendrik)
+      // 3. Tòs atlèt
+      const lean = isShooting ? -0.06 : 0.11;
       ctx.save();
-      const torsoGrad = ctx.createLinearGradient(px - 22 * s, py - 76 * s, px + 22 * s, py - 32 * s);
-      torsoGrad.addColorStop(0, jerseyDark);
-      torsoGrad.addColorStop(0.35, jerseyLight);
-      torsoGrad.addColorStop(0.75, jerseyMid);
-      torsoGrad.addColorStop(1, jerseyDark);
+      ctx.translate(px, py - 54 * s);
+      ctx.rotate(lean);
+
+      const tg = ctx.createLinearGradient(-22 * s, -22 * s, 22 * s, 22 * s);
+      tg.addColorStop(0, jersey.hi);
+      tg.addColorStop(0.5, jersey.mid);
+      tg.addColorStop(1, jersey.lo);
+
       ctx.beginPath();
-      ctx.roundRect(px - 20 * s, py - 76 * s, 40 * s, 44 * s, 11 * s);
-      ctx.fillStyle = torsoGrad;
+      ctx.moveTo(-21 * s, -19 * s);
+      ctx.quadraticCurveTo(0, -25 * s, 21 * s, -19 * s);
+      ctx.lineTo(16 * s, 18 * s);
+      ctx.quadraticCurveTo(0, 22 * s, -16 * s, 18 * s);
+      ctx.closePath();
+      ctx.fillStyle = tg;
       ctx.fill();
-      ctx.strokeStyle = "#ffd700";
-      ctx.lineWidth = 1.6 * s;
-      ctx.stroke();
-
-      // Nimewo 23
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `900 ${Math.round(16 * s)}px 'Segoe UI', sans-serif`;
-      ctx.textAlign = "center";
-      ctx.fillText("23", px, py - 50 * s);
-      ctx.restore();
-
-      // 6. Kou + Tèt 3D + Kas/Kaskèt
-      const headX = px + 1 * s;
-      const headY = py - 93 * s - (isShooting ? 3 * s : 0);
-      drawLimb3D(px, py - 75 * s, headX, headY + 10 * s, 11 * s, skinDark, skinLight);
-
-      ctx.save();
-      const headGrad = ctx.createRadialGradient(headX - 5 * s, headY - 5 * s, 2 * s, headX, headY, 16 * s);
-      headGrad.addColorStop(0, skinLight);
-      headGrad.addColorStop(0.65, skinMid);
-      headGrad.addColorStop(1, skinDark);
-      ctx.beginPath();
-      ctx.arc(headX, headY, 15 * s, 0, Math.PI * 2);
-      ctx.fillStyle = headGrad;
-      ctx.fill();
-      ctx.strokeStyle = "#2b1607";
-      ctx.lineWidth = 1.5 * s;
-      ctx.stroke();
-
-      // Vizyè 3D
-      ctx.beginPath();
-      ctx.ellipse(headX + 6 * s, headY - 9 * s, 15 * s, 6 * s, -0.15, 0, Math.PI * 2);
-      ctx.fillStyle = "#0b5329";
-      ctx.fill();
-      ctx.strokeStyle = "#ffd700";
+      ctx.strokeStyle = "#d4af37";
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
-      // Je + souri
+      ctx.strokeStyle = "rgba(255,255,255,0.65)";
+      ctx.lineWidth = 2 * s;
+      ctx.beginPath();
+      ctx.moveTo(-18 * s, -14 * s);
+      ctx.lineTo(-14 * s, 14 * s);
+      ctx.moveTo(18 * s, -14 * s);
+      ctx.lineTo(14 * s, 14 * s);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `800 ${Math.round(15 * s)}px 'Segoe UI', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("23", 0, 2 * s);
+      ctx.restore();
+
+      // 4. Bra gòch
+      const lShX = px - 18 * s, lShY = py - 68 * s;
+      const lElX = isShooting ? lShX - 3 * s : lShX - 13 * s;
+      const lElY = isShooting ? lShY - 19 * s : lShY + 9 * s;
+      drawRealisticSegment(lShX, lShY, lElX, lElY, 6.4 * s, 5.2 * s, jersey);
+      drawRealisticSegment(lElX, lElY, leftHandTarget.x, leftHandTarget.y, 4.9 * s, 3.9 * s, skin);
+      drawRealisticHand(leftHandTarget.x, leftHandTarget.y, s * 0.92, isShooting ? -1.1 : 0.25, 0.35);
+
+      // 5. Kou + Tèt + Kaskèt
+      const headX = px + 3 * s;
+      const headY = py - 89 * s - (isShooting ? 3 * s : 0);
+      drawRealisticSegment(px + 1 * s, py - 73 * s, headX, headY + 9 * s, 7.2 * s, 6.2 * s, skin);
+
+      ctx.save();
+      const hg = ctx.createRadialGradient(headX - 4 * s, headY - 5 * s, 2 * s, headX, headY, 15 * s);
+      hg.addColorStop(0, skin.hi);
+      hg.addColorStop(0.62, skin.mid);
+      hg.addColorStop(1, skin.lo);
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, 12.2 * s, 14 * s, 0.08, 0, Math.PI * 2);
+      ctx.fillStyle = hg;
+      ctx.fill();
+      ctx.strokeStyle = "#1b0e05";
+      ctx.lineWidth = 1.2 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(35, 18, 8, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(headX + 6 * s, headY + 5.5 * s, 5 * s, 2.6 * s, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#3a1b0b";
+      ctx.lineWidth = 1.3 * s;
+      ctx.beginPath();
+      ctx.moveTo(headX + 3.5 * s, headY + 7.5 * s);
+      ctx.lineTo(headX + 9 * s, headY + 7 * s);
+      ctx.stroke();
+
       ctx.fillStyle = "#111";
       ctx.beginPath();
-      ctx.arc(headX + 6 * s, headY - 1 * s, 2 * s, 0, Math.PI * 2);
-      ctx.arc(headX + 12 * s, headY - 1 * s, 1.8 * s, 0, Math.PI * 2);
+      ctx.arc(headX + 4.5 * s, headY - 0.5 * s, 1.5 * s, 0, Math.PI * 2);
+      ctx.arc(headX + 9.5 * s, headY - 0.5 * s, 1.4 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(headX - 0.5 * s, headY - 7 * s, 12.8 * s, 8.2 * s, -0.05, Math.PI, Math.PI * 2);
+      ctx.fillStyle = jersey.mid;
+      ctx.fill();
+      ctx.strokeStyle = "#0b2e19";
+      ctx.lineWidth = 1.2 * s;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(headX + 2 * s, headY - 10 * s);
+      ctx.quadraticCurveTo(headX + 16 * s, headY - 10 * s, headX + 20 * s, headY - 6.5 * s);
+      ctx.quadraticCurveTo(headX + 11 * s, headY - 5.5 * s, headX + 2 * s, headY - 7 * s);
+      ctx.closePath();
+      ctx.fillStyle = jersey.lo;
       ctx.fill();
       ctx.restore();
 
-      // 7. Bra dwat 3D (men k ap mate boul la tout bon!)
-      const rShoulderX = px + 18 * s, rShoulderY = py - 68 * s;
-      const rElbowX = isShooting ? rShoulderX + 14 * s : rShoulderX + 20 * s;
-      const rElbowY = isShooting ? rShoulderY - 26 * s : (rShoulderY + rightHandTarget.y) * 0.5;
-      drawLimb3D(rShoulderX, rShoulderY, rElbowX, rElbowY, 8.5 * s, skinMid, skinLight);
-      drawLimb3D(rElbowX, rElbowY, rightHandTarget.x, rightHandTarget.y, 7.5 * s, skinDark, skinLight);
-      drawHand3D(rightHandTarget.x, rightHandTarget.y, 7 * s, isShooting ? -0.8 : 0.55);
+      // 6. Bra dwat
+      const rShX = px + 18 * s, rShY = py - 68 * s;
+      const distToHand = Math.hypot(rightHandTarget.x - rShX, rightHandTarget.y - rShY);
+      const midX = (rShX + rightHandTarget.x) * 0.5;
+      const midY = (rShY + rightHandTarget.y) * 0.5;
+      const elbowBend = isShooting ? -10 * s : Math.min(14 * s, Math.max(4 * s, (distToHand * 0.18)));
+      const rElX = midX + (isShooting ? 4 * s : elbowBend * 0.7);
+      const rElY = midY + (isShooting ? -8 * s : -elbowBend * 0.45);
+
+      drawRealisticSegment(rShX, rShY, rElX, rElY, 6.8 * s, 5.4 * s, jersey);
+      drawRealisticSegment(rElX, rElY, rightHandTarget.x, rightHandTarget.y, 5.2 * s, 4.1 * s, skin);
+
+      const palmAngle = isShooting
+        ? -1.25
+        : Math.atan2(rightHandTarget.y - rElY, rightHandTarget.x - rElX) + (bounceWave < 0.25 ? 0.55 : 0.15);
+      const openFactor = bounceWave > 0.7 ? 0.85 : 0.25;
+      drawRealisticHand(rightHandTarget.x, rightHandTarget.y, s, palmAngle, openFactor);
     }
 
     function gameLoop() {
@@ -2292,7 +2410,6 @@
         const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
         const s = isFullScreen ? 1.28 : 1.0;
 
-        // Reyèl rebondisman boul la sou planche a (0 = planche, 1 = wotè palm men an)
         ball.dribblePhase = (ball.dribblePhase + 0.042) % 1;
         const bounceWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
         const floorY = player.y + 13 * s;
@@ -2300,7 +2417,6 @@
         const dribbleBallX = player.x + 36 * s;
         const dribbleBallY = floorY - bounceWave * (palmRestY - floorY);
 
-        // 2 men yo swiv boul la reyèlman
         const rightHandTarget = player.isShooting
           ? { x: player.x + 34 * s, y: py - 108 * s }
           : { x: dribbleBallX - 3 * s, y: dribbleBallY - 9 * s };
@@ -2315,7 +2431,6 @@
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
 
         if (!ball.isShot) {
-          // Lonbraj boul la sou planche a lè l ap mate
           const shadowScale = 0.35 + (1 - bounceWave) * 0.65;
           ctx.save();
           ctx.beginPath();
@@ -2324,7 +2439,8 @@
           ctx.fill();
           ctx.restore();
 
-          drawBasketball(dribbleBallX, dribbleBallY, 11.5 * s);
+          const squash = bounceWave < 0.08 ? (0.08 - bounceWave) * 3.2 : 0;
+          drawBasketball(dribbleBallX, dribbleBallY, 11.5 * s, squash);
         } else {
           ball.progress += 0.025;
           if (ball.progress <= 1) {
@@ -2384,11 +2500,41 @@
       ctx.restore();
     }
 
-    function drawBasketball(x, y, radius) {
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
-      const grad = ctx.createRadialGradient(x - radius / 3, y - radius / 3, 1, x, y, radius);
-      grad.addColorStop(0, '#ff9900'); grad.addColorStop(1, '#b33c00');
-      ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    function drawBasketball(x, y, radius, squash = 0) {
+      const rx = radius * (1 + squash * 0.22);
+      const ry = radius * (1 - squash * 0.22);
+      const spin = frameCount * 0.12;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(spin);
+
+      const grad = ctx.createRadialGradient(-rx * 0.35, -ry * 0.35, radius * 0.1, 0, 0, Math.max(rx, ry));
+      grad.addColorStop(0, '#ff9d2e');
+      grad.addColorStop(0.55, '#e65c00');
+      grad.addColorStop(1, '#6e2200');
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = '#1a0a00';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(25, 10, 0, 0.72)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-rx, 0);
+      ctx.lineTo(rx, 0);
+      ctx.moveTo(0, -ry);
+      ctx.lineTo(0, ry);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 0.55, ry, 0, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+      ctx.restore();
     }
 
     requestAnimationFrame(gameLoop);
