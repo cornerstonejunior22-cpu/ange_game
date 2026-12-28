@@ -2132,7 +2132,7 @@
       else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
-    // AJISTEMAN: Pwopòsyon nòmal (pa gen bra long) + Fas anfas poto baskèt la
+    // AJISTEMAN: Do bay moun k ap telegide l (pa gen vizaj anfas), fas li bay poto baskèt la, men l ap mate boul la
     function drawRealisticSegment(x1, y1, x2, y2, r1, r2, colors) {
       const dx = x2 - x1;
       const dy = y2 - y1;
@@ -2181,20 +2181,20 @@
       const fingerSpread = (0.65 + openFactor * 0.35) * s;
 
       for (let i = 0; i < 4; i++) {
-        const fy = (-3.4 + i * 2.2) * s;
-        const flen = (4.8 - Math.abs(i - 1.5) * 0.8) * s;
+        const fy = (-3.2 + i * 2.1) * s;
+        const flen = (4.4 - Math.abs(i - 1.5) * 0.75) * s;
         ctx.beginPath();
-        ctx.roundRect(1.5 * s, fy - 1.0 * s, flen, 2.1 * s, 1.1 * s);
+        ctx.roundRect(1.2 * s, fy - 0.95 * s, flen, 1.9 * s, 1.0 * s);
         ctx.fillStyle = i % 2 === 0 ? skin.mid : skin.lo;
         ctx.fill();
       }
 
-      const pg = ctx.createRadialGradient(-1.5 * s, -1.5 * s, 1, 0, 0, 5.5 * s);
+      const pg = ctx.createRadialGradient(-1.2 * s, -1.2 * s, 1, 0, 0, 5.2 * s);
       pg.addColorStop(0, skin.hi);
       pg.addColorStop(0.6, skin.mid);
       pg.addColorStop(1, skin.lo);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 4.6 * s, 3.9 * s * fingerSpread, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 4.4 * s, 3.7 * s * fingerSpread, 0, 0, Math.PI * 2);
       ctx.fillStyle = pg;
       ctx.fill();
       ctx.strokeStyle = "#1c0e05";
@@ -2210,31 +2210,24 @@
       ctx.rotate(tilt);
 
       ctx.beginPath();
-      ctx.roundRect(-9 * s, 3.2 * s, 21 * s, 3.8 * s, 1.8 * s);
+      ctx.roundRect(-8.5 * s, 3.0 * s, 19 * s, 3.5 * s, 1.6 * s);
       ctx.fillStyle = "#141414";
       ctx.fill();
 
-      const g = ctx.createLinearGradient(0, -6.5 * s, 0, 4.5 * s);
+      const g = ctx.createLinearGradient(0, -6 * s, 0, 4 * s);
       g.addColorStop(0, "#ffffff");
       g.addColorStop(0.55, "#d6dde2");
       g.addColorStop(1, "#2f6f4e");
       ctx.beginPath();
-      ctx.moveTo(-8 * s, -4.5 * s);
-      ctx.lineTo(2 * s, -6.5 * s);
-      ctx.quadraticCurveTo(10.5 * s, -2.5 * s, 12.5 * s, 3.2 * s);
-      ctx.lineTo(-8 * s, 3.6 * s);
+      ctx.moveTo(-7.5 * s, -4.2 * s);
+      ctx.lineTo(2 * s, -6 * s);
+      ctx.quadraticCurveTo(9.5 * s, -2.2 * s, 11.5 * s, 3.0 * s);
+      ctx.lineTo(-7.5 * s, 3.4 * s);
       ctx.closePath();
       ctx.fillStyle = g;
       ctx.fill();
       ctx.strokeStyle = "#111";
-      ctx.lineWidth = 1.1 * s;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(-3.5 * s, 0);
-      ctx.lineTo(7.5 * s, 1.2 * s);
-      ctx.strokeStyle = "#ffd700";
-      ctx.lineWidth = 1.6 * s;
+      ctx.lineWidth = 1.0 * s;
       ctx.stroke();
       ctx.restore();
     }
@@ -2246,51 +2239,48 @@
 
       // Lonbraj anba pye
       ctx.save();
-      const sg = ctx.createRadialGradient(px, player.y + 10 * s, 2, px, player.y + 10 * s, 26 * s);
+      const sg = ctx.createRadialGradient(px, player.y + 10 * s, 2, px, player.y + 10 * s, 25 * s);
       sg.addColorStop(0, "rgba(0,0,0,0.72)");
       sg.addColorStop(0.6, "rgba(0,0,0,0.28)");
       sg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sg;
       ctx.beginPath();
-      ctx.ellipse(px, player.y + 10 * s, 26 * s, 7.5 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, player.y + 10 * s, 25 * s, 7 * s, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       const dribbleCycle = frameCount * 0.22;
-      const stride = isShooting ? 4 * s : Math.sin(dribbleCycle) * 5 * s;
+      const stride = isShooting ? 3 * s : Math.sin(dribbleCycle) * 4.5 * s;
 
-      // 1. Janm dèyè (opozisyon direksyon poto a)
-      const bHipX = px - facingDir * 7.5 * s, bHipY = py - 33 * s;
-      const bKneeX = bHipX - facingDir * stride * 0.45, bKneeY = py - 17 * s;
-      const bAnkleX = bHipX - facingDir * stride * 0.85, bAnkleY = py + 3 * s;
-      drawRealisticSegment(bHipX, bHipY, bKneeX, bKneeY, 7.4 * s, 6.2 * s, shorts);
-      drawRealisticSegment(bKneeX, bKneeY, bAnkleX, bAnkleY, 5.6 * s, 4.1 * s, skin);
-      drawRealisticSneaker(bAnkleX, bAnkleY, s * 0.9, facingDir, -0.05);
+      // 1. Janm gòch (dèyè)
+      const lHipX = px - 9 * s, lHipY = py - 32 * s;
+      const lKneeX = lHipX - facingDir * stride * 0.35, lKneeY = py - 16 * s;
+      const lAnkleX = lHipX - facingDir * stride * 0.65, lAnkleY = py + 3.5 * s;
+      drawRealisticSegment(lHipX, lHipY, lKneeX, lKneeY, 7.6 * s, 6.3 * s, shorts);
+      drawRealisticSegment(lKneeX, lKneeY, lAnkleX, lAnkleY, 5.7 * s, 4.2 * s, skin);
+      drawRealisticSneaker(lAnkleX, lAnkleY, s * 0.9, facingDir, -0.04);
 
-      // 2. Janm devan
-      const fHipX = px + facingDir * 7.5 * s, fHipY = py - 33 * s;
-      const fKneeX = fHipX + facingDir * stride * 0.45, fKneeY = py - 16 * s;
-      const fAnkleX = fHipX + facingDir * stride * 0.85, fAnkleY = py + 5.5 * s;
-      drawRealisticSegment(fHipX, fHipY, fKneeX, fKneeY, 8.0 * s, 6.6 * s, shorts);
-      drawRealisticSegment(fKneeX, fKneeY, fAnkleX, fAnkleY, 6.0 * s, 4.4 * s, skin);
-      drawRealisticSneaker(fAnkleX, fAnkleY, s, facingDir, 0.04);
+      // 2. Janm dwat (devan)
+      const rHipX = px + 9 * s, rHipY = py - 32 * s;
+      const rKneeX = rHipX + facingDir * stride * 0.35, rKneeY = py - 15 * s;
+      const rAnkleX = rHipX + facingDir * stride * 0.65, rAnkleY = py + 5 * s;
+      drawRealisticSegment(rHipX, rHipY, rKneeX, rKneeY, 8.2 * s, 6.8 * s, shorts);
+      drawRealisticSegment(rKneeX, rKneeY, rAnkleX, rAnkleY, 6.1 * s, 4.4 * s, skin);
+      drawRealisticSneaker(rAnkleX, rAnkleY, s, facingDir, 0.04);
 
-      // 3. Tòs atlèt (penchée lejèman vè poto baskèt la)
-      const lean = facingDir * (isShooting ? -0.08 : 0.12);
+      // 3. Do mayo vèt (moun k ap teleguide l wè do l + nimewo 23, li bay poto a fas)
       ctx.save();
-      ctx.translate(px, py - 50 * s);
-      ctx.rotate(lean);
-
-      const tg = ctx.createLinearGradient(-20 * s, -20 * s, 20 * s, 20 * s);
+      ctx.translate(px, py - 49 * s);
+      const tg = ctx.createLinearGradient(-22 * s, -20 * s, 22 * s, 20 * s);
       tg.addColorStop(0, jersey.hi);
       tg.addColorStop(0.5, jersey.mid);
       tg.addColorStop(1, jersey.lo);
 
       ctx.beginPath();
-      ctx.moveTo(-20 * s, -18 * s);
-      ctx.quadraticCurveTo(0, -23 * s, 20 * s, -18 * s);
-      ctx.lineTo(15 * s, 17 * s);
-      ctx.quadraticCurveTo(0, 21 * s, -15 * s, 17 * s);
+      ctx.moveTo(-22 * s, -18 * s);
+      ctx.quadraticCurveTo(0, -24 * s, 22 * s, -18 * s);
+      ctx.lineTo(16.5 * s, 17 * s);
+      ctx.quadraticCurveTo(0, 21 * s, -16.5 * s, 17 * s);
       ctx.closePath();
       ctx.fillStyle = tg;
       ctx.fill();
@@ -2298,83 +2288,75 @@
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
+      // Nimewo 23 sou do a
       ctx.fillStyle = "#f8fafc";
-      ctx.font = `800 ${Math.round(14 * s)}px 'Segoe UI', sans-serif`;
+      ctx.font = `800 ${Math.round(15 * s)}px 'Segoe UI', sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("23", 0, 2 * s);
+      ctx.fillText("23", 0, 1 * s);
       ctx.restore();
 
-      // 4. Bra dèyè (ekilib)
-      const bShX = px - facingDir * 16 * s, bShY = py - 63 * s;
-      const bElX = bShX - facingDir * 9 * s;
-      const bElY = isShooting ? bShY - 14 * s : bShY + 8 * s;
-      drawRealisticSegment(bShX, bShY, bElX, bElY, 5.8 * s, 4.7 * s, jersey);
-      drawRealisticSegment(bElX, bElY, leftHandTarget.x, leftHandTarget.y, 4.5 * s, 3.6 * s, skin);
+      // 4. Bra gòch (ekilib)
+      const lShX = px - 19 * s, lShY = py - 62 * s;
+      const lElX = lShX - 8 * s;
+      const lElY = isShooting ? lShY - 14 * s : lShY + 8 * s;
+      drawRealisticSegment(lShX, lShY, lElX, lElY, 5.8 * s, 4.7 * s, jersey);
+      drawRealisticSegment(lElX, lElY, leftHandTarget.x, leftHandTarget.y, 4.5 * s, 3.6 * s, skin);
       drawRealisticHand(leftHandTarget.x, leftHandTarget.y, s * 0.88, isShooting ? -1.0 : 0.2, 0.3, facingDir);
 
-      // 5. Kou + Tèt + Kaskèt (fas anfas poto baskèt la)
-      const headX = px + facingDir * 2 * s;
-      const headY = py - 83 * s - (isShooting ? 3 * s : 0);
-      drawRealisticSegment(px, py - 68 * s, headX, headY + 8 * s, 6.6 * s, 5.8 * s, skin);
+      // 5. Kou + Tèt de do / kaskèt vèt oryante vè panyen an (PA gen vizaj anfas moun k ap teleguide l)
+      const headX = px;
+      const headY = py - 81 * s - (isShooting ? 3 * s : 0);
+      drawRealisticSegment(px, py - 67 * s, headX, headY + 8 * s, 6.8 * s, 6.0 * s, skin);
 
       ctx.save();
-      const hg = ctx.createRadialGradient(headX - facingDir * 3 * s, headY - 4 * s, 2 * s, headX, headY, 14 * s);
-      hg.addColorStop(0, skin.hi);
-      hg.addColorStop(0.62, skin.mid);
-      hg.addColorStop(1, skin.lo);
+      const hg = ctx.createRadialGradient(headX, headY - 3 * s, 2 * s, headX, headY, 14 * s);
+      hg.addColorStop(0, skin.mid);
+      hg.addColorStop(0.65, skin.lo);
+      hg.addColorStop(1, "#2b1608");
       ctx.beginPath();
-      ctx.ellipse(headX, headY, 11.5 * s, 13 * s, facingDir * 0.06, 0, Math.PI * 2);
+      ctx.ellipse(headX, headY, 12.2 * s, 13 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = hg;
       ctx.fill();
-      ctx.strokeStyle = "#1b0e05";
+      ctx.strokeStyle = "#140a03";
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
-      // Je yo gade anfas poto baskèt la
-      ctx.fillStyle = "#111";
+      // Kaskèt vèt (kalòt + ti vizyè k ap gade anlè/vè poto a, pa gade kamera a)
       ctx.beginPath();
-      ctx.arc(headX + facingDir * 3.5 * s, headY - 0.5 * s, 1.4 * s, 0, Math.PI * 2);
-      ctx.arc(headX + facingDir * 8.2 * s, headY - 0.5 * s, 1.3 * s, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Kaskèt vèt oryante vè panyen an
-      ctx.beginPath();
-      ctx.ellipse(headX, headY - 6.5 * s, 12.2 * s, 7.6 * s, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(headX, headY - 5 * s, 12.8 * s, 8.2 * s, 0, Math.PI, Math.PI * 2);
       ctx.fillStyle = jersey.mid;
       ctx.fill();
       ctx.strokeStyle = "#0b2e19";
       ctx.lineWidth = 1.2 * s;
       ctx.stroke();
 
+      // Ti kwen vizyè a ki parèt sou kote panyen an (fas li bay poto a)
       ctx.beginPath();
-      ctx.moveTo(headX + facingDir * 2 * s, headY - 9.5 * s);
-      ctx.quadraticCurveTo(headX + facingDir * 15 * s, headY - 9.5 * s, headX + facingDir * 18 * s, headY - 6.2 * s);
-      ctx.quadraticCurveTo(headX + facingDir * 10 * s, headY - 5.2 * s, headX + facingDir * 2 * s, headY - 6.8 * s);
-      ctx.closePath();
+      ctx.ellipse(headX + facingDir * 4.5 * s, headY - 7 * s, 8.5 * s, 3.2 * s, facingDir * -0.18, 0, Math.PI * 2);
       ctx.fillStyle = jersey.lo;
       ctx.fill();
       ctx.restore();
 
-      // 6. Bra devan (pwopòsyon kontwole — pa janm twò long)
-      const fShX = px + facingDir * 16 * s, fShY = py - 63 * s;
+      // 6. Bra dwat k ap mate boul la (pwopòsyon nòmal, kontwole)
+      const rShX = px + 19 * s, rShY = py - 62 * s;
       const maxReach = 34 * s;
       let rTx = rightHandTarget.x;
       let rTy = rightHandTarget.y;
-      const dReach = Math.hypot(rTx - fShX, rTy - fShY);
+      const dReach = Math.hypot(rTx - rShX, rTy - rShY);
       if (dReach > maxReach) {
-        rTx = fShX + ((rTx - fShX) / dReach) * maxReach;
-        rTy = fShY + ((rTy - fShY) / dReach) * maxReach;
+        rTx = rShX + ((rTx - rShX) / dReach) * maxReach;
+        rTy = rShY + ((rTy - rShY) / dReach) * maxReach;
       }
 
-      const midX = (fShX + rTx) * 0.5;
-      const midY = (fShY + rTy) * 0.5;
+      const midX = (rShX + rTx) * 0.5;
+      const midY = (rShY + rTy) * 0.5;
       const elbowBend = isShooting ? -9 * s : 7 * s;
-      const fElX = midX - facingDir * (elbowBend * 0.45);
-      const fElY = midY + (isShooting ? -7 * s : 5 * s);
+      const rElX = midX + (elbowBend * 0.4);
+      const rElY = midY + (isShooting ? -7 * s : 4 * s);
 
-      drawRealisticSegment(fShX, fShY, fElX, fElY, 6.2 * s, 5.0 * s, jersey);
-      drawRealisticSegment(fElX, fElY, rTx, rTy, 4.8 * s, 3.8 * s, skin);
+      drawRealisticSegment(rShX, rShY, rElX, rElY, 6.2 * s, 5.0 * s, jersey);
+      drawRealisticSegment(rElX, rElY, rTx, rTy, 4.8 * s, 3.8 * s, skin);
 
       const palmAngle = isShooting ? -0.9 : (bounceWave < 0.25 ? 0.35 : -0.1);
       drawRealisticHand(rTx, rTy, s * 0.92, palmAngle, bounceWave > 0.7 ? 0.7 : 0.25, facingDir);
@@ -2398,16 +2380,16 @@
         const bounceWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
         const floorY = player.y + 11 * s;
         const palmRestY = py - 34 * s;
-        const dribbleBallX = player.x + facingDir * 24 * s;
+        const dribbleBallX = player.x + 25 * s;
         const dribbleBallY = floorY - bounceWave * (palmRestY - floorY);
 
         const rightHandTarget = player.isShooting
-          ? { x: player.x + facingDir * 26 * s, y: py - 92 * s }
+          ? { x: player.x + facingDir * 24 * s, y: py - 92 * s }
           : { x: dribbleBallX, y: dribbleBallY - 7 * s };
 
         const leftHandTarget = player.isShooting
-          ? { x: player.x + facingDir * 10 * s, y: py - 90 * s }
-          : { x: player.x - facingDir * 20 * s, y: py - 46 * s + Math.sin(frameCount * 0.22) * 4 * s };
+          ? { x: player.x - facingDir * 12 * s, y: py - 90 * s }
+          : { x: player.x - 22 * s, y: py - 46 * s + Math.sin(frameCount * 0.22) * 4 * s };
 
         drawUncle3D(player.x, py, s, bounceWave, player.isShooting, rightHandTarget, leftHandTarget, facingDir);
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
