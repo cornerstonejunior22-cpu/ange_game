@@ -693,15 +693,10 @@
     let workerLinkAccessible = true;
     let clientReferralLinkBlocked = false;
 
-    const playerImg = new Image();
-    let playerImgLoaded = false;
-    playerImg.onload = () => { playerImgLoaded = true; };
-    playerImg.src = "player_23.png";
-
     let player = { x: 0, y: 0, targetX: 0, targetY: 0, isShooting: false, jumpOffset: 0 };
     let ball = {
       x: 0, y: 0, isShot: false, isGoal: false, progress: 0,
-      dribbleOffset: 0, dribbleDir: 1,
+      dribblePhase: 0,
       arcHeight: 110, bounceVX: 0, bounceVY: 0
     };
     let frameCount = 0;
@@ -2132,9 +2127,157 @@
 
       const hoop = getHoopPosition();
       player.isShooting = true; ball.isShot = true; ball.isGoal = isGoal; ball.progress = 0;
-      ball.startX = player.x; ball.startY = player.y - 45;
+      ball.startX = player.x; ball.startY = player.y - 52;
       if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 110; ball.bounceVX = 0; ball.bounceVY = 0; }
       else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
+    }
+
+    // 3D SHADED CHARACTER + 2 HANDS + REAL DRIBBLE
+    function drawLimb3D(x1, y1, x2, y2, thickness, color, highlightColor) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = "rgba(0,0,0,0.45)";
+      ctx.lineWidth = thickness + 2.5;
+      ctx.stroke();
+
+      const grad = ctx.createLinearGradient(x1 - thickness, y1, x2 + thickness, y2);
+      grad.addColorStop(0, highlightColor || color);
+      grad.addColorStop(1, color);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = thickness;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHand3D(x, y, radius, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, 1, 0, 0, radius);
+      grad.addColorStop(0, "#b87a46");
+      grad.addColorStop(0.65, "#8d5524");
+      grad.addColorStop(1, "#532e10");
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * 1.15, radius * 0.9, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = "#2b1607";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawUncle3D(px, py, s, dribbleBounce, isShooting, rightHandTarget, leftHandTarget) {
+      const skinLight = "#c2844e";
+      const skinMid = "#8d5524";
+      const skinDark = "#4f2c11";
+      const jerseyLight = "#2ecc71";
+      const jerseyMid = "#147a3d";
+      const jerseyDark = "#094220";
+
+      // 1. Lonbraj 3D pwojete sou planche a
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(px, player.y + 14 * s, 32 * s, 11 * s, 0, 0, Math.PI * 2);
+      const shGrad = ctx.createRadialGradient(px, player.y + 14 * s, 2, px, player.y + 14 * s, 34 * s);
+      shGrad.addColorStop(0, "rgba(0,0,0,0.75)");
+      shGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shGrad;
+      ctx.fill();
+      ctx.restore();
+
+      const legSwing = isShooting ? 0.25 : Math.sin(frameCount * 0.28) * 0.35;
+
+      // 2. Janm gòch (aryè) + tenis 3D
+      const lHipX = px - 9 * s, lHipY = py - 34 * s;
+      const lFootX = lHipX - Math.sin(legSwing) * 14 * s, lFootY = py + 5 * s;
+      drawLimb3D(lHipX, lHipY, lFootX, lFootY, 9.5 * s, jerseyDark, jerseyMid);
+      drawLimb3D(lFootX, lFootY - 3 * s, lFootX + 11 * s, lFootY + 4 * s, 8 * s, "#cfd8dc", "#ffffff");
+
+      // 3. Janm dwat (avan) + tenis 3D
+      const rHipX = px + 9 * s, rHipY = py - 34 * s;
+      const rFootX = rHipX + Math.sin(legSwing) * 14 * s, rFootY = py + 8 * s;
+      drawLimb3D(rHipX, rHipY, rFootX, rFootY, 10 * s, jerseyMid, jerseyLight);
+      drawLimb3D(rFootX, rFootY - 3 * s, rFootX + 13 * s, rFootY + 4 * s, 8.5 * s, "#e0e0e0", "#ffffff");
+
+      // 4. Bra gòch 3D (pwoteksyon / balanse, oswa leve si l ap tire)
+      const lShoulderX = px - 19 * s, lShoulderY = py - 68 * s;
+      const lElbowX = isShooting ? lShoulderX - 10 * s : lShoulderX - 18 * s;
+      const lElbowY = isShooting ? lShoulderY - 22 * s : lShoulderY + 14 * s + dribbleBounce * 4;
+      drawLimb3D(lShoulderX, lShoulderY, lElbowX, lElbowY, 8 * s, skinMid, skinLight);
+      drawLimb3D(lElbowX, lElbowY, leftHandTarget.x, leftHandTarget.y, 7 * s, skinDark, skinLight);
+      drawHand3D(leftHandTarget.x, leftHandTarget.y, 6.2 * s, isShooting ? -0.6 : 0.3);
+
+      // 5. Tòs 3D (Jersey #23 ak volim silendrik)
+      ctx.save();
+      const torsoGrad = ctx.createLinearGradient(px - 22 * s, py - 76 * s, px + 22 * s, py - 32 * s);
+      torsoGrad.addColorStop(0, jerseyDark);
+      torsoGrad.addColorStop(0.35, jerseyLight);
+      torsoGrad.addColorStop(0.75, jerseyMid);
+      torsoGrad.addColorStop(1, jerseyDark);
+      ctx.beginPath();
+      ctx.roundRect(px - 20 * s, py - 76 * s, 40 * s, 44 * s, 11 * s);
+      ctx.fillStyle = torsoGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#ffd700";
+      ctx.lineWidth = 1.6 * s;
+      ctx.stroke();
+
+      // Nimewo 23
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.round(16 * s)}px 'Segoe UI', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("23", px, py - 50 * s);
+      ctx.restore();
+
+      // 6. Kou + Tèt 3D + Kas/Kaskèt
+      const headX = px + 1 * s;
+      const headY = py - 93 * s - (isShooting ? 3 * s : 0);
+      drawLimb3D(px, py - 75 * s, headX, headY + 10 * s, 11 * s, skinDark, skinLight);
+
+      ctx.save();
+      const headGrad = ctx.createRadialGradient(headX - 5 * s, headY - 5 * s, 2 * s, headX, headY, 16 * s);
+      headGrad.addColorStop(0, skinLight);
+      headGrad.addColorStop(0.65, skinMid);
+      headGrad.addColorStop(1, skinDark);
+      ctx.beginPath();
+      ctx.arc(headX, headY, 15 * s, 0, Math.PI * 2);
+      ctx.fillStyle = headGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#2b1607";
+      ctx.lineWidth = 1.5 * s;
+      ctx.stroke();
+
+      // Vizyè 3D
+      ctx.beginPath();
+      ctx.ellipse(headX + 6 * s, headY - 9 * s, 15 * s, 6 * s, -0.15, 0, Math.PI * 2);
+      ctx.fillStyle = "#0b5329";
+      ctx.fill();
+      ctx.strokeStyle = "#ffd700";
+      ctx.lineWidth = 1.2 * s;
+      ctx.stroke();
+
+      // Je + souri
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.arc(headX + 6 * s, headY - 1 * s, 2 * s, 0, Math.PI * 2);
+      ctx.arc(headX + 12 * s, headY - 1 * s, 1.8 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 7. Bra dwat 3D (men k ap mate boul la tout bon!)
+      const rShoulderX = px + 18 * s, rShoulderY = py - 68 * s;
+      const rElbowX = isShooting ? rShoulderX + 14 * s : rShoulderX + 20 * s;
+      const rElbowY = isShooting ? rShoulderY - 26 * s : (rShoulderY + rightHandTarget.y) * 0.5;
+      drawLimb3D(rShoulderX, rShoulderY, rElbowX, rElbowY, 8.5 * s, skinMid, skinLight);
+      drawLimb3D(rElbowX, rElbowY, rightHandTarget.x, rightHandTarget.y, 7.5 * s, skinDark, skinLight);
+      drawHand3D(rightHandTarget.x, rightHandTarget.y, 7 * s, isShooting ? -0.8 : 0.55);
     }
 
     function gameLoop() {
@@ -2146,79 +2289,42 @@
         player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 28 : Math.sin(frameCount * 0.14) * 3.5;
         let py = player.y - player.jumpOffset;
 
-        // AJISTEMAN: Ti tonton an pi gwo nèg + ap mate boul la ak men l
         const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-        const spriteW = isFullScreen ? 116 : 92;
-        const spriteH = isFullScreen ? 132 : 104;
-        const dribbleCycle = Math.sin(frameCount * 0.28);
-        const handBallX = player.x + (isFullScreen ? 36 : 28);
-        const handBallY = py - (isFullScreen ? 26 : 20) + (dribbleCycle * (isFullScreen ? 16 : 12));
+        const s = isFullScreen ? 1.28 : 1.0;
 
-        // Lonbraj pi laj anba pye l
-        ctx.beginPath();
-        ctx.ellipse(player.x, player.y + 16, spriteW * 0.34, 9, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-        ctx.fill();
+        // Reyèl rebondisman boul la sou planche a (0 = planche, 1 = wotè palm men an)
+        ball.dribblePhase = (ball.dribblePhase + 0.042) % 1;
+        const bounceWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
+        const floorY = player.y + 13 * s;
+        const palmRestY = py - 34 * s;
+        const dribbleBallX = player.x + 36 * s;
+        const dribbleBallY = floorY - bounceWave * (palmRestY - floorY);
 
-        // Pèsonaj Cornerstone Edumedia #23 pi gwo
-        if (playerImgLoaded) {
-          ctx.save();
-          ctx.translate(player.x, py - (spriteH * 0.42));
-          const scaleBoost = player.isShooting ? 1.12 : (1 + Math.abs(dribbleCycle) * 0.03);
-          ctx.scale(scaleBoost, scaleBoost);
-          ctx.beginPath();
-          ctx.arc(0, 0, spriteW * 0.48, 0, Math.PI * 2);
-          ctx.closePath();
-          ctx.clip();
-          ctx.drawImage(playerImg, -spriteW / 2, -spriteH / 2, spriteW, spriteH);
-          ctx.restore();
+        // 2 men yo swiv boul la reyèlman
+        const rightHandTarget = player.isShooting
+          ? { x: player.x + 34 * s, y: py - 108 * s }
+          : { x: dribbleBallX - 3 * s, y: dribbleBallY - 9 * s };
 
-          ctx.beginPath();
-          ctx.arc(player.x, py - (spriteH * 0.42), spriteW * 0.48, 0, Math.PI * 2);
-          ctx.strokeStyle = "#28a745";
-          ctx.lineWidth = 3;
-          ctx.stroke();
-        } else {
-          // Fallback pi gwo nèg si player_23.png poko chaje
-          ctx.fillStyle = "#fff"; ctx.fillRect(player.x - 14, py + 2, 10, 7); ctx.fillRect(player.x + 4, py + 2, 10, 7);
-          ctx.fillStyle = "#8d5524"; ctx.fillRect(player.x - 11, py - 22, 7, 24); ctx.fillRect(player.x + 4, py - 22, 7, 24);
-          ctx.fillStyle = "#0b6e2f"; ctx.fillRect(player.x - 15, py - 38, 30, 18);
-          ctx.fillStyle = "#198754"; ctx.fillRect(player.x - 14, py - 74, 28, 36);
-          ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.fillText("23", player.x - 8, py - 52);
-          ctx.beginPath(); ctx.arc(player.x, py - 87, 11, 0, Math.PI * 2); ctx.fillStyle = "#8d5524"; ctx.fill();
-        }
+        const leftHandTarget = player.isShooting
+          ? { x: player.x + 12 * s, y: py - 106 * s }
+          : { x: player.x - 24 * s, y: py - 46 * s + Math.sin(frameCount * 0.25) * 6 * s };
 
-        // Bra + men k ap mate boul la (oswa leve anlè lè l ap tire)
-        ctx.save();
-        ctx.strokeStyle = "#8d5524";
-        ctx.lineWidth = isFullScreen ? 7.5 : 6;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        if (player.isShooting) {
-          ctx.moveTo(player.x + 14, py - (isFullScreen ? 74 : 58));
-          ctx.lineTo(player.x + 28, py - (isFullScreen ? 112 : 92));
-        } else {
-          ctx.moveTo(player.x + 12, py - (isFullScreen ? 70 : 56));
-          ctx.lineTo(handBallX - 4, handBallY);
-        }
-        ctx.stroke();
-
-        // Palm men an sou boul la
-        const palmX = player.isShooting ? player.x + 28 : handBallX - 3;
-        const palmY = player.isShooting ? py - (isFullScreen ? 113 : 93) : handBallY - 3;
-        ctx.beginPath();
-        ctx.arc(palmX, palmY, isFullScreen ? 7.5 : 6, 0, Math.PI * 2);
-        ctx.fillStyle = "#8d5524";
-        ctx.fill();
-        ctx.restore();
+        drawUncle3D(player.x, py, s, bounceWave, player.isShooting, rightHandTarget, leftHandTarget);
 
         const hoop = getHoopPosition();
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
 
         if (!ball.isShot) {
-          ball.dribbleOffset += 0.25 * ball.dribbleDir;
-          if (ball.dribbleOffset > 1 || ball.dribbleOffset < 0) ball.dribbleDir *= -1;
-          drawBasketball(handBallX, handBallY, isFullScreen ? 12.5 : 10);
+          // Lonbraj boul la sou planche a lè l ap mate
+          const shadowScale = 0.35 + (1 - bounceWave) * 0.65;
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(dribbleBallX, floorY + 2 * s, 11 * s * shadowScale, 4 * s * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0,0,0,${0.25 + (1 - bounceWave) * 0.45})`;
+          ctx.fill();
+          ctx.restore();
+
+          drawBasketball(dribbleBallX, dribbleBallY, 11.5 * s);
         } else {
           ball.progress += 0.025;
           if (ball.progress <= 1) {
