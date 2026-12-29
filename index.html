@@ -2168,7 +2168,7 @@
       hg.addColorStop(0.65, skin.mid);
       hg.addColorStop(1, skin.lo);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 5.2 * s, 3.8 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 5.6 * s, 3.8 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = hg;
       ctx.fill();
       ctx.strokeStyle = "#160c05";
@@ -2240,50 +2240,68 @@
       ctx.restore();
     }
 
-    // Titonton #23: DO BAY NOU, KÒ KOUBI DEVAN VÈ PANYE A, 2 BRA NÒMAL
+    // Titonton #23: Pozisyon egzak croquis 1000245094.png (do bay nou, kò koubi devan vè panye a, 2 bra nòmal)
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
       const skin = { hi: "#c68652", mid: "#854d27", lo: "#42220d" };
       const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
       const shorts = { hi: "#16a34a", mid: "#15803d", lo: "#052e16" };
 
+      // Lonbraj anba pye
       ctx.save();
-      const sg = ctx.createRadialGradient(px, player.y + 12 * s, 2, px, player.y + 12 * s, 44 * s);
+      const sg = ctx.createRadialGradient(px, player.y + 12 * s, 2, px, player.y + 12 * s, 48 * s);
       sg.addColorStop(0, "rgba(0,0,0,0.68)");
       sg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sg;
       ctx.beginPath();
-      ctx.ellipse(px, player.y + 12 * s, 44 * s, 10 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, player.y + 12 * s, 48 * s, 10 * s, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      const lHipX = px - 12 * s, lHipY = py - 28 * s;
-      const lKneeX = px - 22 * s, lKneeY = py - 12 * s;
-      const lFootX = px - 26 * s, lFootY = py + 7 * s;
+      // Janm ouvè tankou croquis la (goch pi lwen/ekate, dwat pi pre boul la)
+      const lHipX = px - 13 * s, lHipY = py - 26 * s;
+      const lKneeX = px - 27 * s, lKneeY = py - 10 * s;
+      const lFootX = px - 36 * s, lFootY = py + 8 * s;
 
-      const rHipX = px + 12 * s, rHipY = py - 28 * s;
-      const rKneeX = px + 21 * s, rKneeY = py - 12 * s;
-      const rFootX = px + 24 * s, rFootY = py + 8 * s;
+      const rHipX = px + 11 * s, rHipY = py - 26 * s;
+      const rKneeX = px + 18 * s, rKneeY = py - 10 * s;
+      const rFootX = px + 21 * s, rFootY = py + 8 * s;
 
       drawLimbTube(lHipX, lHipY, lKneeX, lKneeY, 10.5 * s, 8.2 * s, shorts);
-      drawLimbTube(lKneeX, lKneeY, lFootX, lFootY, 6 * s, 4.6 * s, skin);
+      drawLimbTube(lKneeX, lKneeY, lFootX, lFootY, 6.2 * s, 4.7 * s, skin);
       drawSneakerBack(lFootX, lFootY, s * 0.96, -1);
 
       drawLimbTube(rHipX, rHipY, rKneeX, rKneeY, 10.5 * s, 8.2 * s, shorts);
-      drawLimbTube(rKneeX, rKneeY, rFootX, rFootY, 6 * s, 4.6 * s, skin);
+      drawLimbTube(rKneeX, rKneeY, rFootX, rFootY, 6.2 * s, 4.7 * s, skin);
       drawSneakerBack(rFootX, rFootY, s * 0.98, 1);
 
-      ctx.strokeStyle = "#f8fafc";
-      ctx.lineWidth = 2 * s;
-      ctx.beginPath();
-      ctx.moveTo(lHipX - 6.5 * s, lHipY + 2 * s);
-      ctx.lineTo(lKneeX - 5.5 * s, lKneeY + 2 * s);
-      ctx.moveTo(rHipX + 6.5 * s, rHipY + 2 * s);
-      ctx.lineTo(rKneeX + 5.5 * s, rKneeY + 2 * s);
-      ctx.stroke();
-
-      const torsoScaleY = isShooting ? 1.02 : 0.94;
+      // Chòt laj de do (koubi devan vè panye a)
       ctx.save();
-      ctx.translate(px, py - 46 * s);
+      ctx.translate(px, py - 26 * s);
+      const sgGrad = ctx.createLinearGradient(-23 * s, -9 * s, 23 * s, 11 * s);
+      sgGrad.addColorStop(0, shorts.hi);
+      sgGrad.addColorStop(0.55, shorts.mid);
+      sgGrad.addColorStop(1, shorts.lo);
+      ctx.beginPath();
+      ctx.moveTo(-21 * s, -9 * s);
+      ctx.lineTo(21 * s, -9 * s);
+      ctx.lineTo(25 * s, 8 * s);
+      ctx.lineTo(6 * s, 8 * s);
+      ctx.lineTo(0, 1 * s);
+      ctx.lineTo(-6 * s, 8 * s);
+      ctx.lineTo(-27 * s, 8 * s);
+      ctx.closePath();
+      ctx.fillStyle = sgGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.4 * s;
+      ctx.stroke();
+      ctx.restore();
+
+      // Kò / do mayo vèt (koubi devan panye a)
+      const torsoScaleY = isShooting ? 1.02 : 0.93;
+      const leanX = isShooting ? 0 : 3 * s;
+      ctx.save();
+      ctx.translate(px + leanX, py - 45 * s);
       ctx.scale(1, torsoScaleY);
 
       const tg = ctx.createLinearGradient(-26 * s, -22 * s, 26 * s, 20 * s);
@@ -2292,8 +2310,8 @@
       tg.addColorStop(1, jersey.lo);
 
       ctx.beginPath();
-      ctx.moveTo(-26 * s, -18 * s);
-      ctx.quadraticCurveTo(0, -24 * s, 26 * s, -18 * s);
+      ctx.moveTo(-25 * s, -18 * s);
+      ctx.quadraticCurveTo(0, -24 * s, 25 * s, -18 * s);
       ctx.lineTo(18 * s, 19 * s);
       ctx.lineTo(-18 * s, 19 * s);
       ctx.closePath();
@@ -2310,14 +2328,15 @@
       ctx.fillText("23", 0, 2 * s);
       ctx.restore();
 
-      const headX = px;
-      const headY = py - 73 * s - (isShooting ? 6 * s : 0);
-      drawLimbTube(px, py - 63 * s, headX, headY + 6 * s, 7 * s, 5.4 * s, skin);
+      // Tèt de do (koubi devan vè panye a, san figi ap gade nou)
+      const headX = px + (isShooting ? 0 : 5 * s);
+      const headY = py - 72 * s - (isShooting ? 6 * s : 0);
+      drawLimbTube(px + leanX * 0.6, py - 62 * s, headX, headY + 6 * s, 7 * s, 5.4 * s, skin);
 
       ctx.save();
       ctx.translate(headX, headY);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 12.2 * s, 12.6 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 12 * s, 12.5 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = "#161616";
       ctx.fill();
       ctx.strokeStyle = "#080808";
@@ -2326,27 +2345,30 @@
 
       ctx.fillStyle = skin.mid;
       ctx.beginPath();
-      ctx.ellipse(-12 * s, 1.5 * s, 2.3 * s, 4.1 * s, 0, 0, Math.PI * 2);
-      ctx.ellipse(12 * s, 1.5 * s, 2.3 * s, 4.1 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(-11.8 * s, 1.5 * s, 2.2 * s, 4 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(11.8 * s, 1.5 * s, 2.2 * s, 4 * s, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
+      // Ti mouvman ponyèt men dwat pou mate boul la (men an PA desann atè a!)
       const tapWave = Math.sin(ball.dribblePhase * Math.PI * 2) * 0.5 + 0.5;
-      const handTapOffset = bounceWave > 0.72 ? (bounceWave - 0.72) * 14 * s : 0;
+      const handTapOffset = bounceWave > 0.72 ? (bounceWave - 0.72) * 12 * s : 0;
 
-      const lShX = px - 23 * s, lShY = py - 58 * s;
-      const lElX = isShooting ? px - 30 * s : px - 33 * s;
-      const lElY = isShooting ? py - 74 * s : py - 45 * s + tapWave * 2 * s;
-      const lHandX = isShooting ? px - 16 * s : px - 27 * s;
-      const lHandY = isShooting ? py - 89 * s : py - 36 * s + tapWave * 2.5 * s;
-      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, isShooting ? -0.3 : -0.1);
+      // Bra goch nòmal (ekate sou kote pou pwoteje tankou croquis la)
+      const lShX = px - 22 * s, lShY = py - 57 * s;
+      const lElX = isShooting ? px - 30 * s : px - 34 * s;
+      const lElY = isShooting ? py - 74 * s : py - 43 * s + tapWave * 2 * s;
+      const lHandX = isShooting ? px - 16 * s : px - 29 * s;
+      const lHandY = isShooting ? py - 89 * s : py - 31 * s + tapWave * 2.5 * s;
+      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, isShooting ? -0.3 : -0.15);
 
-      const rShX = px + 23 * s, rShY = py - 58 * s;
-      const rElX = isShooting ? px + 30 * s : px + 34 * s;
-      const rElY = isShooting ? py - 76 * s : py - 44 * s - handTapOffset * 0.5;
-      const rHandX = isShooting ? px + 16 * s : px + 30 * s;
-      const rHandY = isShooting ? py - 91 * s : py - 33 * s - handTapOffset;
-      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, isShooting ? 0.3 : 0.15);
+      // Bra dwat nòmal (longè nòmal, panche vè boul la san l pa lonje jis atè)
+      const rShX = px + 22 * s, rShY = py - 57 * s;
+      const rElX = isShooting ? px + 30 * s : px + 35 * s;
+      const rElY = isShooting ? py - 76 * s : py - 42 * s - handTapOffset * 0.4;
+      const rHandX = isShooting ? px + 16 * s : px + 36 * s;
+      const rHandY = isShooting ? py - 91 * s : py - 29 * s - handTapOffset;
+      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, isShooting ? 0.3 : 0.35);
     }
 
     function drawCourtLines(hoop) {
@@ -2391,8 +2413,8 @@
 
         const ballRadius = 12 * s;
         const floorY = player.y + 20 * s;
-        const palmTopY = py - 24 * s;
-        const dribbleBallX = player.x + 30 * s;
+        const palmTopY = py - 22 * s;
+        const dribbleBallX = player.x + 36 * s;
         const dribbleBallY = floorY - bounceWave * (palmTopY - floorY);
 
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
