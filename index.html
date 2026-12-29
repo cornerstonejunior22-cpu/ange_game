@@ -706,7 +706,6 @@
     let myRequestUnsubscribe = null;
     let latestConfirmedUnsubscribe = null;
 
-    // 1 sèl bouyen pou chak jwè deziye nan sesyon an (menm si tout pozisyon aksesib)
     let hasScoredDesignatedGoal = false;
     let shotResultsHistory = [];
 
@@ -714,7 +713,6 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    // Revèy lokal offline-safe (300s = 240s rasanbleman + 60s tire)
     const OFFLINE_CYCLE_MS = (COLLECTING_DURATION_SEC + PLAYING_DURATION_SEC) * 1000;
     function computeOfflineClockSnapshot(nowMs = Date.now()) {
       const cycleIndex = Math.floor(nowMs / OFFLINE_CYCLE_MS) + 1;
@@ -755,6 +753,7 @@
     let currentWorkerId = localStorage.getItem('employee_doc_id') || "";
     let workerPhotoDataUrl = "";
     let workerCameraStream = null;
+    let lastGeneratedInviteId = null;
 
     let employeesCache = [];
     let employeeControlsCache = {};
@@ -993,7 +992,6 @@
     connectFirestoreClock();
     setInterval(updateClockTexts, 250);
 
-    // Kamera Anplwaye 📷
     async function openWorkerCamera() {
       const video = document.getElementById('w-camera-video');
       const preview = document.getElementById('w-photo-preview');
@@ -1566,12 +1564,68 @@
       document.getElementById('worker-page-' + tabNum).style.display = 'block';
     }
 
-    function generateNewWorkerLink() {
-      const baseUrl = window.location.href.split('?')[0];
-      const uniqueWorkerKey = "EMP-" + Math.floor(10000 + Math.random() * 90000);
-      document.getElementById('new-worker-link-input').value = baseUrl + "?role=worker&emp_key=" + uniqueWorkerKey + "&ref_emp=" + uniqueWorkerKey;
-      document.getElementById('new-client-share-link-input').value = buildClientShareUrl(uniqueWorkerKey);
-      document.getElementById('generated-link-box').style.display = 'block';
+    // Jenere vrè nouvo lyen anplwaye inik chak fwa + anrejistre nan Firestore
+    function generateUniqueEmployeeKey() {
+      const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      let randPart = "";
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        randPart = window.crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      } else {
+        randPart = (Math.random().toString(36).slice(2, 6) + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
+      }
+      return `EMP-${datePart}-${randPart}`;
+    }
+
+    async function generateNewWorkerLink() {
+      const btn = document.querySelector('#admin-page-2 button[onclick="generateNewWorkerLink()"]');
+      if (btn) {
+        btn.disabled = true;
+        btn.dataset.origText = btn.innerText;
+        btn.innerText = "⏳ Ap kreye nouvo lyen...";
+      }
+
+      try {
+        const baseUrl = window.location.href.split('?')[0];
+        let uniqueWorkerKey = generateUniqueEmployeeKey();
+
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const existingInvite = await db.collection("employee_invites").doc(uniqueWorkerKey).get();
+          const existingEmp = await db.collection("employees").where("employeeKey", "==", uniqueWorkerKey).limit(1).get();
+          if (!existingInvite.exists && existingEmp.empty) break;
+          uniqueWorkerKey = generateUniqueEmployeeKey();
+        }
+
+        await db.collection("employee_invites").doc(uniqueWorkerKey).set({
+          employeeKey: uniqueWorkerKey,
+          status: "issued",
+          codeIssuanceEnabled: true,
+          linkAccessEnabled: true,
+          usedByEmployeeDocId: null,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdAtMs: Date.now()
+        });
+
+        await db.collection("employee_controls").doc(uniqueWorkerKey).set({
+          employeeKey: uniqueWorkerKey,
+          codeIssuanceEnabled: true,
+          linkAccessEnabled: true,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        lastGeneratedInviteId = uniqueWorkerKey;
+
+        document.getElementById('new-worker-link-input').value =
+          baseUrl + "?role=worker&emp_key=" + encodeURIComponent(uniqueWorkerKey) + "&ref_emp=" + encodeURIComponent(uniqueWorkerKey);
+        document.getElementById('new-client-share-link-input').value = buildClientShareUrl(uniqueWorkerKey);
+        document.getElementById('generated-link-box').style.display = 'block';
+      } catch (err) {
+        alert("Erè pandan kreyasyon lyen anplwaye a: " + (err && err.message ? err.message : err));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = btn.dataset.origText || "➕ Klike La Pou w Kreye yon Nouvo Lyen Anplwaye";
+        }
+      }
     }
 
     function copyGeneratedWorkerLink() { navigator.clipboard.writeText(document.getElementById('new-worker-link-input').value); alert("Lyen Espace Travay Anplwaye a kopye!"); }
@@ -1799,7 +1853,6 @@
       db.collection("payment_requests").onSnapshot((snapshot) => {
         allRequestsCache = [];
         snapshot.forEach(doc => allRequestsCache.push({ id: doc.id, data: doc.data() }));
-        // Pwopriyetè a wè TOUT demann kliyan yo (lyen pwopriyetè + lyen chak anplwaye)
         const container = document.getElementById('admin-requests-list');
         container.innerHTML = "";
         if (allRequestsCache.length === 0) container.innerHTML = '<p style="color: #888;">Pa gen okenn demann pou kounye a.</p>';
@@ -1923,7 +1976,7 @@
       if (!lastName || !firstName || !idNum || !phone || !address) { alert("Ranpli Nom, Prénom, NIF/CIN, Tel ak Adresse!"); return; }
       if (!workerPhotoDataUrl) { alert("Pran oswa chwazi foto vizaj ou ak bouton Kamera 📷 anvan ou soumèt!"); return; }
       const fullName = `${firstName} ${lastName}`.trim();
-      const assignedKey = (urlParams.get('emp_key') || localStorage.getItem('employee_key') || ("EMP-" + Math.floor(10000 + Math.random() * 90000))).trim();
+      const assignedKey = (urlParams.get('emp_key') || localStorage.getItem('employee_key') || generateUniqueEmployeeKey()).trim();
       localStorage.setItem('employee_key', assignedKey);
       const docRef = await db.collection("employees").add({
         lastName, firstName, fullName, phone, address, idNumber: idNum,
@@ -1931,6 +1984,12 @@
         status: "ON", codeIssuanceEnabled: true, linkAccessEnabled: true,
         timestamp: firebase.firestore.FieldValue.serverTimestamp()
       });
+      await db.collection("employee_invites").doc(assignedKey).set({
+        employeeKey: assignedKey,
+        status: "registered",
+        usedByEmployeeDocId: docRef.id,
+        registeredAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
       currentWorkerId = docRef.id;
       localStorage.setItem('employee_doc_id', currentWorkerId);
       checkWorkerAccess();
@@ -1960,7 +2019,6 @@
         let hasAny = false;
         snapshot.forEach(doc => {
           const data = doc.data();
-          // Izolasyon strik: anplwaye wè sèlman demann kliyan ki pase sou lyen pa l
           if ((data.referralEmployeeId || "").trim() === empKey) {
             hasAny = true;
             const card = document.createElement('div'); card.className = "admin-group-card";
@@ -2318,7 +2376,6 @@
         (forceWinnersEnabled && exactCount >= 1) ||
         (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode);
 
-      // Règ 1 BOUYEN sèlman: depi l fin fè bouyen an, nenpòt lòt pozisyon li chwazi apre pa ka fè l fè 3 bouyen
       let isGoal = false;
       if (isDesignatedWinner && !hasScoredDesignatedGoal) {
         isGoal = true;
