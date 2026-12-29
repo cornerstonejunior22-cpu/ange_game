@@ -2259,8 +2259,28 @@
       ctx.restore();
     }
 
-    // Titonton anime de do (anfas panyen an): zepòl yo sèlman parèt lè l ap jwe; bra yo leve anlè konplè sèlman lè l ap tire
-    function drawUncleBackView(px, py, s, bounceWave, isShooting, ballX, ballTopY) {
+    // Bra dwat devan kò a ki ap bat boul la (pa gen bra dèyè)
+    function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
+      if (isShooting) return;
+      const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
+      const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
+      const torsoY = py - 54 * s + breathe * 0.4;
+
+      const shX = px + 24 * s;
+      const shY = torsoY - 14 * s;
+
+      // Men an kontak ak tèt boul la (oswa pi wo lè boul la rebondi ba)
+      const handX = ballX - ballRadius * 0.25;
+      const handY = ballY - ballRadius * 0.72;
+
+      const elX = (shX + handX) * 0.5 + 8 * s;
+      const elY = (shY + handY) * 0.5 - (6 * (1 - bounceWave)) * s;
+
+      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
+    }
+
+    // Titonton anime de do (anfas panyen an): zepòl gòch sèlman (pa gen bra dèyè); bra dwat ap bat boul la devan l
+    function drawUncleBackView(px, py, s, bounceWave, isShooting) {
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
       const shorts = { hi: "#16a34a", mid: "#15803d", lo: "#052e16" };
@@ -2336,26 +2356,18 @@
       ctx.stroke();
       ctx.restore();
 
-      // 3) Zepòl sèlman lè l PA ap tire (pa gen bra dèyè)
+      // 3) Zepòl gòch sèlman lè l PA ap tire (pa gen bra dèyè)
       const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
       if (!isShooting) {
         ctx.save();
         ctx.translate(px, torsoY);
-        const shGrad = ctx.createLinearGradient(-32 * s, -22 * s, 32 * s, -8 * s);
+        const shGrad = ctx.createLinearGradient(-32 * s, -22 * s, 0, -8 * s);
         shGrad.addColorStop(0, skin.hi);
         shGrad.addColorStop(0.6, skin.mid);
         shGrad.addColorStop(1, skin.lo);
 
         ctx.beginPath();
         ctx.ellipse(-25 * s, -16 * s, 9.5 * s, 7.2 * s, -0.25, 0, Math.PI * 2);
-        ctx.fillStyle = shGrad;
-        ctx.fill();
-        ctx.strokeStyle = "#120904";
-        ctx.lineWidth = 1.7 * s;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(25 * s, -16 * s, 9.5 * s, 7.2 * s, 0.25, 0, Math.PI * 2);
         ctx.fillStyle = shGrad;
         ctx.fill();
         ctx.strokeStyle = "#120904";
@@ -2487,13 +2499,13 @@
         const ballRadius = 13.5 * s;
         const floorY = player.y + 18 * s;
         const maxCenterY = floorY - ballRadius;
-        const minCenterY = (py - 32 * s) + ballRadius;
-        const dribbleBallX = player.x + 44 * s;
+        const minCenterY = (py - 28 * s) + ballRadius;
+        // Boul la devan dwat titonton an (pa dèyè zòrèy la)
+        const dribbleBallX = player.x + 34 * s;
         const dribbleBallY = maxCenterY - bounceWave * (maxCenterY - minCenterY);
-        const ballTopY = dribbleBallY - ballRadius;
 
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
-        drawUncleBackView(player.x, py, s, bounceWave, player.isShooting, dribbleBallX, ballTopY);
+        drawUncleBackView(player.x, py, s, bounceWave, player.isShooting);
 
         if (!ball.isShot) {
           if (bounceWave < 0.55) {
@@ -2520,6 +2532,7 @@
 
           const squash = bounceWave < 0.08 ? (0.08 - bounceWave) * 3.5 : 0;
           drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
+          drawDribblingRightArmFront(player.x, py, s, bounceWave, player.isShooting, dribbleBallX, dribbleBallY, ballRadius);
         } else {
           ball.progress += 0.025;
           if (ball.progress <= 1) {
