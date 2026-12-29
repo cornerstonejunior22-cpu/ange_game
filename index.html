@@ -175,6 +175,20 @@
       background: #111; z-index: 9998; padding: 15px; overflow-y: auto; text-align: left;
     }
 
+    .camera-box {
+      width: 140px; height: 140px; margin: 10px auto;
+      border: 2px dashed #00ffcc; border-radius: 14px;
+      background: #0b0b0b; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; position: relative;
+    }
+    .camera-box video, .camera-box img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .emp-avatar-thumb {
+      width: 68px; height: 68px; border-radius: 10px;
+      object-fit: cover; border: 2px solid #00ffcc; float: right; margin-left: 10px;
+    }
+
     #winner-banner-modal {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: rgba(0, 0, 0, 0.94); z-index: 10020; align-items: center; justify-content: center; padding: 15px; overflow-y: auto;
@@ -237,60 +251,57 @@
     </div>
   </div>
 
+  <!-- ESPAS ANPLWAYE (IZOLE — KLIYAN PA KA WÈ L) -->
   <div id="worker-screen">
-    <h3 style="color:#ffd700; margin-bottom:10px;">Espace Travay Anplwaye a Distans</h3>
+    <h3 style="color:#ffd700; margin-bottom:10px;">Espace Travay Anplwaye</h3>
+
     <div id="worker-signup-form" class="admin-group-card">
-      <div class="group-title">Enfòmasyon Pèsonèl Anplwaye</div>
-      <input type="text" id="w-fullname" class="input-field" placeholder="Non ak Prénom">
-      <input type="text" id="w-phone" class="input-field" placeholder="+509xxxxxxxx">
-      <input type="text" id="w-address" class="input-field" placeholder="Adrès Ou">
-      <input type="text" id="w-id" class="input-field" placeholder="NIF oswa CIN">
-      <button class="btn-action" style="margin-top:10px;" onclick="registerEmployee()">Enregistre</button>
+      <div class="group-title">Aktivasyon Kont Anplwaye (Obligatwa Anvan Pataje)</div>
+      <input type="text" id="w-lastname" class="input-field" placeholder="Nom">
+      <input type="text" id="w-firstname" class="input-field" placeholder="Prénom">
+      <input type="text" id="w-id" class="input-field" placeholder="NIF / CIN">
+      <input type="text" id="w-phone" class="input-field" placeholder="Tel (+509xxxxxxxx)">
+      <input type="text" id="w-address" class="input-field" placeholder="Adresse">
+
+      <div class="camera-box" id="worker-camera-box">
+        <video id="worker-video" autoplay playsinline style="display:none;"></video>
+        <img id="worker-photo-preview" alt="Foto Anplwaye" style="display:none;">
+        <span id="worker-camera-placeholder" style="font-size:11px; color:#aaa; padding:6px;">Ti kare vizaj ou</span>
+      </div>
+      <canvas id="worker-photo-canvas" width="240" height="240" style="display:none;"></canvas>
+      <input type="file" id="worker-photo-file" accept="image/*" capture="user" style="display:none;" onchange="handleWorkerFilePhoto(event)">
+
+      <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:8px;">
+        <button type="button" class="btn-pay" style="background:#007bff;" onclick="openWorkerCamera()">📷 Kamera</button>
+        <button type="button" class="btn-pay" style="background:#28a745; display:none;" id="btn-capture-worker-photo" onclick="captureWorkerPhoto()">📸 Pran Foto</button>
+      </div>
+
+      <button class="btn-action" style="margin-top:6px; width:100%;" onclick="registerEmployee()">Soumèt Enfòmasyon & Foto</button>
     </div>
 
     <div id="worker-dashboard" style="display:none;">
       <div class="admin-group-card" style="border-color:#00ffcc; background:#142222; margin-bottom:12px;">
-        <div style="font-size:12px; color:#00ffcc; margin-bottom:6px;">
-          ID Anplwaye : <b id="worker-active-key-label">---</b>
+        <img id="worker-dash-photo" class="emp-avatar-thumb" alt="Foto" style="display:none;">
+        <div style="font-size:12px; color:#00ffcc; margin-bottom:4px;">
+          Anplwaye : <b id="worker-dash-name">---</b> | ID : <b id="worker-active-key-label">---</b>
         </div>
-        <div style="font-size:11px; color:#ccc; margin-bottom:4px;">Lyen Pataje pou Kliyan (mete l sou paj jwèt la) :</div>
+        <div style="font-size:11px; color:#ccc; margin-bottom:4px;">Lyen Pataje pou Kliyan Ou Yo :</div>
         <input type="text" id="worker-client-share-link" class="input-field" readonly style="width:100%; font-size:11px; margin:4px 0 6px 0; color:#ffd700;">
         <button class="btn-pay" style="background:#007bff; width:100%; padding:8px; font-size:12px;" onclick="copyWorkerClientShareLink()">📋 Kopye Lyen Pataje pou Kliyan</button>
       </div>
 
       <div id="worker-code-disabled-notice" style="display:none; background:#3a2200; border:1px solid #ff8c00; color:#ffd700; padding:8px 10px; border-radius:8px; font-size:12px; margin-bottom:10px;">
-        🔒 Bouton bay kòd la dezaktive pa pwopriyetè a pou kont ou kounye a.
+        🔒 Bouton debloke/voye kòd la dezaktive pa pwopriyetè a pou kont ou kounye a.
       </div>
 
-      <div style="margin-bottom: 12px;">
-        <button class="admin-tab-btn active" id="worker-tab-1" onclick="switchWorkerTab(1)">Paj 1: Demann & Valide</button>
-        <button class="admin-tab-btn" id="worker-tab-2" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchWorkerTab(2)">📜 Paj 2: Istorik Moun Valide</button>
-      </div>
-
-      <div id="worker-page-1">
-        <h4 style="color:#fff; margin-bottom:10px;">Lis Demann Kòd pou Valide (Lyen Anplwaye Ou):</h4>
-        <div id="worker-requests-list">
-          <p style="color:#aaa;">N ap chaje demann yo...</p>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:10px;">
-          <h4 style="color:#00ffcc;">Moun Ou Fin Valide Kòd Yo:</h4>
-          <button class="btn-pay" style="background:#007bff;" onclick="sendValidatedToWorkerHistory()">📦 Voye tout nan Istorik</button>
-        </div>
-        <div id="worker-validated-list">
-          <p style="color:#888;">Pa gen moun ki valide ankò.</p>
-        </div>
-      </div>
-
-      <div id="worker-page-2" style="display:none;">
-        <h4 style="color:#00ffcc; margin-bottom:10px;">📜 Istorik Moun Ou Valide Yo:</h4>
-        <div id="worker-history-list">
-          <p style="color:#888;">Pa gen achiv nan istorik la.</p>
-        </div>
+      <h4 style="color:#fff; margin-bottom:10px;">Demann Kòd Kliyan Ou Yo (Debloke & Voye Kòd):</h4>
+      <div id="worker-requests-list">
+        <p style="color:#aaa;">N ap chaje demann yo...</p>
       </div>
     </div>
   </div>
 
+  <!-- PAJ KLIYAN (SÈLMAN PAJ JWÈT LA) -->
   <div id="main-app-content">
     <div id="setup-screen">
       <img src="logo.png" onerror="this.src='https://placehold.co/90x90/ffd700/000?text=ANG';" alt="Logo" class="header-logo" id="app-logo" onclick="handleSecretClick()">
@@ -374,7 +385,7 @@
     <h3 style="color: #ffd700; margin-bottom: 15px;">Panèl Sekrè Pwopriyetè</h3>
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1a170a;">
-      <div class="group-title">⏱️ Revèy Senkronize (4 Min Rasanbleman / 1 Min Tire)</div>
+      <div class="group-title">⏱️ Revèy Senkronize & Offline (4 Min Rasanbleman / 1 Min Tire)</div>
       <div style="font-size:12px; color:#ccc; margin-bottom:8px;">
         Sesyon Nimewo : <b style="color:#ffd700;">#<span id="admin-cycle-num">1</span></b> |
         Faz Aktyèl : <b style="color:#00ffcc;"><span id="admin-clock-phase">RASANBLEMAN (4 MIN)</span></b> |
@@ -387,16 +398,16 @@
     </div>
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1c190d;">
-      <div class="group-title">🏆 Rezilta Gayan Sesyon an (Tout 3 Gwoup yo)</div>
+      <div class="group-title">🏆 Rezilta Gayan (Rete La Jiskaske Ou Konfime Pèman)</div>
       <div id="admin-winner-quick-summary" style="font-size: 12px; color: #ddd;">
-        Pa gen gayan detekte pou kounye a.
+        Pa gen gayan k ap tann peman pou kounye a.
       </div>
     </div>
 
     <div class="admin-group-card" style="border-color: #00ffcc; background: #112420;">
-      <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (BOUYEN Reyèl)</div>
+      <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (1 Sèl Bouyen Reyèl)</div>
       <p style="font-size:11px; color:#ccc; margin-bottom:8px;">
-        Depi w aktive bouton sa a epi w mete kantite moun ou vle genyen, jwè ki nan sesyon an ap fè <b>BOUYEN</b> tout bon vre (menm si gen <b>1 sèl</b> jwè).
+        Depi w aktive l, jwè deziye a fè <b>1 bouyen</b>; apre bouyen sa a, lòt pozisyon yo pa ka fè 3 bouyen ankò.
       </p>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <button id="toggle-force-winners-btn" type="button" class="btn-pay" style="background:#555; padding:9px 12px; flex:1; min-width:170px;" onclick="toggleForceWinnersEnabled()">
@@ -425,11 +436,11 @@
     </div>
 
     <div style="margin-bottom: 10px;">
-      <button class="admin-tab-btn active" id="tab-btn-1" onclick="switchAdminTab(1)">Paj 1: Finans & Demann Pwopriyetè</button>
-      <button class="admin-tab-btn" id="tab-btn-2" onclick="switchAdminTab(2)">Paj 2: Jesyon Anplwaye</button>
+      <button class="admin-tab-btn active" id="tab-btn-1" onclick="switchAdminTab(1)">Paj 1: Finans & Tout Demann Kliyan</button>
+      <button class="admin-tab-btn" id="tab-btn-2" onclick="switchAdminTab(2)">Paj 2: Jesyon Anplwaye & Foto</button>
       <button class="admin-tab-btn" id="tab-btn-4" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchAdminTab(4)">👤 Paj Inik Chak Anplwaye</button>
-      <button class="admin-tab-btn" id="tab-btn-3" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchAdminTab(3)">📜 Gade Istorik</button>
-      <button class="admin-tab-btn" style="background:#007bff; color:#fff; border-color:#00ffcc;" onclick="moveToHistory()">📦 Voye nan Istorik</button>
+      <button class="admin-tab-btn" id="tab-btn-3" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchAdminTab(3)">📜 Istorik Demann</button>
+      <button class="admin-tab-btn" style="background:#007bff; color:#fff; border-color:#00ffcc;" onclick="moveToHistory()">📦 Voye Demann nan Istorik</button>
     </div>
 
     <div id="admin-page-1">
@@ -441,7 +452,6 @@
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p1250-players-count">0</span></b> | Total Antre: <b><span id="p1250-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p1250-owner-acc">0</span> Gdes</b></div>
         <div>Avantaj Pwopriyetè Sesyon: <b style="color:#00ffcc;"><span id="p1250-owner-fixed">0</span> Gdes</b> | Gayan: <b style="color:#ffd700;"><span id="p1250-winner-curr">0</span> Gdes</b></div>
-        <div id="p1250-designated-badge" style="font-size:11px; color:#00ffcc; margin-top:4px;"></div>
       </div>
 
       <div class="admin-group-card">
@@ -452,7 +462,6 @@
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p250-players-count">0</span></b> | Total Antre: <b><span id="p250-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p250-owner-acc">0</span> Gdes</b></div>
         <div>Avantaj Pwopriyetè Sesyon: <b style="color:#00ffcc;"><span id="p250-owner-fixed">0</span> Gdes</b> | Gayan: <b style="color:#ffd700;"><span id="p250-winner-curr">0</span> Gdes</b></div>
-        <div id="p250-designated-badge" style="font-size:11px; color:#00ffcc; margin-top:4px;"></div>
       </div>
 
       <div class="admin-group-card">
@@ -463,11 +472,10 @@
         <div style="font-size:12px; color:#ccc;">Jwè nan sesyon: <b style="color:#ffd700;"><span id="p100-players-count">0</span></b> | Total Antre: <b><span id="p100-total-pot">0</span> Gdes</b></div>
         <div style="margin-top: 6px;">Total Pwopriyetè Akimile (Rezèv): <b style="color:#28a745;"><span id="p100-owner-acc">0</span> Gdes</b></div>
         <div>Avantaj Pwopriyetè Sesyon: <b style="color:#00ffcc;"><span id="p100-owner-fixed">0</span> Gdes</b> | Gayan: <b style="color:#ffd700;"><span id="p100-winner-curr">0</span> Gdes</b></div>
-        <div id="p100-designated-badge" style="font-size:11px; color:#00ffcc; margin-top:4px;"></div>
       </div>
 
       <div class="admin-group-card" style="border-color: #ff4500;">
-        <div class="group-title" style="color: #ff4500;">Chwa Manyèl Pwopriyetè (Depase Chwa Sistèm nan)</div>
+        <div class="group-title" style="color: #ff4500;">Chwa Manyèl Pwopriyetè</div>
         <input type="text" id="forced-winner-name" class="input-field" placeholder="Non moun ou vle fè genyen an (opsyonèl)">
         <input type="text" id="forced-winner-phone" class="input-field" placeholder="+509xxxxxxxx">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -476,41 +484,37 @@
         </div>
       </div>
 
-      <h4 style="color: #fff; margin-bottom: 10px;">Demann Kòd & Peman Ganyan (Lyen Pwopriyetè):</h4>
+      <h4 style="color: #fff; margin-bottom: 10px;">Tout Demann Kòd Kliyan (Pwopriyetè + Chak Anplwaye):</h4>
       <div id="admin-requests-list">
         <p style="color: #aaa;">N ap chaje demann yo...</p>
       </div>
 
       <div class="admin-group-card" style="border-color:#28a745; margin-top:15px;">
-        <div class="group-title" style="color:#28a745;">💰 Tout Gayan pou Peye & Istorik Gayan (Prèv Pèmanan)</div>
+        <div class="group-title" style="color:#28a745;">📜 Istorik Pèman Gayan (Konfime)</div>
         <div id="admin-winners-history-list">
-          <p style="color:#888;">N ap chaje istorik gayan yo...</p>
+          <p style="color:#888;">N ap chaje istorik pèman yo...</p>
         </div>
       </div>
     </div>
 
     <div id="admin-page-2" style="display:none;">
-      <h4 style="color:#ffd700; margin-bottom:10px;">Jesyon ak Jenewatè Lyen Anplwaye:</h4>
+      <h4 style="color:#ffd700; margin-bottom:10px;">Jenewatè Lyen Anplwaye:</h4>
       <div style="background:#222; padding:12px; border-radius:10px; margin-bottom:15px; border:1px solid #ffd700; text-align:center;">
-        <button class="btn-action" style="font-size:14px; width:100%;" onclick="generateNewWorkerLink()">➕ Klike La Pou w Kreye yon Nouvo Lyen Anplwaye</button>
+        <button class="btn-action" style="font-size:14px; width:100%;" onclick="generateNewWorkerLink()">➕ Kreye Nouvo Lyen Anplwaye</button>
         <div id="generated-link-box" style="display:none; margin-top:12px; text-align:left;">
-          <div style="font-size:11px; color:#00ffcc; margin-bottom:3px;">1. Lyen Espace Travay Anplwaye :</div>
+          <div style="font-size:11px; color:#00ffcc; margin-bottom:3px;">Lyen Pou Voye Bay Anplwaye a :</div>
           <input type="text" id="new-worker-link-input" class="input-field" readonly style="width:100%; font-size:11px; margin-top:2px; color:#ffd700;">
           <button class="btn-pay" style="background:#007bff; width:100%; margin-top:4px; font-size:12px; padding:7px;" onclick="copyGeneratedWorkerLink()">📋 Kopye Lyen Anplwaye</button>
-
-          <div style="font-size:11px; color:#00ffcc; margin-top:10px; margin-bottom:3px;">2. Lyen Pataje pou Kliyan (Paj Jwèt) :</div>
-          <input type="text" id="new-client-share-link-input" class="input-field" readonly style="width:100%; font-size:11px; margin-top:2px; color:#00ffcc;">
-          <button class="btn-pay" style="background:#28a745; width:100%; margin-top:4px; font-size:12px; padding:7px;" onclick="copyGeneratedClientShareLink()">📋 Kopye Lyen Pataje pou Kliyan</button>
         </div>
       </div>
-      <h4 style="color:#fff; margin-bottom:10px;">Lis Anplwaye ki Anrejistre yo:</h4>
+      <h4 style="color:#fff; margin-bottom:10px;">Lis Anplwaye ki Anrejistre (Avèk Foto):</h4>
       <div id="employees-list-container">
         <p style="color:#888;">Pa gen anplwaye.</p>
       </div>
     </div>
 
     <div id="admin-page-4" style="display:none;">
-      <h4 style="color:#00ffcc; margin-bottom:10px;">👤 Paj Inik Chak Anplwaye (Kontwòl Pwopriyetè)</h4>
+      <h4 style="color:#00ffcc; margin-bottom:10px;">👤 Paj Inik Chak Anplwaye</h4>
       <div class="emp-page-nav">
         <button class="btn-pay" style="background:#333;" onclick="stepEmployeePage(-1)">⬅️ Paj Anvan</button>
         <div id="emp-page-pills" style="display:flex; gap:6px; flex-wrap:wrap; flex:1; justify-content:center;"></div>
@@ -523,7 +527,7 @@
 
     <div id="admin-page-3" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h4 style="color:#00ffcc;">📜 Achiv Done Istorik yo:</h4>
+        <h4 style="color:#00ffcc;">📜 Achiv Done Istorik Demann yo:</h4>
         <button class="btn-clear-group" style="background:#dc3545; padding:6px 10px; font-size:11px;" onclick="clearAllHistory()">🗑️ Efase Tout Istorik</button>
       </div>
       <div id="admin-history-list">
@@ -542,7 +546,7 @@
 
   <div id="admin-winner-banner-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.94); z-index: 10060; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;">
     <div class="winner-box">
-      <h2 style="color: #ffd700; margin-bottom: 10px; text-align: center;">🏆 PAJ GAYAN — PEMAN 🏆</h2>
+      <h2 style="color: #ffd700; margin-bottom: 10px; text-align: center;">🏆 KONFIME PÈMAN GAYAN 🏆</h2>
       <div class="winner-detail-row"><b>NON GAYAN :</b> <span style="color: #00ffcc;" id="admin-winner-name-display">---</span></div>
       <div class="winner-detail-row"><b>KÒD LI :</b> <span style="color: #ffd700;" id="admin-winner-code-display">---</span></div>
       <div class="winner-detail-row"><b>Tel :</b> <span style="color: #fff;" id="admin-winner-phone-display">---</span></div>
@@ -551,13 +555,8 @@
         <b>KANTITE KÒB LI GAGNE (AN NONB) :</b> <span style="color: #00ffcc;" id="admin-winner-amount-words-display">De Mil Gourdes</span>
       </div>
       <div class="winner-detail-row"><b>Gwoup :</b> <span id="admin-winner-group-display">---</span> Gdes</div>
-      <div id="admin-winner-paid-status" style="text-align: center; margin-bottom: 8px;"></div>
-
-      <div class="winner-detail-row" style="font-size:12px; color:#00ffcc; text-align:center;">
-        💳 Peman gayan fèt dirèkteman via lajan nan men / kont mobil ou, apre sa klike sou konfimasyon anba a.
-      </div>
-      <button class="btn-action" style="margin-top: 10px; width: 100%; background: #28a745; color: #fff;" onclick="payWinnerAndReset()">Konfime Gayan Sa a Peye ✓</button>
-      <button class="btn-action" style="margin-top: 10px; width: 100%; background: #dc3545; color: #fff;" onclick="document.getElementById('admin-winner-banner-modal').style.display='none'">Fèmen Paj Gayan an</button>
+      <button class="btn-action" style="margin-top: 10px; width: 100%; background: #28a745; color: #fff;" onclick="payWinnerAndReset()">Konfime Pèman & Voye nan Istorik ✓</button>
+      <button class="btn-action" style="margin-top: 10px; width: 100%; background: #dc3545; color: #fff;" onclick="document.getElementById('admin-winner-banner-modal').style.display='none'">Fèmen (Rete ap Tann)</button>
     </div>
   </div>
 
@@ -603,6 +602,7 @@
 
     const COLLECTING_DURATION_SEC = 240;
     const PLAYING_DURATION_SEC = 60;
+    const TOTAL_CYCLE_SEC = COLLECTING_DURATION_SEC + PLAYING_DURATION_SEC;
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -645,7 +645,61 @@
       const shareInput = document.getElementById('worker-client-share-link');
       if (!shareInput || !shareInput.value) return;
       navigator.clipboard.writeText(shareInput.value);
-      alert("Lyen Pataje pou Kliyan an kopye! Voye l bay kliyan w yo pou yo antre sou paj jwèt la.");
+      alert("Lyen Pataje pou Kliyan an kopye!");
+    }
+
+    // Kamera Anplwaye
+    let workerCameraStream = null;
+    let workerPhotoDataUrl = "";
+
+    async function openWorkerCamera() {
+      const video = document.getElementById('worker-video');
+      const preview = document.getElementById('worker-photo-preview');
+      const placeholder = document.getElementById('worker-camera-placeholder');
+      const captureBtn = document.getElementById('btn-capture-worker-photo');
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          workerCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+          video.srcObject = workerCameraStream;
+          video.style.display = "block";
+          preview.style.display = "none";
+          placeholder.style.display = "none";
+          captureBtn.style.display = "inline-block";
+          return;
+        }
+      } catch (e) {}
+      document.getElementById('worker-photo-file').click();
+    }
+
+    function captureWorkerPhoto() {
+      const video = document.getElementById('worker-video');
+      const canvas = document.getElementById('worker-photo-canvas');
+      const preview = document.getElementById('worker-photo-preview');
+      const ctxCam = canvas.getContext('2d');
+      ctxCam.drawImage(video, 0, 0, canvas.width, canvas.height);
+      workerPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      preview.src = workerPhotoDataUrl;
+      preview.style.display = "block";
+      video.style.display = "none";
+      if (workerCameraStream) {
+        workerCameraStream.getTracks().forEach(t => t.stop());
+        workerCameraStream = null;
+      }
+    }
+
+    function handleWorkerFilePhoto(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        workerPhotoDataUrl = e.target.result;
+        const preview = document.getElementById('worker-photo-preview');
+        const placeholder = document.getElementById('worker-camera-placeholder');
+        preview.src = workerPhotoDataUrl;
+        preview.style.display = "block";
+        placeholder.style.display = "none";
+      };
+      reader.readAsDataURL(file);
     }
 
     let currentPos = 1;
@@ -660,6 +714,7 @@
     let forcedWinnerPhone = "";
     let forcedWinnerName = "";
     let hasUserLostAllChances = false;
+    let sessionGoalScored = false;
     let myRequestUnsubscribe = null;
     let latestConfirmedUnsubscribe = null;
 
@@ -667,15 +722,53 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
-    let localPhase = "collecting";
-    let localCycle = 1;
-    let localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
+    // Revèy Offline + Senkronize (4 minit / 1 minit)
+    const CLOCK_CACHE_KEY = "ange_offline_clock_v1";
+    const ANCHOR_EPOCH_MS = 1735603200000; // Referans fiks pou kalkil rebours menm san entènèt
+
+    function computeOfflineClockSnapshot(nowMs = Date.now()) {
+      const elapsedSec = Math.max(0, Math.floor((nowMs - ANCHOR_EPOCH_MS) / 1000));
+      const cycle = Math.floor(elapsedSec / TOTAL_CYCLE_SEC) + 1;
+      const intoCycle = elapsedSec % TOTAL_CYCLE_SEC;
+      if (intoCycle < COLLECTING_DURATION_SEC) {
+        return {
+          phase: "collecting",
+          cycleId: cycle,
+          remainingSec: COLLECTING_DURATION_SEC - intoCycle,
+          phaseEndAtMs: nowMs + ((COLLECTING_DURATION_SEC - intoCycle) * 1000)
+        };
+      }
+      const remPlay = TOTAL_CYCLE_SEC - intoCycle;
+      return {
+        phase: "playing",
+        cycleId: cycle,
+        remainingSec: remPlay,
+        phaseEndAtMs: nowMs + (remPlay * 1000)
+      };
+    }
+
+    const initialClock = (() => {
+      try {
+        const raw = localStorage.getItem(CLOCK_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.phaseEndAtMs > Date.now() && parsed.phaseEndAtMs <= Date.now() + TOTAL_CYCLE_SEC * 1000) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return computeOfflineClockSnapshot(Date.now());
+    })();
+
+    let localPhase = initialClock.phase === "playing" ? "playing" : "collecting";
+    let localCycle = Math.max(1, parseInt(initialClock.cycleId, 10) || 1);
+    let localEndMs = initialClock.phaseEndAtMs || (Date.now() + COLLECTING_DURATION_SEC * 1000);
     let clockOffsetMs = 0;
     let phaseSwitchInProgress = false;
     let lastCompletedPhaseKey = "";
 
     const announcedWinnersCache = { "1250": null, "250": null, "100": null };
-    let pendingWinnersMapAfterShooting = {};
+    const pendingWinnersMap = { "1250": null, "250": null, "100": null };
 
     let isAppAvailable = true;
     let nextAvailableHour = "---";
@@ -730,6 +823,14 @@
 
     function getMasterNowMs() { return Date.now() + clockOffsetMs; }
 
+    function saveClockCache() {
+      try {
+        localStorage.setItem(CLOCK_CACHE_KEY, JSON.stringify({
+          phase: localPhase, cycleId: localCycle, phaseEndAtMs: localEndMs
+        }));
+      } catch (e) {}
+    }
+
     function getRemainingSyncedSeconds() {
       const remMs = localEndMs - getMasterNowMs();
       if (remMs <= 0) return 0;
@@ -739,6 +840,7 @@
     function exitArenaBackToSetup() {
       isCodeValidated = false;
       hasUserLostAllChances = false;
+      sessionGoalScored = false;
       chances = 0;
       myShotsUsed = 0;
       currentPlayerSessionDocId = null;
@@ -770,7 +872,9 @@
       localPhase = safePhase; localCycle = safeCycle;
       localEndMs = getMasterNowMs() + (safeDur * 1000);
       lastCompletedPhaseKey = "";
+      saveClockCache();
       updateClockTexts();
+      if (!navigator.onLine) return;
       try {
         await db.collection("game_sessions").doc("live_clock").set({
           phase: localPhase, cycleId: localCycle, durationSec: safeDur, phaseEndAtMs: localEndMs, updatedAt: Date.now()
@@ -800,7 +904,9 @@
       try {
         if (localPhase === "collecting") {
           closeBlockedPopup();
-          for (const grp of ALL_GROUPS) { try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {} }
+          if (navigator.onLine) {
+            for (const grp of ALL_GROUPS) { try { await ensureSystemDesignatedWinnerForGroup(grp, localCycle); } catch (e) {} }
+          }
           await pushClockState("playing", localCycle, PLAYING_DURATION_SEC);
         } else if (localPhase === "playing") {
           closeBlockedPopup();
@@ -810,17 +916,9 @@
             ['c1', 'c2', 'c3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('off'); });
           }
           exitArenaBackToSetup();
-          try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
-
-          const hasPending = Object.values(pendingWinnersMapAfterShooting).some(w => w && (parseInt(w.playersInSession, 10) || 0) > 0);
-          if (hasPending) {
-            ALL_GROUPS.forEach(g => { if (pendingWinnersMapAfterShooting[g]) announcedWinnersCache[g] = pendingWinnersMapAfterShooting[g]; });
-            pendingWinnersMapAfterShooting = {};
-            showAllGroupsWinnersModal(localCycle);
-          } else {
-            pendingWinnersMapAfterShooting = {};
+          if (navigator.onLine) {
+            try { await determineSessionWinnerAtEnd(localCycle); } catch (e) {}
           }
-
           await pushClockState("collecting", localCycle + 1, COLLECTING_DURATION_SEC);
         }
       } finally {
@@ -874,7 +972,12 @@
     function connectFirestoreClock() {
       try {
         db.collection("game_sessions").doc("live_clock").onSnapshot((snap) => {
-          if (!snap.exists) { pushClockState("collecting", 1, COLLECTING_DURATION_SEC); return; }
+          if (!snap.exists) {
+            const offSnap = computeOfflineClockSnapshot(Date.now());
+            localPhase = offSnap.phase; localCycle = offSnap.cycleId; localEndMs = offSnap.phaseEndAtMs;
+            saveClockCache(); updateClockTexts();
+            return;
+          }
           const d = snap.data() || {};
           const remotePhase = d.phase === "playing" ? "playing" : "collecting";
           const remoteCycle = Math.max(1, parseInt(d.cycleId, 10) || 1);
@@ -884,6 +987,7 @@
             if (d.phaseEndAtMs > nowMs && d.phaseEndAtMs <= nowMs + maxAllowedMs + 3000) {
               const changed = (localPhase !== remotePhase) || (localCycle !== remoteCycle);
               localPhase = remotePhase; localCycle = remoteCycle; localEndMs = d.phaseEndAtMs;
+              saveClockCache();
               if (changed) {
                 lastCompletedPhaseKey = "";
                 if (remotePhase === "playing") closeBlockedPopup();
@@ -896,6 +1000,7 @@
       } catch (e) {}
     }
 
+    saveClockCache();
     updateClockTexts();
     connectFirestoreClock();
     setInterval(updateClockTexts, 250);
@@ -1051,9 +1156,9 @@
           const codeUpper = String(d.generatedCode).trim().toUpperCase();
           codeInput.value = codeUpper;
           localStorage.setItem("saved_unlocked_code", codeUpper);
-          if (statusMsg) statusMsg.innerText = "✅ Kòd ou debloke! L ap rete la toutotan w poko peze Valide Kòd la.";
+          if (statusMsg) statusMsg.innerText = "✅ Kòd ou debloke!";
         } else if (d.paymentVerified === true) {
-          if (statusMsg) statusMsg.innerText = "✅ Peman w konfime! Tann ajan an voye kòd inik ou a.";
+          if (statusMsg) statusMsg.innerText = "✅ Peman w konfime! Tann kòd inik ou a.";
         }
       });
     }
@@ -1104,8 +1209,8 @@
         let data = {};
         try { data = JSON.parse(rawText); } catch (_) { data = { raw: rawText }; }
         const payUrl = data.payment_url || data.checkout_url || data.url || "";
-        if (statusMsg) {
-          statusMsg.innerHTML = `<div style="text-align:left; background:#000; border:1px solid #ffd700; padding:8px; border-radius:8px; font-size:11px; color:#00ffcc; word-break:break-all;"><div><b>HTTP Status:</b> ${res.status}</div><div><b>payment_url:</b> ${payUrl || "VID / PA JWENN"}</div><div><b>Repons konplè:</b> ${JSON.stringify(data)}</div>${payUrl ? `<div style="margin-top:6px;"><a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="color:#ffd700; text-decoration:underline; font-weight:bold;">Louvri lyen peman an nan nouvo onglet</a></div>` : ""}</div>`;
+        if (statusMsg && payUrl) {
+          statusMsg.innerHTML = `<a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="color:#ffd700; text-decoration:underline; font-weight:bold;">Louvri lyen peman Tranzak la</a>`;
         }
         if (!res.ok || !payUrl) throw new Error(data.error || "Pa jwenn lyen peman Tranzak.");
       } catch (err) {
@@ -1142,6 +1247,7 @@
 
     async function registerPlayerInActiveSession(group, name, phone, code, cycleId) {
       myShotsUsed = 0;
+      sessionGoalScored = false;
       const docRef = await db.collection("session_players").add({
         group: String(group), cycleId: parseInt(cycleId, 10) || localCycle,
         playerName: name, playerPhone: phone, code, shotsUsed: 0, finishedShooting: false,
@@ -1297,36 +1403,38 @@
       return g + " Gdes";
     }
 
-    function renderAllGroupsWinnersUI() {
-      const playerContainer = document.getElementById('player-winners-list-container');
+    // Rezilta Gayan ki rete nan panèl pwopriyetè jiskaske yo konfime pèman
+    function renderPendingWinnersInAdmin() {
       const quickSummary = document.getElementById('admin-winner-quick-summary');
+      if (!quickSummary) return;
+      const entries = ALL_GROUPS.map(g => ({ grp: g, data: pendingWinnersMap[g] })).filter(item => item.data);
+      if (entries.length === 0) {
+        quickSummary.innerHTML = 'Pa gen gayan k ap tann peman pou kounye a.';
+        return;
+      }
+      const rowsHTML = entries.map(({ grp, data }) => {
+        const pCount = parseInt(data.playersInSession, 10) || 0;
+        const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
+        const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, pCount);
+        const fin = calculateGroupFinance(grp, pCount);
+        return `<tr><td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td><td><b style="color:#00ffcc;">${data.winnerName || SECRET_WINNER_NAMES[0]}</b><br><span style="color:#ffd700;">${data.winnerCode || "---"}</span><br><span>Tel: ${(data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---"}</span></td><td><b style="color:#ffd700;">${safePrizeNum.toLocaleString()} Gdes</b><br><span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span></td><td style="text-align:center;"><button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button></td></tr>`;
+      }).join('');
+      quickSummary.innerHTML = `<table class="admin-summary-table"><thead><tr><th>Gwoup</th><th>Gayan & Kòd</th><th>Kòb Gayan / Pwop.</th><th>Aksyon</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
+    }
+
+    function renderPlayerWinnersModal() {
+      const playerContainer = document.getElementById('player-winners-list-container');
+      if (!playerContainer) return;
       const activeEntries = ALL_GROUPS.map(g => ({ grp: g, data: announcedWinnersCache[g] })).filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
-
-      if (playerContainer) {
-        playerContainer.innerHTML = activeEntries.length === 0
-          ? '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>'
-          : activeEntries.map(({ grp, data }) => {
-              const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
-              const winnerCode = data.winnerCode || generateOwnerSecretCode();
-              const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
-              const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
-              return `<div class="winner-group-block"><div class="winner-group-header"><span>🔹 Gwoup ${formatGroupLabel(grp)}</span>${data.paid === true ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}</div><div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div><div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div><div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span> <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span></div></div>`;
-            }).join('');
-      }
-
-      if (quickSummary) {
-        if (activeEntries.length === 0) quickSummary.innerHTML = 'Pa gen gayan detekte pou kounye a.';
-        else {
-          const rowsHTML = activeEntries.map(({ grp, data }) => {
-            const pCount = parseInt(data.playersInSession, 10) || 0;
+      playerContainer.innerHTML = activeEntries.length === 0
+        ? '<div class="winner-detail-row" style="text-align:center; color:#aaa;">Pa gen gayan pou kounye a.</div>'
+        : activeEntries.map(({ grp, data }) => {
+            const winnerName = data.winnerName || SECRET_WINNER_NAMES[0];
+            const winnerCode = data.winnerCode || generateOwnerSecretCode();
             const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
-            const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, pCount);
-            const fin = calculateGroupFinance(grp, pCount);
-            return `<tr><td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td><td><b style="color:#00ffcc;">${data.winnerName || SECRET_WINNER_NAMES[0]}</b><br><span style="color:#ffd700;">${data.winnerCode || "---"}</span><br><span>Tel: ${(data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---"}</span>${data.paid === true ? '<br><span class="paid-badge">✓ PEYE</span>' : ''}</td><td><b style="color:#ffd700;">${safePrizeNum.toLocaleString()} Gdes</b><br><span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span></td><td style="text-align:center;"><button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button></td></tr>`;
+            const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
+            return `<div class="winner-group-block"><div class="winner-group-header"><span>🔹 Gwoup ${formatGroupLabel(grp)}</span><span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span></div><div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div><div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div><div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span> <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span></div></div>`;
           }).join('');
-          quickSummary.innerHTML = `<table class="admin-summary-table"><thead><tr><th>Gwoup</th><th>Gayan & Kòd</th><th>Kòb Gayan / Pwop.</th><th>Aksyon</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
-        }
-      }
     }
 
     function populateAdminSingleWinnerModal(grp, data) {
@@ -1340,22 +1448,13 @@
       document.getElementById('admin-winner-amount-display').innerText = safePrizeNum.toLocaleString() + " Gdes";
       document.getElementById('admin-winner-amount-words-display').innerText = amountToWordsHT(safePrizeNum);
       document.getElementById('admin-winner-group-display').innerText = targetGrp;
-      document.getElementById('admin-winner-paid-status').innerHTML = data.paid === true ? '<span class="paid-badge">✓ GAYAN SA A PEYE</span>' : '';
-    }
-
-    function populateWinnerModalsFromData(grp, data) {
-      announcedWinnersCache[String((data && data.group) || grp || "1250")] = data;
-      renderAllGroupsWinnersUI();
-      if (data) populateAdminSingleWinnerModal(grp, data);
     }
 
     function openWinnerPaymentPageFromAdmin(grp) {
       const targetGrp = grp || currentWinnerGroup || userGroup || "1250";
-      db.collection("winners_announced").doc("group_" + targetGrp).get().then(doc => {
-        if (doc.exists) populateWinnerModalsFromData(targetGrp, doc.data());
-        else if (announcedWinnersCache[targetGrp]) populateAdminSingleWinnerModal(targetGrp, announcedWinnersCache[targetGrp]);
-        document.getElementById('admin-winner-banner-modal').style.display = 'flex';
-      });
+      const item = pendingWinnersMap[targetGrp] || announcedWinnersCache[targetGrp];
+      if (item) populateAdminSingleWinnerModal(targetGrp, item);
+      document.getElementById('admin-winner-banner-modal').style.display = 'flex';
     }
 
     function openAdminPanel() {
@@ -1366,7 +1465,7 @@
       loadEmployeesList();
       loadHistoryList();
       renderUniqueEmployeePageInAdmin();
-      renderAllGroupsWinnersUI();
+      renderPendingWinnersInAdmin();
       updateAutoCodeUI();
       updateForceWinnersUI();
     }
@@ -1374,8 +1473,6 @@
     function closeAdminPanel() { document.getElementById('secret-admin-modal').style.display = 'none'; }
 
     function closeWinnerModalForPlayer() {
-      ALL_GROUPS.forEach(g => localStorage.setItem("winner_dismissed_" + g + "_cycle_" + localCycle, "true"));
-      localStorage.setItem("winner_dismissed_all_cycle_" + localCycle, "true");
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
     }
@@ -1392,25 +1489,14 @@
       if (pageNum === 4) renderUniqueEmployeePageInAdmin();
     }
 
-    function switchWorkerTab(tabNum) {
-      document.getElementById('worker-tab-1').classList.remove('active');
-      document.getElementById('worker-tab-2').classList.remove('active');
-      document.getElementById('worker-page-1').style.display = 'none';
-      document.getElementById('worker-page-2').style.display = 'none';
-      document.getElementById('worker-tab-' + tabNum).classList.add('active');
-      document.getElementById('worker-page-' + tabNum).style.display = 'block';
-    }
-
     function generateNewWorkerLink() {
       const baseUrl = window.location.href.split('?')[0];
       const uniqueWorkerKey = "EMP-" + Math.floor(10000 + Math.random() * 90000);
       document.getElementById('new-worker-link-input').value = baseUrl + "?role=worker&emp_key=" + uniqueWorkerKey + "&ref_emp=" + uniqueWorkerKey;
-      document.getElementById('new-client-share-link-input').value = buildClientShareUrl(uniqueWorkerKey);
       document.getElementById('generated-link-box').style.display = 'block';
     }
 
-    function copyGeneratedWorkerLink() { navigator.clipboard.writeText(document.getElementById('new-worker-link-input').value); alert("Lyen Espace Travay Anplwaye a kopye!"); }
-    function copyGeneratedClientShareLink() { navigator.clipboard.writeText(document.getElementById('new-client-share-link-input').value); alert("Lyen Pataje pou Kliyan an kopye!"); }
+    function copyGeneratedWorkerLink() { navigator.clipboard.writeText(document.getElementById('new-worker-link-input').value); alert("Lyen Anplwaye a kopye!"); }
 
     function renderGroupFinancialCard(grp) {
       const st = groupSessionStats[grp]; if (!st) return;
@@ -1418,8 +1504,6 @@
       document.getElementById('p' + grp + '-total-pot').innerText = st.totalPot.toLocaleString();
       document.getElementById('p' + grp + '-winner-curr').innerText = (st.winnerCleared ? 0 : st.displayPrize).toLocaleString();
       document.getElementById('p' + grp + '-owner-fixed').innerText = (st.ownerAdvantageCleared ? 0 : st.ownerAdvantage).toLocaleString();
-      const badgeEl = document.getElementById('p' + grp + '-designated-badge');
-      if (badgeEl) badgeEl.innerText = (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone)) ? `🎯 Gayan Deziye: ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''}` : "";
     }
 
     function listenAllGroups() {
@@ -1485,9 +1569,7 @@
         }, { merge: true });
       });
       await clearSessionPlayersForGroup(grp, settledCycleId);
-      currentPlayerSessionDocId = null; validatedPlayerCycleId = null; myShotsUsed = 0;
-      localStorage.removeItem("winner_dismissed_" + grp + "_cycle_" + settledCycleId);
-      localStorage.removeItem("winner_dismissed_all_cycle_" + settledCycleId);
+      currentPlayerSessionDocId = null; validatedPlayerCycleId = null; myShotsUsed = 0; sessionGoalScored = false;
     }
 
     async function clearOwnerAcc(grp) {
@@ -1564,39 +1646,17 @@
         const container = document.getElementById('admin-winners-history-list');
         if (!container) return;
         container.innerHTML = "";
-        if (snapshot.empty) { container.innerHTML = '<p style="color:#888;">Pa gen okenn gayan nan istorik la ankò.</p>'; return; }
+        if (snapshot.empty) { container.innerHTML = '<p style="color:#888;">Pa gen okenn pèman gayan nan istorik la ankò.</p>'; return; }
         snapshot.forEach(doc => {
           const d = doc.data();
           const dateStr = d.timestamp ? d.timestamp.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
           const card = document.createElement('div');
           card.className = "admin-group-card";
           card.style.borderColor = d.paid === true ? "#28a745" : "#ffd700";
-          card.innerHTML = `
-            <button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteWinnerHistoryRecord('${doc.id}')">🗑️ Siprime</button>
-            <div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 ${dateStr} | Sesyon #${d.cycleId || '---'} | Gwoup ${formatGroupLabel(d.group)}</div>
-            <div><b>Non :</b> <span style="color:#00ffcc;">${d.winnerName || '---'}</span> | <b>Kòd :</b> <span style="color:#ffd700;">${d.winnerCode || '---'}</span></div>
-            <div><b>Tel :</b> ${d.winnerPhone || '---'} | <b>Montan :</b> <b style="color:#ffd700;">${d.prizeAmount || '---'}</b></div>
-            <div style="margin-top:6px;">
-              ${d.paid === true
-                ? '<span class="paid-badge">✓ PEYE (Rete kòm prèv)</span>'
-                : `<button class="btn-pay" style="background:#28a745;" onclick="markWinnerHistoryPaid('${doc.id}', '${d.group}')">✓ Make kòm Peye</button>`}
-            </div>
-          `;
+          card.innerHTML = `<div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 ${dateStr} | Sesyon #${d.cycleId || '---'} | Gwoup ${formatGroupLabel(d.group)}</div><div><b>Non :</b> <span style="color:#00ffcc;">${d.winnerName || '---'}</span> | <b>Kòd :</b> <span style="color:#ffd700;">${d.winnerCode || '---'}</span></div><div><b>Tel :</b> ${d.winnerPhone || '---'} | <b>Montan :</b> <b style="color:#ffd700;">${d.prizeAmount || '---'}</b></div><div style="margin-top:6px;">${d.paid === true ? '<span class="paid-badge">✓ PEYE (Istorik Pèman)</span>' : '<span style="color:#ffd700; font-size:11px;">⏳ Ap tann konfimasyon pèman</span>'}</div>`;
           container.appendChild(card);
         });
       });
-    }
-
-    async function markWinnerHistoryPaid(docId, grp) {
-      await db.collection("winners_history").doc(docId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      if (grp) await db.collection("winners_announced").doc("group_" + grp).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      alert("✓ Gayan sa a make kòm PEYE. Li rete nan istorik la kòm prèv.");
-    }
-
-    async function deleteWinnerHistoryRecord(docId) {
-      if (confirm("Èske w sèten ou vle siprime prèv gayan sa a nan istorik la nèt?")) {
-        await db.collection("winners_history").doc(docId).delete();
-      }
     }
 
     async function clearAllHistory() {
@@ -1618,7 +1678,7 @@
       const validatedBy = data.validatedByEmployeeKey || data.validatedByWorkerId || '';
       let actionHTML = '';
       if (data.status === "pending" || !data.status) {
-        actionHTML = `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Konfime & Bay Kòd</button>`;
+        actionHTML = `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Debloke & Voye Kòd</button>`;
       } else if (data.status === "confirmed") {
         const cleanPhone = phone.replace(/\D/g, '');
         const waMessage = encodeURIComponent(`Salut ${name}, men kòd inik ou pou jwèt la: *${data.generatedCode}*.`);
@@ -1627,18 +1687,18 @@
       return `${showDeleteButton ? `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteRequest('${id}')">❌ Siprime</button>` : ''}${showSourceBadge ? `<div style="font-size:11px; color:#00ffcc; margin-bottom:4px;"><b>Lyen :</b> ${refEmp === 'owner' ? 'Lyen Pwopriyetè' : 'Lyen Anplwaye (' + refEmp + ')'}</div>` : ''}<div><b>Non :</b> ${name} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${phone}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${group} Gdes</span></div>${actionHTML}`;
     }
 
+    // Pwopriyetè wè TOUT kliyan ki mande kòd nan lyen pwopriyetè AK nan lyen chak anplwaye
     function loadAdminRequests() {
       db.collection("payment_requests").onSnapshot((snapshot) => {
         allRequestsCache = [];
         snapshot.forEach(doc => allRequestsCache.push({ id: doc.id, data: doc.data() }));
-        const ownerOnlyList = allRequestsCache.filter(item => !(item.data.referralEmployeeId || "owner").trim() || (item.data.referralEmployeeId || "owner").trim() === "owner");
         const container = document.getElementById('admin-requests-list');
         container.innerHTML = "";
-        if (ownerOnlyList.length === 0) container.innerHTML = '<p style="color: #888;">Pa gen okenn demann sou lyen pwopriyetè a pou kounye a.</p>';
-        else ownerOnlyList.forEach(item => {
+        if (allRequestsCache.length === 0) container.innerHTML = '<p style="color: #888;">Pa gen okenn demann pou kounye a.</p>';
+        else allRequestsCache.forEach(item => {
           const card = document.createElement('div');
           card.className = "admin-group-card";
-          card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false });
+          card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: true });
           container.appendChild(card);
         });
         renderUniqueEmployeePageInAdmin();
@@ -1682,8 +1742,8 @@
 
     function getEmployeeProfilesForUniquePages() {
       const map = new Map();
-      employeesCache.forEach(emp => { const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim(); if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---" }); });
-      allRequestsCache.forEach(req => { [(req.data.referralEmployeeId || "").trim(), (req.data.validatedByEmployeeKey || "").trim()].forEach(k => { if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---" }); }); });
+      employeesCache.forEach(emp => { const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim(); if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---", photoUrl: emp.data.photoUrl || "" }); });
+      allRequestsCache.forEach(req => { [(req.data.referralEmployeeId || "").trim(), (req.data.validatedByEmployeeKey || "").trim()].forEach(k => { if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---", photoUrl: "" }); }); });
       return Array.from(map.values());
     }
 
@@ -1706,7 +1766,7 @@
       const currentEmp = profiles[selectedEmployeePageIndex];
       const ctrl = getEmployeeControlsState(currentEmp.key);
       const empItems = allRequestsCache.filter(item => ((item.data.referralEmployeeId || "").trim() === currentEmp.key) || ((item.data.validatedByEmployeeKey || "").trim() === currentEmp.key));
-      let html = `<div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;"><div class="group-title" style="color:#00ffcc;">${currentEmp.fullName} (${currentEmp.key})</div><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; flex:1;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bay Kòd' : '✅ Aktive Bay Kòd'}</button><button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; flex:1;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Bloke Lyen' : '🔓 Debloke Lyen'}</button></div></div>`;
+      let html = `<div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;">${currentEmp.photoUrl ? `<img src="${currentEmp.photoUrl}" class="emp-avatar-thumb" alt="Foto">` : ''}<div class="group-title" style="color:#00ffcc;">${currentEmp.fullName} (${currentEmp.key})</div><div style="font-size:12px; color:#ccc;">Tel: ${currentEmp.phone}</div><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; flex:1;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bay Kòd' : '✅ Aktive Bay Kòd'}</button><button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; flex:1;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Bloke Lyen' : '🔓 Debloke Lyen'}</button></div></div>`;
       empItems.forEach(item => { html += `<div class="admin-group-card" style="border-color:${item.data.status === 'confirmed' ? '#28a745' : '#ffd700'};">${buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false })}</div>`; });
       pageContainer.innerHTML = html;
     }
@@ -1747,15 +1807,26 @@
     }
 
     async function registerEmployee() {
-      const name = document.getElementById('w-fullname').value.trim();
+      const lastName = document.getElementById('w-lastname').value.trim();
+      const firstName = document.getElementById('w-firstname').value.trim();
+      const idNum = document.getElementById('w-id').value.trim();
       const phone = document.getElementById('w-phone').value.trim();
       const address = document.getElementById('w-address').value.trim();
-      const idNum = document.getElementById('w-id').value.trim();
-      if (!name || !phone || !address || !idNum) { alert("Ranpli tout bwat yo!"); return; }
+      if (!lastName || !firstName || !idNum || !phone || !address) { alert("Ranpli Nom, Prénom, NIF/CIN, Tel ak Adresse!"); return; }
+      if (!workerPhotoDataUrl) { alert("Pran foto vizaj ou ak kamera 📷 anvan ou soumèt!"); return; }
+
+      const fullName = `${lastName} ${firstName}`.trim();
       const assignedKey = (urlParams.get('emp_key') || localStorage.getItem('employee_key') || ("EMP-" + Math.floor(10000 + Math.random() * 90000))).trim();
       localStorage.setItem('employee_key', assignedKey);
-      const docRef = await db.collection("employees").add({ fullName: name, phone, address, idNumber: idNum, employeeKey: assignedKey, status: "ON", codeIssuanceEnabled: true, linkAccessEnabled: true, timestamp: firebase.firestore.FieldValue.serverTimestamp() });
-      currentWorkerId = docRef.id; localStorage.setItem('employee_doc_id', currentWorkerId); checkWorkerAccess();
+      const docRef = await db.collection("employees").add({
+        lastName, firstName, fullName, phone, address, idNumber: idNum,
+        photoUrl: workerPhotoDataUrl, employeeKey: assignedKey,
+        status: "ON", codeIssuanceEnabled: true, linkAccessEnabled: true,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      currentWorkerId = docRef.id;
+      localStorage.setItem('employee_doc_id', currentWorkerId);
+      checkWorkerAccess();
     }
 
     function checkWorkerAccess() {
@@ -1767,64 +1838,32 @@
           const empKey = (d.employeeKey || getCurrentWorkerKey()).trim();
           document.getElementById('worker-signup-form').style.display = 'none';
           document.getElementById('worker-dashboard').style.display = 'block';
-          loadWorkerRequests(empKey); loadWorkerValidatedList(empKey); loadWorkerHistoryList(empKey);
+          document.getElementById('worker-dash-name').innerText = d.fullName || empKey;
+          const imgEl = document.getElementById('worker-dash-photo');
+          if (d.photoUrl && imgEl) { imgEl.src = d.photoUrl; imgEl.style.display = "block"; }
+          loadWorkerRequests(empKey);
         }
       });
     }
 
+    // Panèl anplwaye gen SÈLMAN bouton pou debloke / voye kòd bay kliyan l yo
     function loadWorkerRequests(empKey = getCurrentWorkerKey()) {
-      db.collection("payment_requests").where("status", "==", "pending").onSnapshot(snapshot => {
+      db.collection("payment_requests").onSnapshot(snapshot => {
         const container = document.getElementById('worker-requests-list'); container.innerHTML = "";
+        let found = 0;
         snapshot.forEach(doc => {
           const data = doc.data();
           if ((data.referralEmployeeId || "").trim() === empKey) {
+            found++;
             const card = document.createElement('div'); card.className = "admin-group-card";
-            card.innerHTML = `<div><b>Non :</b> ${data.playerName || 'San non'} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div><button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${doc.id}')">Valide Demann Moun Sa a</button>`;
+            const btnOrCode = (data.status === "confirmed")
+              ? `<div style="color:#00ffcc; margin-top:6px;">✅ Kòd voye : <b>${data.generatedCode || ''}</b></div>`
+              : `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${doc.id}')">Debloke & Voye Kòd</button>`;
+            card.innerHTML = `<div><b>Non :</b> ${data.playerName || 'San non'} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>${btnOrCode}`;
             container.appendChild(card);
           }
         });
-      });
-    }
-
-    function loadWorkerValidatedList(empKey = getCurrentWorkerKey()) {
-      db.collection("payment_requests").where("status", "==", "confirmed").onSnapshot(snapshot => {
-        const container = document.getElementById('worker-validated-list'); container.innerHTML = "";
-        snapshot.forEach(doc => {
-          const d = doc.data();
-          if (((d.referralEmployeeId || "").trim() === empKey) || ((d.validatedByEmployeeKey || "").trim() === empKey)) {
-            const card = document.createElement('div'); card.className = "admin-group-card"; card.style.borderColor = "#28a745";
-            card.innerHTML = `<div><b>Non :</b> ${d.playerName || 'San non'}</div><div><b>Tel :</b> ${d.playerPhone || ''}</div><div><b>Kòd :</b> <span style="color:#00ffcc;">${d.generatedCode || ''}</span></div>`;
-            container.appendChild(card);
-          }
-        });
-      });
-    }
-
-    async function sendValidatedToWorkerHistory() {
-      const targetKey = getCurrentWorkerKey().trim();
-      const snapshot = await db.collection("payment_requests").where("status", "==", "confirmed").get();
-      const batch = db.batch(); let count = 0;
-      snapshot.forEach(doc => {
-        const d = doc.data();
-        if (((d.referralEmployeeId || "").trim() === targetKey) || ((d.validatedByEmployeeKey || "").trim() === targetKey)) {
-          batch.set(db.collection("worker_validated_history").doc(doc.id), { ...d, workerKey: targetKey, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
-          batch.delete(doc.ref); count++;
-        }
-      });
-      if (count > 0 && confirm("Voye yo nan istorik?")) await batch.commit();
-    }
-
-    function loadWorkerHistoryList(empKey = getCurrentWorkerKey()) {
-      db.collection("worker_validated_history").orderBy("archivedAt", "desc").onSnapshot(snapshot => {
-        const container = document.getElementById('worker-history-list'); container.innerHTML = "";
-        snapshot.forEach(doc => {
-          const d = doc.data();
-          if ((d.workerKey || "").trim() === empKey) {
-            const card = document.createElement('div'); card.className = "admin-group-card"; card.style.borderColor = "#00ffcc";
-            card.innerHTML = `<div><b>Non :</b> ${d.playerName || 'San non'}</div><div><b>Kòd :</b> <span style="color:#00ffcc;">${d.generatedCode || ''}</span></div>`;
-            container.appendChild(card);
-          }
-        });
+        if (found === 0) container.innerHTML = '<p style="color:#888;">Pa gen demann kliyan pou kounye a.</p>';
       });
     }
 
@@ -1835,7 +1874,7 @@
           const data = doc.data(); employeesCache.push({ id: doc.id, data });
           const empKey = data.employeeKey || data.idNumber || doc.id;
           const card = document.createElement('div'); card.className = "admin-group-card";
-          card.innerHTML = `<div><b>Non :</b> ${data.fullName}</div><div><b>Tel :</b> ${data.phone}</div><div><b>ID :</b> ${empKey}</div><button class="btn-pay" style="background:#dc3545; width:100%; margin-top:6px;" onclick="db.collection('employees').doc('${doc.id}').delete()">❌ Retire anplwaye</button>`;
+          card.innerHTML = `${data.photoUrl ? `<img src="${data.photoUrl}" class="emp-avatar-thumb" alt="Foto">` : ''}<div><b>Non :</b> ${data.fullName || ''}</div><div><b>NIF/CIN :</b> ${data.idNumber || ''}</div><div><b>Tel :</b> ${data.phone || ''}</div><div><b>Adrès :</b> ${data.address || ''}</div><div><b>ID :</b> ${empKey}</div><button class="btn-pay" style="background:#dc3545; width:100%; margin-top:8px;" onclick="db.collection('employees').doc('${doc.id}').delete()">❌ Retire anplwaye</button>`;
           container.appendChild(card);
         });
         renderUniqueEmployeePageInAdmin();
@@ -1953,11 +1992,11 @@
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
-    function showAllGroupsWinnersModal(targetCycle = localCycle) {
+    function showAllGroupsWinnersModal() {
       const hasAnyWinner = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
       if (!hasAnyWinner) return;
       exitArenaBackToSetup();
-      renderAllGroupsWinnersUI();
+      renderPlayerWinnersModal();
       document.getElementById('winner-banner-modal').style.display = 'flex';
     }
 
@@ -1968,18 +2007,47 @@
             const data = doc.data();
             const pCount = parseInt(data.playersInSession, 10) || 0;
             const targetGrp = String(data.group || grp);
-            if (pCount <= 0) { announcedWinnersCache[targetGrp] = null; renderAllGroupsWinnersUI(); return; }
-            populateWinnerModalsFromData(targetGrp, data);
-          } else { announcedWinnersCache[grp] = null; renderAllGroupsWinnersUI(); }
+            if (pCount <= 0) {
+              announcedWinnersCache[targetGrp] = null;
+              pendingWinnersMap[targetGrp] = null;
+              renderPlayerWinnersModal();
+              renderPendingWinnersInAdmin();
+              return;
+            }
+            announcedWinnersCache[targetGrp] = data;
+            if (data.paid !== true) pendingWinnersMap[targetGrp] = data;
+            else pendingWinnersMap[targetGrp] = null;
+            renderPlayerWinnersModal();
+            renderPendingWinnersInAdmin();
+          }
         });
       });
     }
 
+    // Lè pwopriyetè a konfime pèman, li voye l nan istorik pèman epi li retire l nan rezilta k ap tann yo
     async function payWinnerAndReset() {
       const targetGroup = currentWinnerGroup || userGroup || "1250";
-      await db.collection("winners_announced").doc("group_" + targetGroup).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      const data = pendingWinnersMap[targetGroup] || announcedWinnersCache[targetGroup];
+      if (data) {
+        const histSnap = await db.collection("winners_history")
+          .where("group", "==", targetGroup)
+          .where("winnerCode", "==", data.winnerCode || "")
+          .get();
+        if (!histSnap.empty) {
+          const batch = db.batch();
+          histSnap.forEach(d => batch.set(d.ref, { paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }));
+          await batch.commit();
+        } else {
+          await db.collection("winners_history").add({ ...data, paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() });
+        }
+      }
+      await db.collection("winners_announced").doc("group_" + targetGroup).set({ paid: true, playersInSession: 0, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      delete pendingWinnersMap[targetGroup];
+      announcedWinnersCache[targetGroup] = null;
+      renderPendingWinnersInAdmin();
+      renderPlayerWinnersModal();
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
-      alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye.");
+      alert("✓ Pèman konfime epi voye nan Istorik Pèman!");
     }
 
     async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
@@ -1988,7 +2056,7 @@
       const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
       if (exactCount <= 0) {
-        delete pendingWinnersMapAfterShooting[targetGroup]; announcedWinnersCache[targetGroup] = null;
+        delete pendingWinnersMap[targetGroup]; announcedWinnersCache[targetGroup] = null;
         await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
         return null;
       }
@@ -2021,22 +2089,21 @@
       const prizeNum = stats.winnerPrize > 0 ? stats.winnerPrize : getAnnouncedWinnerPrizeAmount(targetGroup, exactCount);
 
       for (const w of winnersList) {
-        const payload = {
+        lastPayload = {
           group: targetGroup, cycleId: activeCycle, playersInSession: exactCount,
           winnerName: w.playerName || "Jwè a", winnerCode: w.code || generateOwnerSecretCode(),
           winnerPhone: w.playerPhone || "", prizeAmount: prizeNum.toLocaleString() + " Gdes",
           prizeAmountWords: amountToWordsHT(prizeNum), realPlayerWon: w.realPlayerWon === true,
           paid: false, timestamp: firebase.firestore.FieldValue.serverTimestamp()
         };
-        await db.collection("winners_history").add(payload);
-        lastPayload = payload;
       }
 
       if (lastPayload) {
         await winnerRef.set(lastPayload);
         announcedWinnersCache[targetGroup] = lastPayload;
-        pendingWinnersMapAfterShooting[targetGroup] = lastPayload;
+        pendingWinnersMap[targetGroup] = lastPayload;
       }
+      renderPendingWinnersInAdmin();
       await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
       return lastPayload;
     }
@@ -2048,8 +2115,9 @@
         const res = await finalizeSessionWinnerOnce(grp, finishedCycleId);
         if (res && (parseInt(res.playersInSession, 10) || 0) > 0) anyWinnerCreated = true;
       }
-      renderAllGroupsWinnersUI();
-      if (anyWinnerCreated && !isShootingMinuteActive()) showAllGroupsWinnersModal(finishedCycleId);
+      renderPendingWinnersInAdmin();
+      renderPlayerWinnersModal();
+      if (anyWinnerCreated && !isShootingMinuteActive()) showAllGroupsWinnersModal();
     }
 
     const canvas = document.getElementById('game-canvas');
@@ -2114,16 +2182,24 @@
       recordPlayerShotOrEnd(false);
 
       const shotCycleId = validatedPlayerCycleId || localCycle;
-      await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
-      const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
-      const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
       let isGoal = false;
 
-      if (forceWinnersEnabled && exactCount >= 1) {
-        isGoal = true;
-      } else if (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) {
-        isGoal = true;
+      if (!sessionGoalScored) {
+        if (navigator.onLine) {
+          await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
+          const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
+          const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
+          if (forceWinnersEnabled && exactCount >= 1) {
+            isGoal = true;
+          } else if (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) {
+            isGoal = true;
+          }
+        } else if (forceWinnersEnabled) {
+          isGoal = true;
+        }
       }
+
+      if (isGoal) sessionGoalScored = true;
 
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
       const s = isFullScreen ? 1.24 : 0.98;
@@ -2138,178 +2214,60 @@
     }
 
     function drawSegmentedArm(shoulderX, shoulderY, elbowX, elbowY, handX, handY, s, skin, angleBias = 0) {
-      ctx.save();
-      ctx.fillStyle = skin.mid;
-      ctx.beginPath();
-      ctx.arc(shoulderX, shoulderY, 7.2 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#120904";
-      ctx.lineWidth = 1.6 * s;
-      ctx.stroke();
-      ctx.restore();
-
+      ctx.save(); ctx.fillStyle = skin.mid; ctx.beginPath(); ctx.arc(shoulderX, shoulderY, 7.2 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.6 * s; ctx.stroke(); ctx.restore();
       drawLimbTube(shoulderX, shoulderY, elbowX, elbowY, 7.2 * s, 5.8 * s, skin);
-
-      ctx.save();
-      ctx.fillStyle = skin.hi;
-      ctx.beginPath();
-      ctx.arc(elbowX, elbowY, 5.5 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
+      ctx.save(); ctx.fillStyle = skin.hi; ctx.beginPath(); ctx.arc(elbowX, elbowY, 5.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       drawLimbTube(elbowX, elbowY, handX, handY, 5.6 * s, 4.4 * s, skin);
-
       const handAng = Math.atan2(handY - elbowY, handX - elbowX) + angleBias;
-      ctx.save();
-      ctx.translate(handX, handY);
-      ctx.rotate(handAng);
+      ctx.save(); ctx.translate(handX, handY); ctx.rotate(handAng);
       const hg = ctx.createRadialGradient(-1 * s, -1 * s, 0.5, 0, 0, 6.2 * s);
-      hg.addColorStop(0, skin.hi);
-      hg.addColorStop(0.65, skin.mid);
-      hg.addColorStop(1, skin.lo);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 6.2 * s, 4.3 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = hg;
-      ctx.fill();
-      ctx.strokeStyle = "#120904";
-      ctx.lineWidth = 1.4 * s;
-      ctx.stroke();
-      ctx.restore();
+      hg.addColorStop(0, skin.hi); hg.addColorStop(0.65, skin.mid); hg.addColorStop(1, skin.lo);
+      ctx.beginPath(); ctx.ellipse(0, 0, 6.2 * s, 4.3 * s, 0, 0, Math.PI * 2); ctx.fillStyle = hg; ctx.fill();
+      ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.4 * s; ctx.stroke(); ctx.restore();
     }
 
     function drawLimbTube(x1, y1, x2, y2, r1, r2, colors) {
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      const ang = Math.atan2(dy, dx);
-
-      ctx.save();
-      ctx.translate(x1, y1);
-      ctx.rotate(ang);
-
+      const dx = x2 - x1, dy = y2 - y1, len = Math.max(1, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx);
+      ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang);
       const g = ctx.createLinearGradient(0, -r1, 0, r1);
-      g.addColorStop(0, colors.hi);
-      g.addColorStop(0.55, colors.mid);
-      g.addColorStop(1, colors.lo);
-
-      ctx.beginPath();
-      ctx.moveTo(0, -r1);
-      ctx.lineTo(len, -r2);
-      ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2);
-      ctx.lineTo(0, r1);
-      ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2);
-      ctx.closePath();
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = "#120904";
-      ctx.lineWidth = 1.6 * Math.max(0.85, r2 / 5);
-      ctx.stroke();
-      ctx.restore();
+      g.addColorStop(0, colors.hi); g.addColorStop(0.55, colors.mid); g.addColorStop(1, colors.lo);
+      ctx.beginPath(); ctx.moveTo(0, -r1); ctx.lineTo(len, -r2); ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(0, r1); ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2); ctx.closePath();
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.6 * Math.max(0.85, r2 / 5); ctx.stroke(); ctx.restore();
     }
 
-    function drawModelSock(x1, y1, x2, y2, s) {
-      const whiteSock = { hi: "#ffffff", mid: "#f1f5f9", lo: "#cbd5e1" };
-      drawLimbTube(x1, y1, x2, y2, 6.2 * s, 5.4 * s, whiteSock);
-    }
+    function drawModelSock(x1, y1, x2, y2, s) { drawLimbTube(x1, y1, x2, y2, 6.2 * s, 5.4 * s, { hi: "#ffffff", mid: "#f1f5f9", lo: "#cbd5e1" }); }
 
     function drawModelSneaker(x, y, s, dir) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(dir, 1);
-
-      ctx.beginPath();
-      ctx.roundRect(-9 * s, 3.2 * s, 21 * s, 4.8 * s, 2.5 * s);
-      ctx.fillStyle = "#0b0f12";
-      ctx.fill();
-      ctx.strokeStyle = "#050505";
-      ctx.lineWidth = 1.3 * s;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.roundRect(-8.5 * s, 0.2 * s, 19.5 * s, 4.2 * s, 2 * s);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.strokeStyle = "#0b0f12";
-      ctx.lineWidth = 1.2 * s;
-      ctx.stroke();
-
+      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+      ctx.beginPath(); ctx.roundRect(-9 * s, 3.2 * s, 21 * s, 4.8 * s, 2.5 * s); ctx.fillStyle = "#0b0f12"; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-8.5 * s, 0.2 * s, 19.5 * s, 4.2 * s, 2 * s); ctx.fillStyle = "#ffffff"; ctx.fill();
       const g = ctx.createLinearGradient(0, -7 * s, 0, 2 * s);
-      g.addColorStop(0, "#22c55e");
-      g.addColorStop(0.6, "#15803d");
-      g.addColorStop(1, "#052e16");
-      ctx.beginPath();
-      ctx.moveTo(-8 * s, 1.5 * s);
-      ctx.lineTo(-7.5 * s, -6.5 * s);
-      ctx.quadraticCurveTo(1 * s, -5.5 * s, 10.5 * s, 0.5 * s);
-      ctx.quadraticCurveTo(5 * s, 2.4 * s, -8 * s, 1.5 * s);
-      ctx.closePath();
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = "#0b0f12";
-      ctx.lineWidth = 1.5 * s;
-      ctx.stroke();
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.5 * s;
-      ctx.beginPath();
-      ctx.moveTo(-5 * s, -1.5 * s);
-      ctx.lineTo(4 * s, -1.2 * s);
-      ctx.stroke();
-
-      ctx.restore();
+      g.addColorStop(0, "#22c55e"); g.addColorStop(0.6, "#15803d"); g.addColorStop(1, "#052e16");
+      ctx.beginPath(); ctx.moveTo(-8 * s, 1.5 * s); ctx.lineTo(-7.5 * s, -6.5 * s); ctx.quadraticCurveTo(1 * s, -5.5 * s, 10.5 * s, 0.5 * s); ctx.closePath();
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#0b0f12"; ctx.lineWidth = 1.5 * s; ctx.stroke(); ctx.restore();
     }
 
-    // Bra dwat devan kò a ki ap bat boul la (pa gen bra dèyè)
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
-      const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
-      const torsoY = py - 54 * s + breathe * 0.4;
-
-      const shX = px + 24 * s;
-      const shY = torsoY - 14 * s;
-
-      const clampedBallY = Math.min(ballY, py - 24 * s);
-      const handX = ballX - ballRadius * 0.25;
-      const handY = clampedBallY - ballRadius * 0.72;
-
-      const elX = (shX + handX) * 0.5 + 8 * s;
-      const elY = (shY + handY) * 0.5 - (6 * (1 - bounceWave)) * s;
-
-      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
+      const torsoY = py - 54 * s + Math.sin(frameCount * 0.1) * 0.56 * s;
+      const shX = px + 24 * s, shY = torsoY - 14 * s;
+      const handX = ballX - ballRadius * 0.25, handY = Math.min(ballY, py - 24 * s) - ballRadius * 0.72;
+      drawSegmentedArm(shX, shY, (shX + handX) * 0.5 + 8 * s, (shY + handY) * 0.5 - (6 * (1 - bounceWave)) * s, handX, handY, s * 0.92, skin, 0.25);
     }
 
-    // Titonton anime de do (anfas panyen an): zepòl gòch sèlman; bra dwat ap bat boul la devan l
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
       const shorts = { hi: "#16a34a", mid: "#15803d", lo: "#052e16" };
-
       const stanceSpread = isShooting ? 0.86 : (1 + Math.sin(frameCount * 0.08) * 0.03);
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const shootLift = isShooting ? -18 * s : 0;
 
-      // Lonbraj anba pye
-      ctx.save();
-      const sg = ctx.createRadialGradient(px, player.y + 16 * s, 2, px, player.y + 16 * s, 58 * s);
-      sg.addColorStop(0, "rgba(0,0,0,0.72)");
-      sg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.ellipse(px, player.y + 16 * s, 58 * s, 11 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 1) Janm laj ouvè
-      const lHipX = px - 13 * s, lHipY = py - 30 * s;
-      const lKneeX = px - 26 * s * stanceSpread, lKneeY = py - 11 * s;
-      const lAnkleX = px - 36 * s * stanceSpread, lAnkleY = py + 5 * s;
-      const lFootX = px - 41 * s * stanceSpread, lFootY = py + 12 * s;
-
-      const rHipX = px + 13 * s, rHipY = py - 30 * s;
-      const rKneeX = px + 26 * s * stanceSpread, rKneeY = py - 11 * s;
-      const rAnkleX = px + 36 * s * stanceSpread, rAnkleY = py + 5 * s;
-      const rFootX = px + 41 * s * stanceSpread, rFootY = py + 12 * s;
+      const lHipX = px - 13 * s, lHipY = py - 30 * s, lKneeX = px - 26 * s * stanceSpread, lKneeY = py - 11 * s, lAnkleX = px - 36 * s * stanceSpread, lAnkleY = py + 5 * s, lFootX = px - 41 * s * stanceSpread, lFootY = py + 12 * s;
+      const rHipX = px + 13 * s, rHipY = py - 30 * s, rKneeX = px + 26 * s * stanceSpread, rKneeY = py - 11 * s, rAnkleX = px + 36 * s * stanceSpread, rAnkleY = py + 5 * s, rFootX = px + 41 * s * stanceSpread, rFootY = py + 12 * s;
 
       drawLimbTube(lHipX, lHipY, lKneeX, lKneeY, 11.2 * s, 8.6 * s, shorts);
       drawLimbTube(lKneeX, lKneeY, lAnkleX, lAnkleY - 5 * s, 8.0 * s, 5.8 * s, skin);
@@ -2321,138 +2279,24 @@
       drawModelSock(rAnkleX, rAnkleY - 7 * s, rFootX, rFootY - 1 * s, s);
       drawModelSneaker(rFootX, rFootY, s * 1.04, 1);
 
-      // 2) Chòt vèt ak bann blan
-      ctx.save();
-      ctx.translate(px, py - 31 * s);
-      const sgGrad = ctx.createLinearGradient(-29 * s, -12 * s, 29 * s, 14 * s);
-      sgGrad.addColorStop(0, shorts.hi);
-      sgGrad.addColorStop(0.55, shorts.mid);
-      sgGrad.addColorStop(1, shorts.lo);
-      ctx.beginPath();
-      ctx.moveTo(-24 * s, -12 * s);
-      ctx.lineTo(24 * s, -12 * s);
-      ctx.lineTo(29 * s, 10 * s);
-      ctx.lineTo(9 * s, 12 * s);
-      ctx.lineTo(0, 3 * s);
-      ctx.lineTo(-9 * s, 12 * s);
-      ctx.lineTo(-29 * s, 10 * s);
-      ctx.closePath();
-      ctx.fillStyle = sgGrad;
-      ctx.fill();
-      ctx.strokeStyle = "#0b0f12";
-      ctx.lineWidth = 2.0 * s;
-      ctx.stroke();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(-24 * s, -12 * s, 48 * s, 3.6 * s);
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.4 * s;
-      ctx.beginPath();
-      ctx.moveTo(-23 * s, -8 * s);
-      ctx.lineTo(-27 * s, 9 * s);
-      ctx.moveTo(23 * s, -8 * s);
-      ctx.lineTo(27 * s, 9 * s);
-      ctx.stroke();
-      ctx.restore();
-
-      // 3) Zepòl gòch sèlman lè l PA ap tire
       const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
-      if (!isShooting) {
-        ctx.save();
-        ctx.translate(px, torsoY);
-        const shGrad = ctx.createLinearGradient(-32 * s, -22 * s, 0, -8 * s);
-        shGrad.addColorStop(0, skin.hi);
-        shGrad.addColorStop(0.6, skin.mid);
-        shGrad.addColorStop(1, skin.lo);
-
-        ctx.beginPath();
-        ctx.ellipse(-25 * s, -16 * s, 9.5 * s, 7.2 * s, -0.25, 0, Math.PI * 2);
-        ctx.fillStyle = shGrad;
-        ctx.fill();
-        ctx.strokeStyle = "#120904";
-        ctx.lineWidth = 1.7 * s;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 4) Mayo vèt de do #23 ak rebò blan
-      ctx.save();
-      ctx.translate(px, torsoY);
+      ctx.save(); ctx.translate(px, torsoY);
       const tg = ctx.createLinearGradient(-30 * s, -24 * s, 30 * s, 22 * s);
-      tg.addColorStop(0, jersey.hi);
-      tg.addColorStop(0.55, jersey.mid);
-      tg.addColorStop(1, jersey.lo);
-
-      ctx.beginPath();
-      ctx.moveTo(-27 * s, -21 * s);
-      ctx.quadraticCurveTo(0, -26 * s, 27 * s, -21 * s);
-      ctx.lineTo(22 * s, 20 * s);
-      ctx.lineTo(-22 * s, 20 * s);
-      ctx.closePath();
-      ctx.fillStyle = tg;
-      ctx.fill();
-      ctx.strokeStyle = "#0b0f12";
-      ctx.lineWidth = 2.1 * s;
-      ctx.stroke();
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.4 * s;
-      ctx.beginPath();
-      ctx.moveTo(-25 * s, -19 * s);
-      ctx.quadraticCurveTo(-20 * s, -2 * s, -21 * s, 14 * s);
-      ctx.moveTo(25 * s, -19 * s);
-      ctx.quadraticCurveTo(20 * s, -2 * s, 21 * s, 14 * s);
-      ctx.stroke();
-
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      tg.addColorStop(0, jersey.hi); tg.addColorStop(0.55, jersey.mid); tg.addColorStop(1, jersey.lo);
+      ctx.beginPath(); ctx.moveTo(-27 * s, -21 * s); ctx.quadraticCurveTo(0, -26 * s, 27 * s, -21 * s); ctx.lineTo(22 * s, 20 * s); ctx.lineTo(-22 * s, 20 * s); ctx.closePath();
+      ctx.fillStyle = tg; ctx.fill(); ctx.strokeStyle = "#0b0f12"; ctx.lineWidth = 2.1 * s; ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = `900 ${Math.max(18, Math.round(24 * s))}px 'Impact', 'Segoe UI', sans-serif`;
-      ctx.lineWidth = 3.2 * s;
-      ctx.strokeStyle = "#0b0f12";
-      ctx.strokeText("23", 0, 1 * s);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText("23", 0, 1 * s);
+      ctx.fillStyle = "#ffffff"; ctx.fillText("23", 0, 1 * s);
       ctx.restore();
 
-      // 5) Kou ak tèt de do
-      const headX = px;
       const headY = py - 87 * s + breathe * 0.5 + shootLift * 0.4;
-      drawLimbTube(px, py - 73 * s + shootLift * 0.3, headX, headY + 7 * s, 8.2 * s, 6.4 * s, skin);
+      ctx.save(); ctx.translate(px, headY);
+      ctx.beginPath(); ctx.ellipse(0, 0, 13.8 * s, 15.2 * s, 0, 0, Math.PI * 2); ctx.fillStyle = "#121212"; ctx.fill(); ctx.restore();
 
-      ctx.save();
-      ctx.translate(headX, headY);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 13.8 * s, 15.2 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#121212";
-      ctx.fill();
-      ctx.strokeStyle = "#050505";
-      ctx.lineWidth = 1.8 * s;
-      ctx.stroke();
-
-      ctx.fillStyle = skin.mid;
-      ctx.strokeStyle = "#120904";
-      ctx.lineWidth = 1.3 * s;
-      ctx.beginPath();
-      ctx.ellipse(-13.8 * s, 2 * s, 2.8 * s, 4.8 * s, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(13.8 * s, 2 * s, 2.8 * s, 4.8 * s, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-
-      // 6) Sèlman lè l AP TIRE: tou de bra leve anlè konplè
       if (isShooting) {
-        const lShX = px - 25 * s, lShY = py - 69 * s + shootLift * 0.3;
-        const lElX = px - 34 * s, lElY = py - 88 * s;
-        const lHandX = px - 18 * s, lHandY = py - 106 * s;
-
-        const rShX = px + 25 * s, rShY = py - 69 * s + shootLift * 0.3;
-        const rElX = px + 34 * s, rElY = py - 89 * s;
-        const rHandX = px + 18 * s, rHandY = py - 107 * s;
-
-        drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, -0.35);
-        drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, 0.35);
+        drawSegmentedArm(px - 25 * s, py - 69 * s + shootLift * 0.3, px - 34 * s, py - 88 * s, px - 18 * s, py - 106 * s, s, skin, -0.35);
+        drawSegmentedArm(px + 25 * s, py - 69 * s + shootLift * 0.3, px + 34 * s, py - 89 * s, px + 18 * s, py - 107 * s, s, skin, 0.35);
       }
     }
 
@@ -2460,19 +2304,8 @@
       ctx.save();
       ctx.fillStyle = "rgba(10, 28, 62, 0.65)";
       ctx.fillRect(0, canvas.height * 0.34, canvas.width, canvas.height * 0.14);
-
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(canvas.width * 0.5, canvas.height * 0.68, canvas.width * 0.44, canvas.height * 0.28, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(hoop.x - 52, hoop.y + 12);
-      ctx.lineTo(canvas.width * 0.24, canvas.height * 0.96);
-      ctx.moveTo(hoop.x + 52, hoop.y + 12);
-      ctx.lineTo(canvas.width * 0.86, canvas.height * 0.96);
-      ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(canvas.width * 0.5, canvas.height * 0.68, canvas.width * 0.44, canvas.height * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
@@ -2488,78 +2321,21 @@
         const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
         const s = isFullScreen ? 1.24 : 0.98;
         const hoop = getHoopPosition();
-
         drawCourtLines(hoop);
 
-        // Sik bat boul devan titonton an:
-        // 1) Men dwat mate boul la devan/kote l
-        // 2) Boul la desann devanl (pa koupe an mwatye)
-        // 3) Lè l rive sou sòl la (anba fanta janm li), boul la frape ak 3 ti liy rebondisman
-        // 4) Li remoute kontinyèlman rive nan men dwat la
-        const dribbleSpeed = 0.022;
-        ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
+        ball.dribblePhase = (ball.dribblePhase + 0.022) % 1;
         const p = ball.dribblePhase;
-
-        const ballRadius = 13.5 * s;
-        const floorY = player.y + 18 * s;
-        const groundCenterY = floorY - ballRadius;
-        const topHandCenterY = py - 46 * s;
-
-        let dribbleBallX = player.x + 34 * s;
-        let dribbleBallY = topHandCenterY;
-        let bounceWave = 1;
-        let isFloorImpact = false;
-
-        if (p < 0.45) {
-          // Desann devan/kote kò a rive sou sòl la
-          const t = p / 0.45;
-          const eased = t * t;
-          dribbleBallX = player.x + 34 * s - eased * 11 * s;
-          dribbleBallY = topHandCenterY + eased * (groundCenterY - topHandCenterY);
-          bounceWave = 1 - eased;
-        } else if (p < 0.56) {
-          // Frape atè anba fanta janm li
-          const t = (p - 0.45) / 0.11;
-          dribbleBallX = player.x + 23 * s + Math.sin(t * Math.PI) * 2 * s;
-          dribbleBallY = groundCenterY;
-          bounceWave = 0;
-          isFloorImpact = true;
-        } else {
-          // Remoute kontinyèlman rive nan men dwat la
-          const t = (p - 0.56) / 0.44;
-          const eased = 1 - Math.pow(1 - t, 2);
-          dribbleBallX = player.x + 23 * s + eased * 11 * s;
-          dribbleBallY = groundCenterY - eased * (groundCenterY - topHandCenterY);
-          bounceWave = eased;
-        }
+        const ballRadius = 13.5 * s, floorY = player.y + 18 * s, groundCenterY = floorY - ballRadius, topHandCenterY = py - 46 * s;
+        let dribbleBallX = player.x + 34 * s, dribbleBallY = topHandCenterY, bounceWave = 1, isFloorImpact = false;
+        if (p < 0.45) { const t = p / 0.45, e = t * t; dribbleBallX = player.x + 34 * s - e * 11 * s; dribbleBallY = topHandCenterY + e * (groundCenterY - topHandCenterY); bounceWave = 1 - e; }
+        else if (p < 0.56) { dribbleBallX = player.x + 23 * s; dribbleBallY = groundCenterY; bounceWave = 0; isFloorImpact = true; }
+        else { const t = (p - 0.56) / 0.44, e = 1 - Math.pow(1 - t, 2); dribbleBallX = player.x + 23 * s + e * 11 * s; dribbleBallY = groundCenterY - e * (groundCenterY - topHandCenterY); bounceWave = e; }
 
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
         drawUncleBackView(player.x, py, s, bounceWave, player.isShooting);
 
         if (!ball.isShot) {
-          const squash = isFloorImpact ? 0.25 : 0;
-
-          // Boul la antye (pa koupe an mòso)
-          drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
-
-          if (isFloorImpact) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.ellipse(dribbleBallX, floorY, 15 * s, 4.8 * s, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(0,0,0,0.7)";
-            ctx.fill();
-            ctx.strokeStyle = "rgba(255,255,255,0.75)";
-            ctx.lineWidth = 1.6 * s;
-            for (let i = -1; i <= 1; i++) {
-              const lx = dribbleBallX + i * 6.5 * s;
-              ctx.beginPath();
-              ctx.moveTo(lx, floorY + 2 * s);
-              ctx.lineTo(lx, floorY + 14 * s);
-              ctx.stroke();
-            }
-            ctx.restore();
-          }
-
+          drawBasketball(dribbleBallX, dribbleBallY, ballRadius, isFloorImpact ? 0.25 : 0);
           drawDribblingRightArmFront(player.x, py, s, bounceWave, player.isShooting, dribbleBallX, dribbleBallY, ballRadius);
         } else {
           ball.progress += 0.025;
@@ -2594,68 +2370,22 @@
 
     function drawHighestCoverHoop(rimX, rimY, shake, scale = 1.0) {
       ctx.save(); ctx.translate(rimX, rimY); ctx.scale(scale, scale);
-      ctx.fillStyle = "#2b4c7e";
-      ctx.fillRect(-6, 6, 12, 175);
+      ctx.fillStyle = "#2b4c7e"; ctx.fillRect(-6, 6, 12, 175);
       ctx.fillStyle = "rgba(255, 255, 255, 0.94)"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(-36, -38, 72, 42, 4); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 2; ctx.strokeRect(-14, -20, 28, 18);
-      ctx.fillStyle = "#222"; ctx.fillRect(-4, 4, 8, 10);
-      ctx.save(); ctx.translate(shake * 0.65, 0);
-      const netTopY = 2, netBotY = 36, topHalfW = 17, botHalfW = 10, rows = 5, cols = 8;
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
-      for (let r = 0; r < rows; r++) {
-        const t1 = r / rows, t2 = (r + 1) / rows;
-        const y1 = netTopY + (netBotY - netTopY) * t1, y2 = netTopY + (netBotY - netTopY) * t2;
-        const w1 = topHalfW + (botHalfW - topHalfW) * t1, w2 = topHalfW + (botHalfW - topHalfW) * t2;
-        for (let c = 0; c <= cols; c++) {
-          const sway1 = Math.sin(frameCount * 0.12 + c) * (t1 * 1.6), sway2 = Math.sin(frameCount * 0.12 + c) * (t2 * 1.6);
-          const x1 = -w1 + (2 * w1 * c) / cols + sway1, x2 = -w2 + (2 * w2 * c) / cols + sway2;
-          const x2Alt = -w2 + (2 * w2 * ((c + 1) % (cols + 1))) / cols + sway2;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          if (c < cols) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2Alt, y2); ctx.stroke(); }
-        }
-      }
-      ctx.restore();
       ctx.translate(shake, 0);
       ctx.beginPath(); ctx.ellipse(0, 0, 18, 5.5, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 3.5; ctx.fillStyle = "rgba(255, 34, 0, 0.2)"; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 3.5; ctx.stroke();
       ctx.restore();
     }
 
     function drawBasketball(x, y, radius, squash = 0) {
-      const rx = radius * (1 + squash * 0.22);
-      const ry = radius * (1 - squash * 0.22);
-      const spin = frameCount * 0.12;
-
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(spin);
-
+      const rx = radius * (1 + squash * 0.22), ry = radius * (1 - squash * 0.22);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(frameCount * 0.12);
       const grad = ctx.createRadialGradient(-rx * 0.35, -ry * 0.35, radius * 0.1, 0, 0, Math.max(rx, ry));
-      grad.addColorStop(0, '#ff9d2e');
-      grad.addColorStop(0.55, '#e65c00');
-      grad.addColorStop(1, '#6e2200');
-
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = '#0b0f12';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(15, 8, 0, 0.82)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(-rx, 0);
-      ctx.lineTo(rx, 0);
-      ctx.moveTo(0, -ry);
-      ctx.lineTo(0, ry);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx * 0.55, ry, 0, -Math.PI * 0.45, Math.PI * 0.45);
-      ctx.stroke();
+      grad.addColorStop(0, '#ff9d2e'); grad.addColorStop(0.55, '#e65c00'); grad.addColorStop(1, '#6e2200');
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+      ctx.strokeStyle = '#0b0f12'; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.restore();
     }
 
