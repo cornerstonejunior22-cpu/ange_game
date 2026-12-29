@@ -174,6 +174,18 @@
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: #111; z-index: 9998; padding: 15px; overflow-y: auto; text-align: left;
     }
+    .camera-box {
+      width: 132px; height: 132px; border: 2px dashed #00ffcc; border-radius: 14px;
+      background: #0f171a; margin: 8px auto; overflow: hidden; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .camera-box video, .camera-box img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .emp-avatar {
+      width: 56px; height: 56px; border-radius: 10px; object-fit: cover;
+      border: 1px solid #00ffcc; float: right; margin-left: 8px;
+    }
 
     #winner-banner-modal {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -237,56 +249,53 @@
     </div>
   </div>
 
+  <!-- ESPAS ANPLWAYE (IZOLE — PA GEN AKSÈ A PANÈL SEKRÈ PWOPRIYETÈ NI LÒT ANPLWAYE) -->
   <div id="worker-screen">
     <h3 style="color:#ffd700; margin-bottom:10px;">Espace Travay Anplwaye a Distans</h3>
     <div id="worker-signup-form" class="admin-group-card">
-      <div class="group-title">Enfòmasyon Pèsonèl Anplwaye</div>
-      <input type="text" id="w-fullname" class="input-field" placeholder="Non ak Prénom">
-      <input type="text" id="w-phone" class="input-field" placeholder="+509xxxxxxxx">
-      <input type="text" id="w-address" class="input-field" placeholder="Adrès Ou">
-      <input type="text" id="w-id" class="input-field" placeholder="NIF oswa CIN">
-      <button class="btn-action" style="margin-top:10px;" onclick="registerEmployee()">Enregistre</button>
+      <div class="group-title">Enfòmasyon Pèsonèl Anplwaye (Obligatwa anvan Pataje)</div>
+      <input type="text" id="w-lastname" class="input-field" placeholder="Nom (Siyati)">
+      <input type="text" id="w-firstname" class="input-field" placeholder="Prénom">
+      <input type="text" id="w-id" class="input-field" placeholder="NIF / CIN">
+      <input type="text" id="w-phone" class="input-field" placeholder="Tel (+509xxxxxxxx)">
+      <input type="text" id="w-address" class="input-field" placeholder="Adresse">
+
+      <div style="text-align:center; margin-top:8px;">
+        <div class="camera-box">
+          <video id="w-camera-video" autoplay playsinline style="display:none;"></video>
+          <img id="w-photo-preview" alt="Foto vizaj" style="display:none;">
+          <span id="w-camera-placeholder" style="font-size:11px; color:#aaa; padding:6px;">Kare Foto Vizaj</span>
+        </div>
+        <canvas id="w-camera-canvas" width="240" height="240" style="display:none;"></canvas>
+        <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn-pay" style="background:#007bff;" onclick="openWorkerCamera()">📷 Kamera</button>
+          <button type="button" id="btn-snap-photo" class="btn-pay" style="background:#ff8c00; display:none;" onclick="captureWorkerPhoto()">📸 Pran Foto</button>
+          <input type="file" id="w-photo-file" accept="image/*" capture="user" style="display:none;" onchange="handleWorkerFilePhoto(event)">
+          <button type="button" class="btn-pay" style="background:#444;" onclick="document.getElementById('w-photo-file').click()">📁 Chwazi Foto</button>
+        </div>
+      </div>
+
+      <button class="btn-action" style="margin-top:12px; width:100%;" onclick="registerEmployee()">Soumèt Enfòmasyon & Foto</button>
     </div>
 
     <div id="worker-dashboard" style="display:none;">
       <div class="admin-group-card" style="border-color:#00ffcc; background:#142222; margin-bottom:12px;">
+        <img id="worker-dash-photo" class="emp-avatar" style="display:none;" alt="Foto anplwaye">
         <div style="font-size:12px; color:#00ffcc; margin-bottom:6px;">
-          ID Anplwaye : <b id="worker-active-key-label">---</b>
+          Anplwaye : <b id="worker-name-label">---</b> | ID : <b id="worker-active-key-label">---</b>
         </div>
-        <div style="font-size:11px; color:#ccc; margin-bottom:4px;">Lyen Pataje pou Kliyan (mete l sou paj jwèt la) :</div>
+        <div style="font-size:11px; color:#ccc; margin-bottom:4px;">Lyen Pataje pou Kliyan (Paj Jwèt sèlman) :</div>
         <input type="text" id="worker-client-share-link" class="input-field" readonly style="width:100%; font-size:11px; margin:4px 0 6px 0; color:#ffd700;">
         <button class="btn-pay" style="background:#007bff; width:100%; padding:8px; font-size:12px;" onclick="copyWorkerClientShareLink()">📋 Kopye Lyen Pataje pou Kliyan</button>
       </div>
 
       <div id="worker-code-disabled-notice" style="display:none; background:#3a2200; border:1px solid #ff8c00; color:#ffd700; padding:8px 10px; border-radius:8px; font-size:12px; margin-bottom:10px;">
-        🔒 Bouton bay kòd la dezaktive pa pwopriyetè a pou kont ou kounye a.
+        🔒 Bouton debloke/voye kòd la dezaktive pa pwopriyetè a pou kont ou kounye a.
       </div>
 
-      <div style="margin-bottom: 12px;">
-        <button class="admin-tab-btn active" id="worker-tab-1" onclick="switchWorkerTab(1)">Paj 1: Demann & Valide</button>
-        <button class="admin-tab-btn" id="worker-tab-2" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchWorkerTab(2)">📜 Paj 2: Istorik Moun Valide</button>
-      </div>
-
-      <div id="worker-page-1">
-        <h4 style="color:#fff; margin-bottom:10px;">Lis Demann Kòd pou Valide (Lyen Anplwaye Ou):</h4>
-        <div id="worker-requests-list">
-          <p style="color:#aaa;">N ap chaje demann yo...</p>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:10px;">
-          <h4 style="color:#00ffcc;">Moun Ou Fin Valide Kòd Yo:</h4>
-          <button class="btn-pay" style="background:#007bff;" onclick="sendValidatedToWorkerHistory()">📦 Voye tout nan Istorik</button>
-        </div>
-        <div id="worker-validated-list">
-          <p style="color:#888;">Pa gen moun ki valide ankò.</p>
-        </div>
-      </div>
-
-      <div id="worker-page-2" style="display:none;">
-        <h4 style="color:#00ffcc; margin-bottom:10px;">📜 Istorik Moun Ou Valide Yo:</h4>
-        <div id="worker-history-list">
-          <p style="color:#888;">Pa gen achiv nan istorik la.</p>
-        </div>
+      <h4 style="color:#fff; margin-bottom:10px;">Demann Kòd Kliyan Ou Yo (Debloke & Voye Kòd Sèlman):</h4>
+      <div id="worker-requests-list">
+        <p style="color:#aaa;">N ap chaje demann yo...</p>
       </div>
     </div>
   </div>
@@ -374,7 +383,7 @@
     <h3 style="color: #ffd700; margin-bottom: 15px;">Panèl Sekrè Pwopriyetè</h3>
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1a170a;">
-      <div class="group-title">⏱️ Revèy Senkronize (4 Min Rasanbleman / 1 Min Tire)</div>
+      <div class="group-title">⏱️ Revèy Senkronize (4 Min Rasanbleman / 1 Min Tire — Offline-Safe)</div>
       <div style="font-size:12px; color:#ccc; margin-bottom:8px;">
         Sesyon Nimewo : <b style="color:#ffd700;">#<span id="admin-cycle-num">1</span></b> |
         Faz Aktyèl : <b style="color:#00ffcc;"><span id="admin-clock-phase">RASANBLEMAN (4 MIN)</span></b> |
@@ -387,16 +396,16 @@
     </div>
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1c190d;">
-      <div class="group-title">🏆 Rezilta Gayan Sesyon an (Tout 3 Gwoup yo)</div>
+      <div class="group-title">🏆 Rezilta Gayan Sesyon an (Rete la jiskaske ou Peye ➡️ & Konfime)</div>
       <div id="admin-winner-quick-summary" style="font-size: 12px; color: #ddd;">
         Pa gen gayan detekte pou kounye a.
       </div>
     </div>
 
     <div class="admin-group-card" style="border-color: #00ffcc; background: #112420;">
-      <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (BOUYEN Reyèl)</div>
+      <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (1 BOUYEN pa Kliyan)</div>
       <p style="font-size:11px; color:#ccc; margin-bottom:8px;">
-        Depi w aktive bouton sa a epi w mete kantite moun ou vle genyen, jwè ki nan sesyon an ap fè <b>BOUYEN</b> tout bon vre (menm si gen <b>1 sèl</b> jwè).
+        Depi w aktive bouton sa a, kliyan deziye a fè <b>1 BOUYEN</b> nan nenpòt pozisyon; apre 1 BOUYEN sa a, lòt pozisyon li chwazi pa bay 3 BOUYEN.
       </p>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <button id="toggle-force-winners-btn" type="button" class="btn-pay" style="background:#555; padding:9px 12px; flex:1; min-width:170px;" onclick="toggleForceWinnersEnabled()">
@@ -425,8 +434,8 @@
     </div>
 
     <div style="margin-bottom: 10px;">
-      <button class="admin-tab-btn active" id="tab-btn-1" onclick="switchAdminTab(1)">Paj 1: Finans & Demann Pwopriyetè</button>
-      <button class="admin-tab-btn" id="tab-btn-2" onclick="switchAdminTab(2)">Paj 2: Jesyon Anplwaye</button>
+      <button class="admin-tab-btn active" id="tab-btn-1" onclick="switchAdminTab(1)">Paj 1: Finans & Tout Demann Kliyan</button>
+      <button class="admin-tab-btn" id="tab-btn-2" onclick="switchAdminTab(2)">Paj 2: Jesyon Anplwaye & Foto</button>
       <button class="admin-tab-btn" id="tab-btn-4" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchAdminTab(4)">👤 Paj Inik Chak Anplwaye</button>
       <button class="admin-tab-btn" id="tab-btn-3" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchAdminTab(3)">📜 Gade Istorik</button>
       <button class="admin-tab-btn" style="background:#007bff; color:#fff; border-color:#00ffcc;" onclick="moveToHistory()">📦 Voye nan Istorik</button>
@@ -476,13 +485,13 @@
         </div>
       </div>
 
-      <h4 style="color: #fff; margin-bottom: 10px;">Demann Kòd & Peman Ganyan (Lyen Pwopriyetè):</h4>
+      <h4 style="color: #fff; margin-bottom: 10px;">Tout Demann Kòd Kliyan (Pwopriyetè + Chak Anplwaye):</h4>
       <div id="admin-requests-list">
         <p style="color: #aaa;">N ap chaje demann yo...</p>
       </div>
 
       <div class="admin-group-card" style="border-color:#28a745; margin-top:15px;">
-        <div class="group-title" style="color:#28a745;">💰 Tout Gayan pou Peye & Istorik Gayan (Prèv Pèmanan)</div>
+        <div class="group-title" style="color:#28a745;">💰 Istorik Peman Gayan (Prèv Pèmanan)</div>
         <div id="admin-winners-history-list">
           <p style="color:#888;">N ap chaje istorik gayan yo...</p>
         </div>
@@ -503,7 +512,7 @@
           <button class="btn-pay" style="background:#28a745; width:100%; margin-top:4px; font-size:12px; padding:7px;" onclick="copyGeneratedClientShareLink()">📋 Kopye Lyen Pataje pou Kliyan</button>
         </div>
       </div>
-      <h4 style="color:#fff; margin-bottom:10px;">Lis Anplwaye ki Anrejistre yo:</h4>
+      <h4 style="color:#fff; margin-bottom:10px;">Lis Anplwaye ki Anrejistre yo (ak Foto):</h4>
       <div id="employees-list-container">
         <p style="color:#888;">Pa gen anplwaye.</p>
       </div>
@@ -554,9 +563,9 @@
       <div id="admin-winner-paid-status" style="text-align: center; margin-bottom: 8px;"></div>
 
       <div class="winner-detail-row" style="font-size:12px; color:#00ffcc; text-align:center;">
-        💳 Peman gayan fèt dirèkteman via lajan nan men / kont mobil ou, apre sa klike sou konfimasyon anba a.
+        💳 Konfime peman gayan an pou voye l nan Istorik Peman an.
       </div>
-      <button class="btn-action" style="margin-top: 10px; width: 100%; background: #28a745; color: #fff;" onclick="payWinnerAndReset()">Konfime Gayan Sa a Peye ✓</button>
+      <button class="btn-action" style="margin-top: 10px; width: 100%; background: #28a745; color: #fff;" onclick="payWinnerAndReset()">Konfime Peman & Voye nan Istorik ✓</button>
       <button class="btn-action" style="margin-top: 10px; width: 100%; background: #dc3545; color: #fff;" onclick="document.getElementById('admin-winner-banner-modal').style.display='none'">Fèmen Paj Gayan an</button>
     </div>
   </div>
@@ -603,6 +612,8 @@
 
     const COLLECTING_DURATION_SEC = 240;
     const PLAYING_DURATION_SEC = 60;
+    const CYCLE_TOTAL_SEC = COLLECTING_DURATION_SEC + PLAYING_DURATION_SEC; // 300s (5 min)
+    const OFFLINE_EPOCH_MS = 1767225600000; // Ankraj 4 min / 1 min menm san entènèt
 
     function getPhaseDurationSec(phase) {
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
@@ -611,6 +622,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const urlEmpKey = (urlParams.get('emp_key') || "").trim();
     const urlRefEmp = (urlParams.get('ref_emp') || "").trim();
+    const isWorkerRoleMode = (urlParams.get('role') === 'worker');
 
     if (urlEmpKey) localStorage.setItem('employee_key', urlEmpKey);
     if (urlRefEmp) localStorage.setItem('client_ref_emp', urlRefEmp);
@@ -657,6 +669,7 @@
     let validatedPlayerPhone = "";
     let validatedPlayerCode = "";
     let validatedPlayerCycleId = null;
+    let hasWonBouyenInSession = false; // Règ: 1 BOUYEN sèlman pa sesyon/kliyan
     let forcedWinnerPhone = "";
     let forcedWinnerName = "";
     let hasUserLostAllChances = false;
@@ -667,10 +680,10 @@
     let myShotsUsed = 0;
     let lastShootPointerMs = 0;
 
+    let clockOffsetMs = Number(localStorage.getItem('offline_clock_offset_ms') || 0) || 0;
     let localPhase = "collecting";
     let localCycle = 1;
     let localEndMs = Date.now() + (COLLECTING_DURATION_SEC * 1000);
-    let clockOffsetMs = 0;
     let phaseSwitchInProgress = false;
     let lastCompletedPhaseKey = "";
 
@@ -683,6 +696,8 @@
     let logoClickCount = 0;
     let clickTimer;
     let currentWorkerId = localStorage.getItem('employee_doc_id') || "";
+    let workerPhotoDataUrl = "";
+    let workerCameraStream = null;
 
     let employeesCache = [];
     let employeeControlsCache = {};
@@ -708,7 +723,7 @@
       "100":  { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false }
     };
 
-    if (urlParams.get('role') === 'worker') {
+    if (isWorkerRoleMode) {
       document.getElementById('main-app-content').style.display = 'none';
       document.getElementById('worker-screen').style.display = 'block';
       refreshWorkerShareLinkUI();
@@ -730,9 +745,43 @@
 
     function getMasterNowMs() { return Date.now() + clockOffsetMs; }
 
+    function computeOfflineCycleClock(nowMs = getMasterNowMs()) {
+      const overrideRaw = localStorage.getItem('offline_clock_override');
+      if (overrideRaw) {
+        try {
+          const ov = JSON.parse(overrideRaw);
+          if (ov && typeof ov.phaseEndAtMs === "number" && ov.phaseEndAtMs > nowMs) {
+            return {
+              phase: ov.phase === "playing" ? "playing" : "collecting",
+              cycleId: Math.max(1, parseInt(ov.cycleId, 10) || 1),
+              phaseEndAtMs: ov.phaseEndAtMs,
+              remainingSec: Math.max(0, Math.ceil((ov.phaseEndAtMs - nowMs) / 1000))
+            };
+          }
+        } catch (e) {}
+      }
+      const elapsedSec = Math.max(0, Math.floor((nowMs - OFFLINE_EPOCH_MS) / 1000));
+      const cycleId = Math.floor(elapsedSec / CYCLE_TOTAL_SEC) + 1;
+      const posInCycle = elapsedSec % CYCLE_TOTAL_SEC;
+      if (posInCycle < COLLECTING_DURATION_SEC) {
+        const rem = COLLECTING_DURATION_SEC - posInCycle;
+        return { phase: "collecting", cycleId, phaseEndAtMs: nowMs + rem * 1000, remainingSec: rem };
+      } else {
+        const rem = CYCLE_TOTAL_SEC - posInCycle;
+        return { phase: "playing", cycleId, phaseEndAtMs: nowMs + rem * 1000, remainingSec: rem };
+      }
+    }
+
     function getRemainingSyncedSeconds() {
-      const remMs = localEndMs - getMasterNowMs();
-      if (remMs <= 0) return 0;
+      const nowMs = getMasterNowMs();
+      const remMs = localEndMs - nowMs;
+      if (remMs <= 0) {
+        const off = computeOfflineCycleClock(nowMs);
+        localPhase = off.phase;
+        localCycle = off.cycleId;
+        localEndMs = off.phaseEndAtMs;
+        return off.remainingSec;
+      }
       return Math.min(getPhaseDurationSec(localPhase), Math.ceil(remMs / 1000));
     }
 
@@ -759,6 +808,7 @@
 
     function resetLocalPlayerForNewGathering() {
       exitArenaBackToSetup();
+      hasWonBouyenInSession = false;
       chances = 3;
       ['c1', 'c2', 'c3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('off'); });
     }
@@ -767,8 +817,10 @@
       const safePhase = phase === "playing" ? "playing" : "collecting";
       const safeCycle = Math.max(1, parseInt(cycle, 10) || 1);
       const safeDur = Math.max(1, parseInt(durationSec, 10) || getPhaseDurationSec(safePhase));
+      const nowMs = getMasterNowMs();
       localPhase = safePhase; localCycle = safeCycle;
-      localEndMs = getMasterNowMs() + (safeDur * 1000);
+      localEndMs = nowMs + (safeDur * 1000);
+      localStorage.setItem('offline_clock_override', JSON.stringify({ phase: localPhase, cycleId: localCycle, phaseEndAtMs: localEndMs }));
       lastCompletedPhaseKey = "";
       updateClockTexts();
       try {
@@ -871,10 +923,16 @@
       } catch (e) {}
     }
 
+    // Inisyalizasyon imedyat offline-safe (4 min / 1 min)
+    const initialClock = computeOfflineCycleClock(getMasterNowMs());
+    localPhase = initialClock.phase;
+    localCycle = initialClock.cycleId;
+    localEndMs = initialClock.phaseEndAtMs;
+
     function connectFirestoreClock() {
       try {
         db.collection("game_sessions").doc("live_clock").onSnapshot((snap) => {
-          if (!snap.exists) { pushClockState("collecting", 1, COLLECTING_DURATION_SEC); return; }
+          if (!snap.exists) { pushClockState(localPhase, localCycle, getRemainingSyncedSeconds() || COLLECTING_DURATION_SEC); return; }
           const d = snap.data() || {};
           const remotePhase = d.phase === "playing" ? "playing" : "collecting";
           const remoteCycle = Math.max(1, parseInt(d.cycleId, 10) || 1);
@@ -884,6 +942,7 @@
             if (d.phaseEndAtMs > nowMs && d.phaseEndAtMs <= nowMs + maxAllowedMs + 3000) {
               const changed = (localPhase !== remotePhase) || (localCycle !== remoteCycle);
               localPhase = remotePhase; localCycle = remoteCycle; localEndMs = d.phaseEndAtMs;
+              localStorage.setItem('offline_clock_override', JSON.stringify({ phase: localPhase, cycleId: localCycle, phaseEndAtMs: localEndMs }));
               if (changed) {
                 lastCompletedPhaseKey = "";
                 if (remotePhase === "playing") closeBlockedPopup();
@@ -892,7 +951,10 @@
               updateClockTexts();
             }
           }
-        }, () => {});
+        }, () => {
+          // Offline: kontinye ak rebours lokal la san entèripsyon
+          updateClockTexts();
+        });
       } catch (e) {}
     }
 
@@ -1142,6 +1204,7 @@
 
     async function registerPlayerInActiveSession(group, name, phone, code, cycleId) {
       myShotsUsed = 0;
+      hasWonBouyenInSession = false;
       const docRef = await db.collection("session_players").add({
         group: String(group), cycleId: parseInt(cycleId, 10) || localCycle,
         playerName: name, playerPhone: phone, code, shotsUsed: 0, finishedShooting: false,
@@ -1278,6 +1341,7 @@
     }
 
     function handleSecretClick() {
+      if (isWorkerRoleMode) return; // Kliyan/anplwaye pa ka louvri panèl sekrè pwopriyetè
       logoClickCount++;
       clearTimeout(clickTimer);
       clickTimer = setTimeout(() => { logoClickCount = 0; }, 1200);
@@ -1300,7 +1364,9 @@
     function renderAllGroupsWinnersUI() {
       const playerContainer = document.getElementById('player-winners-list-container');
       const quickSummary = document.getElementById('admin-winner-quick-summary');
-      const activeEntries = ALL_GROUPS.map(g => ({ grp: g, data: announcedWinnersCache[g] })).filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
+      const activeEntries = ALL_GROUPS
+        .map(g => ({ grp: g, data: announcedWinnersCache[g] }))
+        .filter(item => item.data && item.data.paid !== true && (parseInt(item.data.playersInSession, 10) || 0) > 0);
 
       if (playerContainer) {
         playerContainer.innerHTML = activeEntries.length === 0
@@ -1310,19 +1376,19 @@
               const winnerCode = data.winnerCode || generateOwnerSecretCode();
               const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
               const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
-              return `<div class="winner-group-block"><div class="winner-group-header"><span>🔹 Gwoup ${formatGroupLabel(grp)}</span>${data.paid === true ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}</div><div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div><div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div><div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span> <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span></div></div>`;
+              return `<div class="winner-group-block"><div class="winner-group-header"><span>🔹 Gwoup ${formatGroupLabel(grp)}</span><span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span></div><div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div><div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div><div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span> <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span></div></div>`;
             }).join('');
       }
 
       if (quickSummary) {
-        if (activeEntries.length === 0) quickSummary.innerHTML = 'Pa gen gayan detekte pou kounye a.';
+        if (activeEntries.length === 0) quickSummary.innerHTML = 'Pa gen gayan ki poko peye pou kounye a.';
         else {
           const rowsHTML = activeEntries.map(({ grp, data }) => {
             const pCount = parseInt(data.playersInSession, 10) || 0;
             const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
             const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, pCount);
             const fin = calculateGroupFinance(grp, pCount);
-            return `<tr><td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td><td><b style="color:#00ffcc;">${data.winnerName || SECRET_WINNER_NAMES[0]}</b><br><span style="color:#ffd700;">${data.winnerCode || "---"}</span><br><span>Tel: ${(data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---"}</span>${data.paid === true ? '<br><span class="paid-badge">✓ PEYE</span>' : ''}</td><td><b style="color:#ffd700;">${safePrizeNum.toLocaleString()} Gdes</b><br><span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span></td><td style="text-align:center;"><button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button></td></tr>`;
+            return `<tr><td><b>${formatGroupLabel(grp)}</b><br><span style="color:#aaa;">${pCount} jwè</span></td><td><b style="color:#00ffcc;">${data.winnerName || SECRET_WINNER_NAMES[0]}</b><br><span style="color:#ffd700;">${data.winnerCode || "---"}</span><br><span>Tel: ${(data.realPlayerWon && data.winnerPhone) ? data.winnerPhone : "---"}</span></td><td><b style="color:#ffd700;">${safePrizeNum.toLocaleString()} Gdes</b><br><span style="color:#28a745; font-size:10px;">Av. Pwop: ${fin.ownerShare.toLocaleString()} Gdes</span></td><td style="text-align:center;"><button class="btn-send-winner-page" onclick="openWinnerPaymentPageFromAdmin('${grp}')">Peye ➡️</button></td></tr>`;
           }).join('');
           quickSummary.innerHTML = `<table class="admin-summary-table"><thead><tr><th>Gwoup</th><th>Gayan & Kòd</th><th>Kòb Gayan / Pwop.</th><th>Aksyon</th></tr></thead><tbody>${rowsHTML}</tbody></table>`;
         }
@@ -1344,9 +1410,11 @@
     }
 
     function populateWinnerModalsFromData(grp, data) {
-      announcedWinnersCache[String((data && data.group) || grp || "1250")] = data;
+      const targetGrp = String((data && data.group) || grp || "1250");
+      // Gayan an rete afiche nan panèl la toutotan li poko peye (paid !== true)
+      announcedWinnersCache[targetGrp] = (data && data.paid === true) ? null : data;
       renderAllGroupsWinnersUI();
-      if (data) populateAdminSingleWinnerModal(grp, data);
+      if (data) populateAdminSingleWinnerModal(targetGrp, data);
     }
 
     function openWinnerPaymentPageFromAdmin(grp) {
@@ -1390,15 +1458,6 @@
       document.getElementById('tab-btn-' + pageNum).classList.add('active');
       document.getElementById('admin-page-' + pageNum).style.display = 'block';
       if (pageNum === 4) renderUniqueEmployeePageInAdmin();
-    }
-
-    function switchWorkerTab(tabNum) {
-      document.getElementById('worker-tab-1').classList.remove('active');
-      document.getElementById('worker-tab-2').classList.remove('active');
-      document.getElementById('worker-page-1').style.display = 'none';
-      document.getElementById('worker-page-2').style.display = 'none';
-      document.getElementById('worker-tab-' + tabNum).classList.add('active');
-      document.getElementById('worker-page-' + tabNum).style.display = 'block';
     }
 
     function generateNewWorkerLink() {
@@ -1578,8 +1637,8 @@
             <div><b>Tel :</b> ${d.winnerPhone || '---'} | <b>Montan :</b> <b style="color:#ffd700;">${d.prizeAmount || '---'}</b></div>
             <div style="margin-top:6px;">
               ${d.paid === true
-                ? '<span class="paid-badge">✓ PEYE (Rete kòm prèv)</span>'
-                : `<button class="btn-pay" style="background:#28a745;" onclick="markWinnerHistoryPaid('${doc.id}', '${d.group}')">✓ Make kòm Peye</button>`}
+                ? '<span class="paid-badge">✓ PEYE (Nan Istorik Peman)</span>'
+                : `<button class="btn-pay" style="background:#28a745;" onclick="markWinnerHistoryPaid('${doc.id}', '${d.group}')">✓ Konfime Peman & Voye nan Istorik</button>`}
             </div>
           `;
           container.appendChild(card);
@@ -1589,8 +1648,12 @@
 
     async function markWinnerHistoryPaid(docId, grp) {
       await db.collection("winners_history").doc(docId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      if (grp) await db.collection("winners_announced").doc("group_" + grp).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      alert("✓ Gayan sa a make kòm PEYE. Li rete nan istorik la kòm prèv.");
+      if (grp) {
+        await db.collection("winners_announced").doc("group_" + grp).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        announcedWinnersCache[String(grp)] = null;
+        renderAllGroupsWinnersUI();
+      }
+      alert("✓ Peman konfime & voye nan Istorik Peman an.");
     }
 
     async function deleteWinnerHistoryRecord(docId) {
@@ -1618,7 +1681,7 @@
       const validatedBy = data.validatedByEmployeeKey || data.validatedByWorkerId || '';
       let actionHTML = '';
       if (data.status === "pending" || !data.status) {
-        actionHTML = `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Konfime & Bay Kòd</button>`;
+        actionHTML = `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${id}')">Debloke & Voye Kòd</button>`;
       } else if (data.status === "confirmed") {
         const cleanPhone = phone.replace(/\D/g, '');
         const waMessage = encodeURIComponent(`Salut ${name}, men kòd inik ou pou jwèt la: *${data.generatedCode}*.`);
@@ -1627,18 +1690,18 @@
       return `${showDeleteButton ? `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteRequest('${id}')">❌ Siprime</button>` : ''}${showSourceBadge ? `<div style="font-size:11px; color:#00ffcc; margin-bottom:4px;"><b>Lyen :</b> ${refEmp === 'owner' ? 'Lyen Pwopriyetè' : 'Lyen Anplwaye (' + refEmp + ')'}</div>` : ''}<div><b>Non :</b> ${name} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${phone}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${group} Gdes</span></div>${actionHTML}`;
     }
 
+    // Pwopriyetè a wè TOUT demann kliyan yo (lyen pwopriyetè + lyen chak anplwaye)
     function loadAdminRequests() {
       db.collection("payment_requests").onSnapshot((snapshot) => {
         allRequestsCache = [];
         snapshot.forEach(doc => allRequestsCache.push({ id: doc.id, data: doc.data() }));
-        const ownerOnlyList = allRequestsCache.filter(item => !(item.data.referralEmployeeId || "owner").trim() || (item.data.referralEmployeeId || "owner").trim() === "owner");
         const container = document.getElementById('admin-requests-list');
         container.innerHTML = "";
-        if (ownerOnlyList.length === 0) container.innerHTML = '<p style="color: #888;">Pa gen okenn demann sou lyen pwopriyetè a pou kounye a.</p>';
-        else ownerOnlyList.forEach(item => {
+        if (allRequestsCache.length === 0) container.innerHTML = '<p style="color: #888;">Pa gen okenn demann kliyan pou kounye a.</p>';
+        else allRequestsCache.forEach(item => {
           const card = document.createElement('div');
           card.className = "admin-group-card";
-          card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false });
+          card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: true });
           container.appendChild(card);
         });
         renderUniqueEmployeePageInAdmin();
@@ -1682,8 +1745,8 @@
 
     function getEmployeeProfilesForUniquePages() {
       const map = new Map();
-      employeesCache.forEach(emp => { const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim(); if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---" }); });
-      allRequestsCache.forEach(req => { [(req.data.referralEmployeeId || "").trim(), (req.data.validatedByEmployeeKey || "").trim()].forEach(k => { if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---" }); }); });
+      employeesCache.forEach(emp => { const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim(); if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---", photoUrl: emp.data.photoUrl || "" }); });
+      allRequestsCache.forEach(req => { [(req.data.referralEmployeeId || "").trim(), (req.data.validatedByEmployeeKey || "").trim()].forEach(k => { if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---", photoUrl: "" }); }); });
       return Array.from(map.values());
     }
 
@@ -1706,7 +1769,7 @@
       const currentEmp = profiles[selectedEmployeePageIndex];
       const ctrl = getEmployeeControlsState(currentEmp.key);
       const empItems = allRequestsCache.filter(item => ((item.data.referralEmployeeId || "").trim() === currentEmp.key) || ((item.data.validatedByEmployeeKey || "").trim() === currentEmp.key));
-      let html = `<div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;"><div class="group-title" style="color:#00ffcc;">${currentEmp.fullName} (${currentEmp.key})</div><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; flex:1;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bay Kòd' : '✅ Aktive Bay Kòd'}</button><button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; flex:1;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Bloke Lyen' : '🔓 Debloke Lyen'}</button></div></div>`;
+      let html = `<div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;">${currentEmp.photoUrl ? `<img src="${currentEmp.photoUrl}" class="emp-avatar" alt="Foto">` : ''}<div class="group-title" style="color:#00ffcc;">${currentEmp.fullName} (${currentEmp.key})</div><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; flex:1;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bay Kòd' : '✅ Aktive Bay Kòd'}</button><button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; flex:1;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Bloke Lyen' : '🔓 Debloke Lyen'}</button></div></div>`;
       empItems.forEach(item => { html += `<div class="admin-group-card" style="border-color:${item.data.status === 'confirmed' ? '#28a745' : '#ffd700'};">${buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false })}</div>`; });
       pageContainer.innerHTML = html;
     }
@@ -1732,10 +1795,9 @@
     listenEmployeePermissions();
 
     async function confirmPaymentAdmin(docId) {
-      const isWorkerRole = (urlParams.get('role') === 'worker');
-      if (isWorkerRole && (!workerLinkAccessible || !workerCanIssueCode)) { alert("⛔ Aksè bay kòd bloke pou ou kounye a."); return; }
+      if (isWorkerRoleMode && (!workerLinkAccessible || !workerCanIssueCode)) { alert("⛔ Aksè debloke/voye kòd bloke pou ou kounye a."); return; }
       const uniqueCode = "ANG-" + Math.floor(1000 + Math.random() * 9000);
-      const actorKey = isWorkerRole ? getCurrentWorkerKey() : "owner";
+      const actorKey = isWorkerRoleMode ? getCurrentWorkerKey() : "owner";
       await db.collection("payment_requests").doc(docId).update({
         status: "confirmed", sentToClient: true, consumed: false, generatedCode: uniqueCode,
         validatedByEmployeeKey: actorKey, validatedByWorkerId: currentWorkerId || actorKey,
@@ -1743,19 +1805,87 @@
       });
       localStorage.setItem('latest_confirmed_request_id', docId);
       listenToLatestConfirmedRequest(docId);
-      alert("Peman konfime & kòd voye bay kliyan an: " + uniqueCode);
+      alert("Kòd debloke & voye bay kliyan an: " + uniqueCode);
+    }
+
+    async function openWorkerCamera() {
+      const video = document.getElementById('w-camera-video');
+      const snapBtn = document.getElementById('btn-snap-photo');
+      const placeholder = document.getElementById('w-camera-placeholder');
+      const preview = document.getElementById('w-photo-preview');
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          workerCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+          video.srcObject = workerCameraStream;
+          video.style.display = "block";
+          preview.style.display = "none";
+          placeholder.style.display = "none";
+          snapBtn.style.display = "inline-block";
+        } else {
+          document.getElementById('w-photo-file').click();
+        }
+      } catch (e) {
+        document.getElementById('w-photo-file').click();
+      }
+    }
+
+    function captureWorkerPhoto() {
+      const video = document.getElementById('w-camera-video');
+      const canvas = document.getElementById('w-camera-canvas');
+      const preview = document.getElementById('w-photo-preview');
+      const snapBtn = document.getElementById('btn-snap-photo');
+      if (!video || !canvas) return;
+      const cctx = canvas.getContext('2d');
+      cctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      workerPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      preview.src = workerPhotoDataUrl;
+      preview.style.display = "block";
+      video.style.display = "none";
+      snapBtn.style.display = "none";
+      if (workerCameraStream) {
+        workerCameraStream.getTracks().forEach(t => t.stop());
+        workerCameraStream = null;
+      }
+    }
+
+    function handleWorkerFilePhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        workerPhotoDataUrl = e.target.result;
+        const preview = document.getElementById('w-photo-preview');
+        const video = document.getElementById('w-camera-video');
+        const placeholder = document.getElementById('w-camera-placeholder');
+        preview.src = workerPhotoDataUrl;
+        preview.style.display = "block";
+        if (video) video.style.display = "none";
+        if (placeholder) placeholder.style.display = "none";
+      };
+      reader.readAsDataURL(file);
     }
 
     async function registerEmployee() {
-      const name = document.getElementById('w-fullname').value.trim();
+      const lastName = document.getElementById('w-lastname').value.trim();
+      const firstName = document.getElementById('w-firstname').value.trim();
+      const idNum = document.getElementById('w-id').value.trim();
       const phone = document.getElementById('w-phone').value.trim();
       const address = document.getElementById('w-address').value.trim();
-      const idNum = document.getElementById('w-id').value.trim();
-      if (!name || !phone || !address || !idNum) { alert("Ranpli tout bwat yo!"); return; }
+      if (!lastName || !firstName || !idNum || !phone || !address) { alert("Ranpli Nom, Prénom, NIF/CIN, Tel ak Adresse!"); return; }
+      if (!workerPhotoDataUrl) { alert("Pran foto vizaj ou ak kamera 📷 anvan ou soumèt!"); return; }
+      const fullName = `${lastName} ${firstName}`.trim();
       const assignedKey = (urlParams.get('emp_key') || localStorage.getItem('employee_key') || ("EMP-" + Math.floor(10000 + Math.random() * 90000))).trim();
       localStorage.setItem('employee_key', assignedKey);
-      const docRef = await db.collection("employees").add({ fullName: name, phone, address, idNumber: idNum, employeeKey: assignedKey, status: "ON", codeIssuanceEnabled: true, linkAccessEnabled: true, timestamp: firebase.firestore.FieldValue.serverTimestamp() });
-      currentWorkerId = docRef.id; localStorage.setItem('employee_doc_id', currentWorkerId); checkWorkerAccess();
+      const docRef = await db.collection("employees").add({
+        lastName, firstName, fullName, phone, address, idNumber: idNum,
+        photoUrl: workerPhotoDataUrl, employeeKey: assignedKey, status: "ON",
+        codeIssuanceEnabled: true, linkAccessEnabled: true,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      currentWorkerId = docRef.id;
+      localStorage.setItem('employee_doc_id', currentWorkerId);
+      alert("✓ Enfòmasyon ak foto w antre nan panèl pwopriyetè a! Kounye a ou ka pataje lyen kliyan an.");
+      checkWorkerAccess();
     }
 
     function checkWorkerAccess() {
@@ -1767,64 +1897,32 @@
           const empKey = (d.employeeKey || getCurrentWorkerKey()).trim();
           document.getElementById('worker-signup-form').style.display = 'none';
           document.getElementById('worker-dashboard').style.display = 'block';
-          loadWorkerRequests(empKey); loadWorkerValidatedList(empKey); loadWorkerHistoryList(empKey);
+          const nameLbl = document.getElementById('worker-name-label');
+          if (nameLbl) nameLbl.innerText = d.fullName || empKey;
+          const photoEl = document.getElementById('worker-dash-photo');
+          if (photoEl && d.photoUrl) { photoEl.src = d.photoUrl; photoEl.style.display = 'block'; }
+          loadWorkerRequests(empKey);
         }
       });
     }
 
     function loadWorkerRequests(empKey = getCurrentWorkerKey()) {
-      db.collection("payment_requests").where("status", "==", "pending").onSnapshot(snapshot => {
+      db.collection("payment_requests").onSnapshot(snapshot => {
         const container = document.getElementById('worker-requests-list'); container.innerHTML = "";
+        let count = 0;
         snapshot.forEach(doc => {
           const data = doc.data();
           if ((data.referralEmployeeId || "").trim() === empKey) {
+            count++;
             const card = document.createElement('div'); card.className = "admin-group-card";
-            card.innerHTML = `<div><b>Non :</b> ${data.playerName || 'San non'} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div><button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${doc.id}')">Valide Demann Moun Sa a</button>`;
+            const btnHtml = data.status === "confirmed"
+              ? `<div style="color:#00ffcc; margin-top:6px; font-size:13px;">Kòd Voye : <b>${data.generatedCode || ''}</b></div>`
+              : `<button class="btn-pay" style="background:#28a745; width:100%; margin-top:8px;" onclick="confirmPaymentAdmin('${doc.id}')">Debloke & Voye Kòd</button>`;
+            card.innerHTML = `<div><b>Non :</b> ${data.playerName || 'San non'} ${renderTranzakVerifiedBadge(data)}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div>${btnHtml}`;
             container.appendChild(card);
           }
         });
-      });
-    }
-
-    function loadWorkerValidatedList(empKey = getCurrentWorkerKey()) {
-      db.collection("payment_requests").where("status", "==", "confirmed").onSnapshot(snapshot => {
-        const container = document.getElementById('worker-validated-list'); container.innerHTML = "";
-        snapshot.forEach(doc => {
-          const d = doc.data();
-          if (((d.referralEmployeeId || "").trim() === empKey) || ((d.validatedByEmployeeKey || "").trim() === empKey)) {
-            const card = document.createElement('div'); card.className = "admin-group-card"; card.style.borderColor = "#28a745";
-            card.innerHTML = `<div><b>Non :</b> ${d.playerName || 'San non'}</div><div><b>Tel :</b> ${d.playerPhone || ''}</div><div><b>Kòd :</b> <span style="color:#00ffcc;">${d.generatedCode || ''}</span></div>`;
-            container.appendChild(card);
-          }
-        });
-      });
-    }
-
-    async function sendValidatedToWorkerHistory() {
-      const targetKey = getCurrentWorkerKey().trim();
-      const snapshot = await db.collection("payment_requests").where("status", "==", "confirmed").get();
-      const batch = db.batch(); let count = 0;
-      snapshot.forEach(doc => {
-        const d = doc.data();
-        if (((d.referralEmployeeId || "").trim() === targetKey) || ((d.validatedByEmployeeKey || "").trim() === targetKey)) {
-          batch.set(db.collection("worker_validated_history").doc(doc.id), { ...d, workerKey: targetKey, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
-          batch.delete(doc.ref); count++;
-        }
-      });
-      if (count > 0 && confirm("Voye yo nan istorik?")) await batch.commit();
-    }
-
-    function loadWorkerHistoryList(empKey = getCurrentWorkerKey()) {
-      db.collection("worker_validated_history").orderBy("archivedAt", "desc").onSnapshot(snapshot => {
-        const container = document.getElementById('worker-history-list'); container.innerHTML = "";
-        snapshot.forEach(doc => {
-          const d = doc.data();
-          if ((d.workerKey || "").trim() === empKey) {
-            const card = document.createElement('div'); card.className = "admin-group-card"; card.style.borderColor = "#00ffcc";
-            card.innerHTML = `<div><b>Non :</b> ${d.playerName || 'San non'}</div><div><b>Kòd :</b> <span style="color:#00ffcc;">${d.generatedCode || ''}</span></div>`;
-            container.appendChild(card);
-          }
-        });
+        if (count === 0) container.innerHTML = '<p style="color:#888;">Pa gen demann kliyan sou lyen ou pou kounye a.</p>';
       });
     }
 
@@ -1835,7 +1933,7 @@
           const data = doc.data(); employeesCache.push({ id: doc.id, data });
           const empKey = data.employeeKey || data.idNumber || doc.id;
           const card = document.createElement('div'); card.className = "admin-group-card";
-          card.innerHTML = `<div><b>Non :</b> ${data.fullName}</div><div><b>Tel :</b> ${data.phone}</div><div><b>ID :</b> ${empKey}</div><button class="btn-pay" style="background:#dc3545; width:100%; margin-top:6px;" onclick="db.collection('employees').doc('${doc.id}').delete()">❌ Retire anplwaye</button>`;
+          card.innerHTML = `${data.photoUrl ? `<img src="${data.photoUrl}" class="emp-avatar" alt="Foto">` : ''}<div><b>Non :</b> ${data.fullName || ''}</div><div><b>NIF/CIN :</b> ${data.idNumber || ''}</div><div><b>Tel :</b> ${data.phone || ''}</div><div><b>Adresse :</b> ${data.address || ''}</div><div><b>ID :</b> ${empKey}</div><button class="btn-pay" style="background:#dc3545; width:100%; margin-top:6px;" onclick="db.collection('employees').doc('${doc.id}').delete()">❌ Retire anplwaye</button>`;
           container.appendChild(card);
         });
         renderUniqueEmployeePageInAdmin();
@@ -1954,7 +2052,7 @@
     }
 
     function showAllGroupsWinnersModal(targetCycle = localCycle) {
-      const hasAnyWinner = ALL_GROUPS.some(g => announcedWinnersCache[g] && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
+      const hasAnyWinner = ALL_GROUPS.some(g => announcedWinnersCache[g] && announcedWinnersCache[g].paid !== true && (parseInt(announcedWinnersCache[g].playersInSession, 10) || 0) > 0);
       if (!hasAnyWinner) return;
       exitArenaBackToSetup();
       renderAllGroupsWinnersUI();
@@ -1968,7 +2066,7 @@
             const data = doc.data();
             const pCount = parseInt(data.playersInSession, 10) || 0;
             const targetGrp = String(data.group || grp);
-            if (pCount <= 0) { announcedWinnersCache[targetGrp] = null; renderAllGroupsWinnersUI(); return; }
+            if (pCount <= 0 || data.paid === true) { announcedWinnersCache[targetGrp] = null; renderAllGroupsWinnersUI(); return; }
             populateWinnerModalsFromData(targetGrp, data);
           } else { announcedWinnersCache[grp] = null; renderAllGroupsWinnersUI(); }
         });
@@ -1978,8 +2076,16 @@
     async function payWinnerAndReset() {
       const targetGroup = currentWinnerGroup || userGroup || "1250";
       await db.collection("winners_announced").doc("group_" + targetGroup).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      const histSnap = await db.collection("winners_history").where("group", "==", String(targetGroup)).where("paid", "==", false).get();
+      if (!histSnap.empty) {
+        const batch = db.batch();
+        histSnap.forEach(doc => batch.set(doc.ref, { paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }));
+        await batch.commit();
+      }
+      announcedWinnersCache[String(targetGroup)] = null;
+      renderAllGroupsWinnersUI();
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
-      alert("✓ Gayan Gwoup " + targetGroup + " Gdes la konfime peye.");
+      alert("✓ Peman gayan Gwoup " + targetGroup + " Gdes la konfime & voye nan Istorik Peman an.");
     }
 
     async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
@@ -2117,12 +2223,17 @@
       await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
       const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
       const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
-      let isGoal = false;
 
-      if (forceWinnersEnabled && exactCount >= 1) {
-        isGoal = true;
-      } else if (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) {
-        isGoal = true;
+      let isGoal = false;
+      if (!hasWonBouyenInSession) {
+        if (forceWinnersEnabled && exactCount >= 1) {
+          isGoal = true;
+        } else if (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode) {
+          isGoal = true;
+        }
+      }
+      if (isGoal) {
+        hasWonBouyenInSession = true; // Menm si tout pozisyon aksesib, pa ka fè 3 BOUYEN
       }
 
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
@@ -2259,7 +2370,6 @@
       ctx.restore();
     }
 
-    // Bra dwat devan kò a ki ap bat boul la (pa gen bra dèyè)
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
@@ -2279,7 +2389,6 @@
       drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
     }
 
-    // Titonton anime de do (anfas panyen an): zepòl gòch sèlman; bra dwat ap bat boul la devan l
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
@@ -2289,7 +2398,6 @@
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const shootLift = isShooting ? -18 * s : 0;
 
-      // Lonbraj anba pye
       ctx.save();
       const sg = ctx.createRadialGradient(px, player.y + 16 * s, 2, px, player.y + 16 * s, 58 * s);
       sg.addColorStop(0, "rgba(0,0,0,0.72)");
@@ -2300,7 +2408,6 @@
       ctx.fill();
       ctx.restore();
 
-      // 1) Janm laj ouvè
       const lHipX = px - 13 * s, lHipY = py - 30 * s;
       const lKneeX = px - 26 * s * stanceSpread, lKneeY = py - 11 * s;
       const lAnkleX = px - 36 * s * stanceSpread, lAnkleY = py + 5 * s;
@@ -2321,7 +2428,6 @@
       drawModelSock(rAnkleX, rAnkleY - 7 * s, rFootX, rFootY - 1 * s, s);
       drawModelSneaker(rFootX, rFootY, s * 1.04, 1);
 
-      // 2) Chòt vèt ak bann blan
       ctx.save();
       ctx.translate(px, py - 31 * s);
       const sgGrad = ctx.createLinearGradient(-29 * s, -12 * s, 29 * s, 14 * s);
@@ -2356,7 +2462,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 3) Zepòl gòch sèlman lè l PA ap tire
       const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
       if (!isShooting) {
         ctx.save();
@@ -2376,7 +2481,6 @@
         ctx.restore();
       }
 
-      // 4) Mayo vèt de do #23 ak rebò blan
       ctx.save();
       ctx.translate(px, torsoY);
       const tg = ctx.createLinearGradient(-30 * s, -24 * s, 30 * s, 22 * s);
@@ -2415,7 +2519,6 @@
       ctx.fillText("23", 0, 1 * s);
       ctx.restore();
 
-      // 5) Kou ak tèt de do
       const headX = px;
       const headY = py - 87 * s + breathe * 0.5 + shootLift * 0.4;
       drawLimbTube(px, py - 73 * s + shootLift * 0.3, headX, headY + 7 * s, 8.2 * s, 6.4 * s, skin);
@@ -2441,7 +2544,6 @@
       ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // 6) Sèlman lè l AP TIRE: tou de bra leve anlè konplè
       if (isShooting) {
         const lShX = px - 25 * s, lShY = py - 69 * s + shootLift * 0.3;
         const lElX = px - 34 * s, lElY = py - 88 * s;
@@ -2491,11 +2593,6 @@
 
         drawCourtLines(hoop);
 
-        // Sik bat boul devan titonton an:
-        // 1) Men dwat mate boul la devan/kote l
-        // 2) Boul la desann devanl (pa koupe an mwatye)
-        // 3) Lè l rive sou sòl la (anba fanta janm li), boul la frape ak 3 ti liy rebondisman
-        // 4) Li remoute kontinyèlman rive nan men dwat la
         const dribbleSpeed = 0.022;
         ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
         const p = ball.dribblePhase;
@@ -2511,21 +2608,18 @@
         let isFloorImpact = false;
 
         if (p < 0.45) {
-          // Desann devan/kote kò a rive sou sòl la
           const t = p / 0.45;
           const eased = t * t;
           dribbleBallX = player.x + 34 * s - eased * 11 * s;
           dribbleBallY = topHandCenterY + eased * (groundCenterY - topHandCenterY);
           bounceWave = 1 - eased;
         } else if (p < 0.56) {
-          // Frape atè anba fanta janm li
           const t = (p - 0.45) / 0.11;
           dribbleBallX = player.x + 23 * s + Math.sin(t * Math.PI) * 2 * s;
           dribbleBallY = groundCenterY;
           bounceWave = 0;
           isFloorImpact = true;
         } else {
-          // Remoute kontinyèlman rive nan men dwat la
           const t = (p - 0.56) / 0.44;
           const eased = 1 - Math.pow(1 - t, 2);
           dribbleBallX = player.x + 23 * s + eased * 11 * s;
@@ -2538,8 +2632,6 @@
 
         if (!ball.isShot) {
           const squash = isFloorImpact ? 0.25 : 0;
-
-          // Boul la antye (pa koupe an mòso)
           drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
 
           if (isFloorImpact) {
