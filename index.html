@@ -9,6 +9,14 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -693,14 +701,23 @@
     let workerLinkAccessible = true;
     let clientReferralLinkBlocked = false;
 
-    let player = { x: 0, y: 0, targetX: 0, targetY: 0, isShooting: false, jumpOffset: 0 };
-    let ball = {
-      x: 0, y: 0, isShot: false, isGoal: false, progress: 0,
-      dribblePhase: 0,
-      arcHeight: 110, bounceVX: 0, bounceVY: 0
+    const POS_3D_COORDS = {
+      1: { x: -2.2, z: -2.6 },
+      2: { x: 0.0,  z: -1.6 },
+      3: { x: 2.2,  z: -2.6 },
+      4: { x: -1.2, z: -3.6 },
+      5: { x: 0.0,  z: -4.2 },
+      6: { x: 1.2,  z: -3.6 },
+      7: { x: 0.0,  z: -5.6 }
     };
-    let frameCount = 0;
-    let netShake = 0;
+
+    window.game3DState = {
+      pos: 1,
+      isShooting: false,
+      isGoal: false,
+      shotTriggerId: 0,
+      onShotComplete: null
+    };
 
     const groupSessionStats = {
       "1250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
@@ -743,8 +760,7 @@
       myShotsUsed = 0;
       currentPlayerSessionDocId = null;
       validatedPlayerCycleId = null;
-      ball.isShot = false; ball.isGoal = false; ball.progress = 0;
-      player.isShooting = false;
+      window.game3DState.isShooting = false;
 
       const shootBtn = document.getElementById('shoot-btn-3d');
       if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); shootBtn.innerText = "TANN LÈ A RIVE..."; }
@@ -754,7 +770,7 @@
       if (arena) arena.classList.remove('full-screen-mode');
       if (setup) setup.style.display = 'block';
       if (arenaTimer) arenaTimer.style.display = 'none';
-      if (typeof resizeCanvas === 'function') resizeCanvas();
+      window.dispatchEvent(new Event('resize'));
     }
 
     function resetLocalPlayerForNewGathering() {
@@ -856,11 +872,11 @@
           if (ind) ind.textContent = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
           if (admPhase) admPhase.textContent = "TIRE BOUL LA (1 MIN)";
           if (rem > 0) {
-            if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) {
+            if (shootBtn && isCodeValidated && chances > 0 && !window.game3DState.isShooting) {
               shootBtn.disabled = false; shootBtn.classList.add("active-shoot"); shootBtn.innerText = "TIRE BOUL LA!";
             } else if (shootBtn && !isCodeValidated) {
               shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON AP JWE...";
-            } else if (shootBtn && chances <= 0 && !ball.isShot) {
+            } else if (shootBtn && chances <= 0 && !window.game3DState.isShooting) {
               shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "CHANS FINI";
             }
           } else {
@@ -1949,7 +1965,8 @@
       document.getElementById('setup-screen').style.display = 'none';
       document.getElementById('game-arena').classList.add('full-screen-mode');
       document.getElementById('arena-timer-display').style.display = 'block';
-      resizeCanvas(); updateClockTexts();
+      window.dispatchEvent(new Event('resize'));
+      updateClockTexts();
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
@@ -2052,47 +2069,13 @@
       if (anyWinnerCreated && !isShootingMinuteActive()) showAllGroupsWinnersModal(finishedCycleId);
     }
 
-    const canvas = document.getElementById('game-canvas');
-    const ctx = canvas.getContext('2d');
-    function resizeCanvas() {
-      const arena = document.getElementById('game-arena'); if (!arena || !canvas) return;
-      canvas.width = arena.clientWidth; canvas.height = arena.clientHeight;
-    }
-    window.addEventListener('resize', resizeCanvas); resizeCanvas();
-
-    function getPosCoords(posNum) {
-      const btn = document.getElementById('pos-' + posNum);
-      const arena = document.getElementById('game-arena');
-      if (!btn || !arena) return { x: 120, y: 240 };
-      const arenaRect = arena.getBoundingClientRect(); const btnRect = btn.getBoundingClientRect();
-      return { x: btnRect.left - arenaRect.left + btnRect.width / 2, y: btnRect.top - arenaRect.top + btnRect.height / 2 };
-    }
-
     function selectPos3D(p, ev) {
       if (ev) ev.preventDefault();
       document.querySelectorAll('.pos-btn-3d').forEach(btn => btn.classList.remove('active'));
       const activeBtn = document.getElementById('pos-' + p);
       if (activeBtn) activeBtn.classList.add('active');
       currentPos = p;
-      const coords = getPosCoords(p);
-      player.targetX = coords.x; player.targetY = coords.y;
-    }
-    setTimeout(() => { const c = getPosCoords(1); player.x = c.x; player.y = c.y; player.targetX = c.x; player.targetY = c.y; }, 300);
-
-    function getHoopPosition() {
-      const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      return { x: isFullScreen ? canvas.width * 0.56 : canvas.width * 0.52, y: isFullScreen ? canvas.height * 0.25 : canvas.height * 0.22, scale: isFullScreen ? 1.45 : 1.0 };
-    }
-
-    function generateRandomMissTrajectory(hoop) {
-      const missType = Math.floor(Math.random() * 5);
-      let offsetX = 0, offsetY = 0, arcH = 90 + Math.random() * 60, bVX = 0, bVY = 0;
-      if (missType === 0) { offsetX = -(32 + Math.random() * 65); offsetY = -18 + Math.random() * 45; bVX = -(18 + Math.random() * 25); bVY = 28 + Math.random() * 25; }
-      else if (missType === 1) { offsetX = 32 + Math.random() * 65; offsetY = -18 + Math.random() * 45; bVX = 18 + Math.random() * 25; bVY = 28 + Math.random() * 25; }
-      else if (missType === 2) { offsetX = (Math.random() - 0.5) * 70; offsetY = -(30 + Math.random() * 35); arcH = 135 + Math.random() * 35; bVX = (Math.random() - 0.5) * 45; bVY = 30 + Math.random() * 25; }
-      else if (missType === 3) { offsetX = (Math.random() - 0.5) * 55; offsetY = 25 + Math.random() * 38; arcH = 75 + Math.random() * 25; bVX = (Math.random() - 0.5) * 30; bVY = 35 + Math.random() * 20; }
-      else { const side = Math.random() < 0.5 ? -1 : 1; offsetX = side * (16 + Math.random() * 10); offsetY = -3 + Math.random() * 6; bVX = side * (25 + Math.random() * 30); bVY = -(15 + Math.random() * 20); }
-      return { targetX: hoop.x + offsetX, targetY: hoop.y + offsetY, arcHeight: arcH, bounceVX: bVX, bounceVY: bVY };
+      window.game3DState.pos = p;
     }
 
     function handleShootTrigger(ev) {
@@ -2103,7 +2086,7 @@
     }
 
     async function shootBall3D() {
-      if (!isCodeValidated || !isShootingMinuteActive() || chances <= 0 || ball.isShot) return;
+      if (!isCodeValidated || !isShootingMinuteActive() || chances <= 0 || window.game3DState.isShooting) return;
       const shootBtn = document.getElementById('shoot-btn-3d');
       if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); }
       if (chances === 3) document.getElementById('c3').classList.add('off');
@@ -2125,434 +2108,318 @@
         isGoal = true;
       }
 
-      const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      const s = isFullScreen ? 1.24 : 0.98;
-      const hoop = getHoopPosition();
-      const aimDir = Math.max(-0.45, Math.min(0.45, (hoop.x - player.x) / 380));
-
-      player.isShooting = true; ball.isShot = true; ball.isGoal = isGoal; ball.progress = 0;
-      ball.startX = player.x + aimDir * 24 * s;
-      ball.startY = player.y - player.jumpOffset - 92 * s;
-      if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 110; ball.bounceVX = 0; ball.bounceVY = 0; }
-      else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
-    }
-
-    function drawSegmentedArm(shoulderX, shoulderY, elbowX, elbowY, handX, handY, s, skin, angleBias = 0) {
-      ctx.save();
-      ctx.fillStyle = skin.mid;
-      ctx.beginPath();
-      ctx.arc(shoulderX, shoulderY, 6.8 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#160c05";
-      ctx.lineWidth = 1.2 * s;
-      ctx.stroke();
-      ctx.restore();
-
-      drawLimbTube(shoulderX, shoulderY, elbowX, elbowY, 6.5 * s, 5.4 * s, skin);
-
-      ctx.save();
-      ctx.fillStyle = skin.hi;
-      ctx.beginPath();
-      ctx.arc(elbowX, elbowY, 5.2 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      drawLimbTube(elbowX, elbowY, handX, handY, 5.2 * s, 4.1 * s, skin);
-
-      const handAng = Math.atan2(handY - elbowY, handX - elbowX) + angleBias;
-      ctx.save();
-      ctx.translate(handX, handY);
-      ctx.rotate(handAng);
-      const hg = ctx.createRadialGradient(-1 * s, -1 * s, 0.5, 0, 0, 5.6 * s);
-      hg.addColorStop(0, skin.hi);
-      hg.addColorStop(0.65, skin.mid);
-      hg.addColorStop(1, skin.lo);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 5.6 * s, 3.8 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = hg;
-      ctx.fill();
-      ctx.strokeStyle = "#160c05";
-      ctx.lineWidth = 1.1 * s;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawLimbTube(x1, y1, x2, y2, r1, r2, colors) {
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      const ang = Math.atan2(dy, dx);
-
-      ctx.save();
-      ctx.translate(x1, y1);
-      ctx.rotate(ang);
-
-      const g = ctx.createLinearGradient(0, -r1, 0, r1);
-      g.addColorStop(0, colors.hi);
-      g.addColorStop(0.55, colors.mid);
-      g.addColorStop(1, colors.lo);
-
-      ctx.beginPath();
-      ctx.moveTo(0, -r1);
-      ctx.lineTo(len, -r2);
-      ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2);
-      ctx.lineTo(0, r1);
-      ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2);
-      ctx.closePath();
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = "#140b05";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawSneakerBack(x, y, s, dir) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(dir, 1);
-
-      ctx.beginPath();
-      ctx.roundRect(-8 * s, 2.2 * s, 18 * s, 4.4 * s, 2 * s);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fill();
-      ctx.strokeStyle = "#111";
-      ctx.lineWidth = 1 * s;
-      ctx.stroke();
-
-      const g = ctx.createLinearGradient(0, -6 * s, 0, 3 * s);
-      g.addColorStop(0, "#22c55e");
-      g.addColorStop(1, "#052e16");
-      ctx.beginPath();
-      ctx.roundRect(-7 * s, -5.8 * s, 16 * s, 8.5 * s, 3 * s);
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = "#111";
-      ctx.lineWidth = 1.1 * s;
-      ctx.stroke();
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.6 * s;
-      ctx.beginPath();
-      ctx.moveTo(-3 * s, 0.2 * s);
-      ctx.quadraticCurveTo(2 * s, 1.8 * s, 7 * s, -1.2 * s);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Nouvo Titonton #23 (fòm 1000245100.png: do vire ban nou, dwat/simetrik, bra nòmal, anime)
-    function drawUncleBackView(px, py, s, bounceWave, isShooting) {
-      const skin = { hi: "#c68652", mid: "#854d27", lo: "#42220d" };
-      const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
-      const shorts = { hi: "#16a34a", mid: "#15803d", lo: "#052e16" };
-
-      const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
-      const shootLift = isShooting ? -14 * s : 0;
-
-      // Lonbraj anba pye
-      ctx.save();
-      const sg = ctx.createRadialGradient(px, player.y + 12 * s, 2, px, player.y + 12 * s, 46 * s);
-      sg.addColorStop(0, "rgba(0,0,0,0.68)");
-      sg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.ellipse(px, player.y + 12 * s, 46 * s, 10 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Janm dwat ak simetrik tankou 1000245100.png
-      const lHipX = px - 12 * s, lHipY = py - 27 * s;
-      const lKneeX = px - 16 * s, lKneeY = py - 11 * s;
-      const lFootX = px - 18 * s, lFootY = py + 8 * s;
-
-      const rHipX = px + 12 * s, rHipY = py - 27 * s;
-      const rKneeX = px + 16 * s, rKneeY = py - 11 * s;
-      const rFootX = px + 18 * s, rFootY = py + 8 * s;
-
-      drawLimbTube(lHipX, lHipY, lKneeX, lKneeY, 10.2 * s, 7.6 * s, shorts);
-      drawLimbTube(lKneeX, lKneeY, lFootX, lFootY, 6.2 * s, 4.5 * s, skin);
-      drawSneakerBack(lFootX, lFootY, s * 0.96, -1);
-
-      drawLimbTube(rHipX, rHipY, rKneeX, rKneeY, 10.2 * s, 7.6 * s, shorts);
-      drawLimbTube(rKneeX, rKneeY, rFootX, rFootY, 6.2 * s, 4.5 * s, skin);
-      drawSneakerBack(rFootX, rFootY, s * 0.98, 1);
-
-      // Chòt laj de do
-      ctx.save();
-      ctx.translate(px, py - 27 * s);
-      const sgGrad = ctx.createLinearGradient(-24 * s, -10 * s, 24 * s, 12 * s);
-      sgGrad.addColorStop(0, shorts.hi);
-      sgGrad.addColorStop(0.55, shorts.mid);
-      sgGrad.addColorStop(1, shorts.lo);
-      ctx.beginPath();
-      ctx.moveTo(-22 * s, -10 * s);
-      ctx.lineTo(22 * s, -10 * s);
-      ctx.lineTo(24 * s, 10 * s);
-      ctx.lineTo(5 * s, 10 * s);
-      ctx.lineTo(0, 2 * s);
-      ctx.lineTo(-5 * s, 10 * s);
-      ctx.lineTo(-24 * s, 10 * s);
-      ctx.closePath();
-      ctx.fillStyle = sgGrad;
-      ctx.fill();
-      ctx.strokeStyle = "#f8fafc";
-      ctx.lineWidth = 1.4 * s;
-      ctx.stroke();
-      ctx.restore();
-
-      // Mayo vèt de do (zepòl laj, nimewo 23)
-      ctx.save();
-      ctx.translate(px, py - 47 * s + breathe * 0.4 + shootLift * 0.25);
-      const tg = ctx.createLinearGradient(-27 * s, -22 * s, 27 * s, 20 * s);
-      tg.addColorStop(0, jersey.hi);
-      tg.addColorStop(0.55, jersey.mid);
-      tg.addColorStop(1, jersey.lo);
-
-      ctx.beginPath();
-      ctx.moveTo(-25 * s, -19 * s);
-      ctx.quadraticCurveTo(0, -24 * s, 25 * s, -19 * s);
-      ctx.lineTo(19 * s, 19 * s);
-      ctx.lineTo(-19 * s, 19 * s);
-      ctx.closePath();
-      ctx.fillStyle = tg;
-      ctx.fill();
-      ctx.strokeStyle = "#f8fafc";
-      ctx.lineWidth = 1.6 * s;
-      ctx.stroke();
-
-      // Bordure blan manch mayo
-      ctx.strokeStyle = "rgba(255,255,255,0.65)";
-      ctx.lineWidth = 1.2 * s;
-      ctx.beginPath();
-      ctx.moveTo(-22 * s, -18 * s);
-      ctx.quadraticCurveTo(-18 * s, -4 * s, -18 * s, 10 * s);
-      ctx.moveTo(22 * s, -18 * s);
-      ctx.quadraticCurveTo(18 * s, -4 * s, 18 * s, 10 * s);
-      ctx.stroke();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = `900 ${Math.max(14, Math.round(18 * s))}px 'Segoe UI', sans-serif`;
-      ctx.fillText("23", 0, 1 * s);
-      ctx.restore();
-
-      // Tèt ak kou de do (san figi ap gade nou)
-      const headX = px;
-      const headY = py - 76 * s + breathe * 0.5 + shootLift * 0.4;
-      drawLimbTube(px, py - 65 * s + shootLift * 0.3, headX, headY + 6 * s, 7.2 * s, 5.6 * s, skin);
-
-      ctx.save();
-      ctx.translate(headX, headY);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 12.2 * s, 13.5 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#161616";
-      ctx.fill();
-      ctx.strokeStyle = "#080808";
-      ctx.lineWidth = 1.2 * s;
-      ctx.stroke();
-
-      ctx.fillStyle = skin.mid;
-      ctx.beginPath();
-      ctx.ellipse(-12.2 * s, 1.5 * s, 2.3 * s, 4.2 * s, 0, 0, Math.PI * 2);
-      ctx.ellipse(12.2 * s, 1.5 * s, 2.3 * s, 4.2 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Mouvman ponyèt men dwat pou mate boul la (men an PA desann atè a!)
-      const tapWave = Math.sin(ball.dribblePhase * Math.PI * 2) * 0.5 + 0.5;
-      const handTapOffset = bounceWave > 0.72 ? (bounceWave - 0.72) * 11 * s : 0;
-
-      // Bra goch relache sou kote (tankou 1000245100.png)
-      const lShX = px - 23 * s, lShY = py - 60 * s + shootLift * 0.3;
-      const lElX = isShooting ? px - 30 * s : px - 31 * s;
-      const lElY = isShooting ? py - 78 * s : py - 42 * s + breathe * 0.6;
-      const lHandX = isShooting ? px - 16 * s : px - 33 * s;
-      const lHandY = isShooting ? py - 94 * s : py - 24 * s + breathe * 0.8;
-      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, isShooting ? -0.3 : 0.05);
-
-      // Bra dwat nòmal, panche vè boul la san l pa lonje atè
-      const rShX = px + 23 * s, rShY = py - 60 * s + shootLift * 0.3;
-      const rElX = isShooting ? px + 30 * s : px + 34 * s;
-      const rElY = isShooting ? py - 79 * s : py - 44 * s - handTapOffset * 0.35;
-      const rHandX = isShooting ? px + 16 * s : px + 40 * s;
-      const rHandY = isShooting ? py - 95 * s : py - 30 * s - handTapOffset;
-      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, isShooting ? 0.3 : 0.38);
-    }
-
-    function drawCourtLines(hoop) {
-      ctx.save();
-      ctx.fillStyle = "rgba(10, 28, 62, 0.65)";
-      ctx.fillRect(0, canvas.height * 0.34, canvas.width, canvas.height * 0.14);
-
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(canvas.width * 0.5, canvas.height * 0.68, canvas.width * 0.44, canvas.height * 0.28, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(hoop.x - 52, hoop.y + 12);
-      ctx.lineTo(canvas.width * 0.24, canvas.height * 0.96);
-      ctx.moveTo(hoop.x + 52, hoop.y + 12);
-      ctx.lineTo(canvas.width * 0.86, canvas.height * 0.96);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function gameLoop() {
-      try {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        frameCount++;
-        let dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
-        if (dist > 2) { player.x += (dx / dist) * 4; player.y += (dy / dist) * 4; }
-        player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 26 : Math.sin(frameCount * 0.14) * 2.5;
-        let py = player.y - player.jumpOffset;
-
-        const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-        const s = isFullScreen ? 1.24 : 0.98;
-        const hoop = getHoopPosition();
-
-        drawCourtLines(hoop);
-
-        const dribbleSpeed = 0.052;
-        ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
-        const rawWave = Math.abs(Math.sin(ball.dribblePhase * Math.PI));
-        const bounceWave = Math.pow(rawWave, 0.82);
-
-        const ballRadius = 12 * s;
-        const floorY = player.y + 20 * s;
-        const palmTopY = py - 23 * s;
-        const dribbleBallX = player.x + 41 * s;
-        const dribbleBallY = floorY - bounceWave * (palmTopY - floorY);
-
-        drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
-        drawUncleBackView(player.x, py, s, bounceWave, player.isShooting);
-
-        if (!ball.isShot) {
-          if (bounceWave < 0.55) {
-            ctx.save();
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-            ctx.lineWidth = 1.6 * s;
-            for (let i = -1; i <= 1; i++) {
-              const lx = dribbleBallX + i * 6.5 * s;
-              ctx.beginPath();
-              ctx.moveTo(lx, floorY + 5 * s);
-              ctx.lineTo(lx, floorY + (16 + (0.55 - bounceWave) * 18) * s);
-              ctx.stroke();
-            }
-            ctx.restore();
-          }
-
-          const shadowScale = 0.35 + (1 - bounceWave) * 0.65;
-          ctx.save();
-          ctx.beginPath();
-          ctx.ellipse(dribbleBallX, floorY + 2 * s, 13 * s * shadowScale, 4.5 * s * shadowScale, 0, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(0,0,0,${0.25 + (1 - bounceWave) * 0.45})`;
-          ctx.fill();
-          ctx.restore();
-
-          const squash = bounceWave < 0.08 ? (0.08 - bounceWave) * 3.5 : 0;
-          drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
-        } else {
-          ball.progress += 0.025;
-          if (ball.progress <= 1) {
-            let currX = ball.startX + (ball.targetX - ball.startX) * ball.progress;
-            let currY = ball.startY + (ball.targetY - ball.startY) * ball.progress - (Math.sin(ball.progress * Math.PI) * ball.arcHeight);
-            drawBasketball(currX, currY, Math.max(10 - ball.progress * 4, 4));
-            if (ball.isGoal && ball.progress > 0.85) netShake = Math.sin(frameCount * 0.8) * 6;
-          } else if (ball.isGoal && ball.progress <= 1.4) {
-            let dp = (ball.progress - 1) / 0.4;
-            drawBasketball(hoop.x, hoop.y + 5 + dp * 25, 6);
-            netShake = Math.sin(frameCount * 0.8) * (6 * (1 - dp));
-          } else if (!ball.isGoal && ball.progress <= 1.35) {
-            let bp = (ball.progress - 1) / 0.35;
-            drawBasketball(ball.targetX + ball.bounceVX * bp, ball.targetY + ball.bounceVY * bp + bp * bp * 35, 6);
-          } else {
-            const shotWasGoal = ball.isGoal;
-            ball.isShot = false; ball.isGoal = false; player.isShooting = false; netShake = 0;
-            const shootBtn = document.getElementById('shoot-btn-3d');
-            if (chances > 0 && isShootingMinuteActive()) {
-              if (shootBtn) { shootBtn.disabled = false; shootBtn.classList.add('active-shoot'); shootBtn.innerText = "TIRE BOUL LA!"; }
-              alert(shotWasGoal ? `BOUYEN! 🏀 Boul la rantre! Ou rete ${chances} chans!` : `Oups! Boul la pa antre. Ou rete ${chances} chans!`);
-            } else if (chances === 0) {
-              if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); shootBtn.innerText = "CHANS FINI"; }
-              alert(shotWasGoal ? "BOUYEN! 🏀 3 chans ou yo fini." : "Oups! 3 chans ou yo fini.");
-            }
-          }
+      window.game3DState.isGoal = isGoal;
+      window.game3DState.isShooting = true;
+      window.game3DState.shotTriggerId++;
+      window.game3DState.onShotComplete = (shotWasGoal) => {
+        const btn = document.getElementById('shoot-btn-3d');
+        if (chances > 0 && isShootingMinuteActive()) {
+          if (btn) { btn.disabled = false; btn.classList.add('active-shoot'); btn.innerText = "TIRE BOUL LA!"; }
+          alert(shotWasGoal ? `BOUYEN! 🏀 Boul la rantre! Ou rete ${chances} chans!` : `Oups! Boul la pa antre. Ou rete ${chances} chans!`);
+        } else if (chances === 0) {
+          if (btn) { btn.disabled = true; btn.classList.remove('active-shoot'); btn.innerText = "CHANS FINI"; }
+          alert(shotWasGoal ? "BOUYEN! 🏀 3 chans ou yo fini." : "Oups! 3 chans ou yo fini.");
         }
-      } catch (e) {}
-      requestAnimationFrame(gameLoop);
+      };
     }
+  </script>
 
-    function drawHighestCoverHoop(rimX, rimY, shake, scale = 1.0) {
-      ctx.save(); ctx.translate(rimX, rimY); ctx.scale(scale, scale);
-      ctx.fillStyle = "#2b4c7e";
-      ctx.fillRect(-6, 6, 12, 175);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.94)"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.roundRect(-36, -38, 72, 42, 4); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 2; ctx.strokeRect(-14, -20, 28, 18);
-      ctx.fillStyle = "#222"; ctx.fillRect(-4, 4, 8, 10);
-      ctx.save(); ctx.translate(shake * 0.65, 0);
-      const netTopY = 2, netBotY = 36, topHalfW = 17, botHalfW = 10, rows = 5, cols = 8;
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
-      for (let r = 0; r < rows; r++) {
-        const t1 = r / rows, t2 = (r + 1) / rows;
-        const y1 = netTopY + (netBotY - netTopY) * t1, y2 = netTopY + (netBotY - netTopY) * t2;
-        const w1 = topHalfW + (botHalfW - topHalfW) * t1, w2 = topHalfW + (botHalfW - topHalfW) * t2;
-        for (let c = 0; c <= cols; c++) {
-          const sway1 = Math.sin(frameCount * 0.12 + c) * (t1 * 1.6), sway2 = Math.sin(frameCount * 0.12 + c) * (t2 * 1.6);
-          const x1 = -w1 + (2 * w1 * c) / cols + sway1, x2 = -w2 + (2 * w2 * c) / cols + sway2;
-          const x2Alt = -w2 + (2 * w2 * ((c + 1) % (cols + 1))) / cols + sway2;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          if (c < cols) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2Alt, y2); ctx.stroke(); }
-        }
+  <script type="module">
+    import * as THREE from 'three';
+
+    const arena = document.getElementById('game-arena');
+    const canvas = document.getElementById('game-canvas');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, Math.max(1, arena.clientWidth) / Math.max(1, arena.clientHeight), 0.1, 100);
+    camera.position.set(0, 3.1, -9.2);
+    camera.lookAt(0, 2.2, 2.5);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(Math.max(1, arena.clientWidth), Math.max(1, arena.clientHeight));
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.3);
+    dirLight.position.set(4, 10, -4);
+    scene.add(dirLight);
+
+    // TEREN 3D
+    const court = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 18),
+      new THREE.MeshStandardMaterial({ color: 0x0d3b8c, roughness: 0.65 })
+    );
+    court.rotation.x = -Math.PI / 2;
+    scene.add(court);
+
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
+    const outerLine = new THREE.Mesh(new THREE.RingGeometry(4.45, 4.55, 48), lineMat);
+    outerLine.rotation.x = -Math.PI / 2;
+    outerLine.position.set(0, 0.01, -2.5);
+    scene.add(outerLine);
+
+    // PANYEN DEVAN JWÈ A (+Z)
+    const hoopGroup = new THREE.Group();
+    hoopGroup.position.set(0, 0, 5.2);
+    scene.add(hoopGroup);
+
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.14, 4.5, 16),
+      new THREE.MeshStandardMaterial({ color: 0x2b4c7e, roughness: 0.6 })
+    );
+    pole.position.set(0, 2.25, 0.85);
+    hoopGroup.add(pole);
+
+    const backboard = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 1.35, 0.1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+    );
+    backboard.position.set(0, 3.85, 0.35);
+    hoopGroup.add(backboard);
+
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.045, 12, 32),
+      new THREE.MeshStandardMaterial({ color: 0xff2200, roughness: 0.35 })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(0, 3.35, -0.15);
+    hoopGroup.add(rim);
+
+    // CORNERSTONE EDUMEDIA - 3D PLAYER
+    function createBasketballPlayer(targetScene) {
+      const player = new THREE.Group();
+      targetScene.add(player);
+
+      const green = 0x008b45;
+      const white = 0xffffff;
+      const black = 0x171717;
+      const skin = 0xb87950;
+
+      function material(color) {
+        return new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
       }
-      ctx.restore();
-      ctx.translate(shake, 0);
-      ctx.beginPath(); ctx.ellipse(0, 0, 18, 5.5, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 3.5; ctx.fillStyle = "rgba(255, 34, 0, 0.2)"; ctx.fill(); ctx.stroke();
-      ctx.restore();
+
+      const jerseyMat = material(green);
+      const skinMat = material(skin);
+      const whiteMat = material(white);
+      const blackMat = material(black);
+
+      function sphere(parent, x, y, z, sx, sy, sz, mat) {
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), mat);
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function cylinder(parent, x, y, z, radiusTop, radiusBottom, height, mat) {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 16), mat);
+        mesh.position.set(x, y, z);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function limb(parent, radius, mat) {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.8, radius, 1, 12), mat);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function connect(mesh, a, b) {
+        const direction = new THREE.Vector3().subVectors(b, a);
+        mesh.position.copy(a).add(b).multiplyScalar(0.5);
+        mesh.scale.y = direction.length();
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      }
+
+      // BODY
+      const torso = cylinder(player, 0, 1.55, 0, 0.30, 0.38, 0.75, jerseyMat);
+      sphere(player, 0, 1.18, 0, 0.34, 0.18, 0.23, jerseyMat);
+
+      // HEAD - FACING THE HOOP (+Z)
+      const head = sphere(player, 0, 2.12, 0.04, 0.18, 0.22, 0.19, skinMat);
+      const hair = sphere(player, 0, 2.24, -0.015, 0.185, 0.12, 0.19, blackMat);
+
+      // NUMBER 23 ON THE BACK
+      const numCanvas = document.createElement('canvas');
+      numCanvas.width = 256;
+      numCanvas.height = 256;
+      const ctx = numCanvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 110px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('23', 128, 128);
+
+      const numberTexture = new THREE.CanvasTexture(numCanvas);
+      const number = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.38, 0.38),
+        new THREE.MeshBasicMaterial({ map: numberTexture, transparent: true, side: THREE.DoubleSide })
+      );
+      number.position.set(0, 1.58, -0.305);
+      number.rotation.y = Math.PI;
+      player.add(number);
+
+      // LEGS
+      const legs = [];
+      for (const side of [-1, 1]) {
+        const thigh = limb(player, 0.13, jerseyMat);
+        const shin = limb(player, 0.075, skinMat);
+        const sock = cylinder(player, side * 0.18, 0.25, 0, 0.075, 0.075, 0.32, whiteMat);
+        const shoe = sphere(player, side * 0.18, 0.10, 0.09, 0.13, 0.09, 0.23, blackMat);
+        legs.push({ side, thigh, shin, sock, shoe });
+      }
+
+      // ARMS
+      const arms = [];
+      for (const side of [-1, 1]) {
+        arms.push({
+          side,
+          upper: limb(player, 0.085, skinMat),
+          lower: limb(player, 0.065, skinMat),
+          hand: sphere(player, 0, 0, 0, 0.075, 0.045, 0.09, skinMat)
+        });
+      }
+
+      // BASKETBALL
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 24, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf47b08, roughness: 0.8 })
+      );
+      targetScene.add(ball);
+
+      const ballLineMat = new THREE.MeshBasicMaterial({ color: 0x171717 });
+      for (let i = 0; i < 2; i++) {
+        const line = new THREE.Mesh(new THREE.TorusGeometry(0.131, 0.004, 6, 32), ballLineMat);
+        line.scale.set(i === 0 ? 1 : 0.65, i === 0 ? 0.65 : 1, 1);
+        ball.add(line);
+      }
+
+      const clock = new THREE.Clock();
+      let shotAnimActive = false;
+      let shotAnimT = 0;
+      let lastTriggerId = 0;
+      let shotStartPos = new THREE.Vector3();
+      let shotTargetPos = new THREE.Vector3();
+
+      function updateFrame() {
+        const t = clock.getElapsedTime();
+        const state = window.game3DState;
+        const posCoord = POS_3D_COORDS[state.pos] || POS_3D_COORDS[1];
+
+        player.position.x += (posCoord.x - player.position.x) * 0.12;
+        player.position.z += (posCoord.z - player.position.z) * 0.12;
+
+        const bounce = Math.abs(Math.sin(t * 4));
+        const jumpLift = shotAnimActive ? Math.sin(shotAnimT * Math.PI) * 0.55 : 0;
+        player.position.y = jumpLift;
+
+        if (state.shotTriggerId !== lastTriggerId) {
+          lastTriggerId = state.shotTriggerId;
+          shotAnimActive = true;
+          shotAnimT = 0;
+          shotStartPos.set(player.position.x, 2.35 + jumpLift, player.position.z + 0.35);
+          if (state.isGoal) {
+            shotTargetPos.set(0, 3.35, 5.05);
+          } else {
+            const missSide = Math.random() < 0.5 ? -1 : 1;
+            shotTargetPos.set(missSide * (0.85 + Math.random() * 0.9), 2.9 + Math.random() * 0.7, 4.9);
+          }
+        }
+
+        if (shotAnimActive) {
+          shotAnimT += 0.022;
+          const p = Math.min(1, shotAnimT);
+          const arc = Math.sin(p * Math.PI) * 2.1;
+          ball.position.lerpVectors(shotStartPos, shotTargetPos, p);
+          ball.position.y += arc;
+          ball.rotation.x += 0.25;
+
+          const right = arms[1];
+          const left = arms[0];
+          const rSh = new THREE.Vector3(player.position.x + 0.30, 1.82 + jumpLift, player.position.z);
+          const rEl = new THREE.Vector3(player.position.x + 0.34, 2.45 + jumpLift, player.position.z + 0.25);
+          const rWr = new THREE.Vector3(player.position.x + 0.18, 2.85 + jumpLift, player.position.z + 0.42);
+          connect(right.upper, rSh, rEl);
+          connect(right.lower, rEl, rWr);
+          right.hand.position.copy(rWr);
+
+          const lSh = new THREE.Vector3(player.position.x - 0.30, 1.82 + jumpLift, player.position.z);
+          const lEl = new THREE.Vector3(player.position.x - 0.34, 2.35 + jumpLift, player.position.z + 0.25);
+          const lWr = new THREE.Vector3(player.position.x - 0.16, 2.75 + jumpLift, player.position.z + 0.42);
+          connect(left.upper, lSh, lEl);
+          connect(left.lower, lEl, lWr);
+          left.hand.position.copy(lWr);
+
+          if (p >= 1) {
+            shotAnimActive = false;
+            const wasGoal = state.isGoal;
+            state.isShooting = false;
+            if (typeof state.onShotComplete === 'function') {
+              const cb = state.onShotComplete;
+              state.onShotComplete = null;
+              cb(wasGoal);
+            }
+          }
+        } else {
+          // DRIBBLE (kòd orijinal ou konsève)
+          ball.position.set(
+            player.position.x + 0.48,
+            0.16 + bounce * 0.55,
+            player.position.z + 0.55
+          );
+
+          const right = arms[1];
+          const shoulder = new THREE.Vector3(player.position.x + 0.30, 1.82, player.position.z);
+          const elbow = new THREE.Vector3(player.position.x + 0.43, 1.25 + bounce * 0.12, player.position.z + 0.35);
+          const wrist = new THREE.Vector3(player.position.x + 0.48, ball.position.y + 0.16, player.position.z + 0.55);
+          connect(right.upper, shoulder, elbow);
+          connect(right.lower, elbow, wrist);
+          right.hand.position.copy(wrist);
+
+          const left = arms[0];
+          const leftShoulder = new THREE.Vector3(player.position.x - 0.30, 1.82, player.position.z);
+          const leftElbow = new THREE.Vector3(player.position.x - 0.43, 1.40, player.position.z + 0.38);
+          const leftWrist = new THREE.Vector3(player.position.x - 0.35, 1.30, player.position.z + 0.65);
+          connect(left.upper, leftShoulder, leftElbow);
+          connect(left.lower, leftElbow, leftWrist);
+          left.hand.position.copy(leftWrist);
+        }
+
+        legs.forEach((leg) => {
+          const s = leg.side;
+          const hip = new THREE.Vector3(player.position.x + s * 0.18, 1.10 + jumpLift, player.position.z);
+          const knee = new THREE.Vector3(player.position.x + s * 0.20, 0.58 + jumpLift, player.position.z + 0.08);
+          const ankle = new THREE.Vector3(player.position.x + s * 0.20, 0.18 + jumpLift, player.position.z + 0.02);
+          connect(leg.thigh, hip, knee);
+          connect(leg.shin, knee, ankle);
+          leg.sock.position.set(player.position.x + s * 0.18, 0.25 + jumpLift, player.position.z);
+          leg.shoe.position.set(player.position.x + s * 0.20, 0.10 + jumpLift, player.position.z + 0.10);
+        });
+
+        torso.position.y = 1.55 - bounce * 0.035;
+        head.position.y = 2.12 - bounce * 0.035;
+        hair.position.y = 2.24 - bounce * 0.035;
+        number.position.y = 1.58 - bounce * 0.035;
+
+        renderer.render(scene, targetScene === scene ? camera : camera);
+        requestAnimationFrame(updateFrame);
+      }
+
+      updateFrame();
+      return player;
     }
 
-    function drawBasketball(x, y, radius, squash = 0) {
-      const rx = radius * (1 + squash * 0.22);
-      const ry = radius * (1 - squash * 0.22);
-      const spin = frameCount * 0.12;
+    const basketballPlayer = createBasketballPlayer(scene);
 
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(spin);
-
-      const grad = ctx.createRadialGradient(-rx * 0.35, -ry * 0.35, radius * 0.1, 0, 0, Math.max(rx, ry));
-      grad.addColorStop(0, '#ff9d2e');
-      grad.addColorStop(0.55, '#e65c00');
-      grad.addColorStop(1, '#6e2200');
-
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = '#1a0a00';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(25, 10, 0, 0.72)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(-rx, 0);
-      ctx.lineTo(rx, 0);
-      ctx.moveTo(0, -ry);
-      ctx.lineTo(0, ry);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx * 0.55, ry, 0, -Math.PI * 0.45, Math.PI * 0.45);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    requestAnimationFrame(gameLoop);
+    window.addEventListener('resize', () => {
+      const w = Math.max(1, arena.clientWidth);
+      const h = Math.max(1, arena.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
   </script>
 </body>
 </html>
