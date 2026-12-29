@@ -2259,7 +2259,7 @@
       ctx.restore();
     }
 
-    // Titonton anime ki swiv modèl 1000245107.png (bra yo pase devan kò a lè l ap jwe, yo leve anlè konplè lè l ap tire)
+    // Titonton anime de do (anfas panyen an): zepòl yo sèlman parèt lè l ap jwe; bra yo leve anlè konplè sèlman lè l ap tire
     function drawUncleBackView(px, py, s, bounceWave, isShooting, ballX, ballTopY) {
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
@@ -2280,27 +2280,7 @@
       ctx.fill();
       ctx.restore();
 
-      // Koòdone bra yo (avan mayo a pou yo pase DEVAN kò a lè l pa ap tire)
-      const lShX = px - 25 * s, lShY = py - 69 * s + shootLift * 0.3;
-      const lElX = isShooting ? px - 34 * s : px - 37 * s;
-      const lElY = isShooting ? py - 88 * s : py - 48 * s + breathe * 0.6;
-      const lHandX = isShooting ? px - 18 * s : px - 22 * s;
-      const lHandY = isShooting ? py - 106 * s : py - 35 * s + breathe * 0.7;
-
-      const rShX = px + 25 * s, rShY = py - 69 * s + shootLift * 0.3;
-      const targetHandY = Math.min(py - 26 * s, Math.max(py - 46 * s, ballTopY + 2 * s));
-      const rElX = isShooting ? px + 34 * s : px + 41 * s;
-      const rElY = isShooting ? py - 89 * s : (py - 54 * s) + (targetHandY - (py - 34 * s)) * 0.35;
-      const rHandX = isShooting ? px + 18 * s : ballX;
-      const rHandY = isShooting ? py - 107 * s : targetHandY;
-
-      // 1) Si li PA ap tire: bra yo desine ANVAN mayo a/chòt la (kache dèyè kò a)
-      if (!isShooting) {
-        drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, -0.2);
-        drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, 0.35);
-      }
-
-      // 2) Janm laj ouvè
+      // 1) Janm laj ouvè
       const lHipX = px - 13 * s, lHipY = py - 30 * s;
       const lKneeX = px - 26 * s * stanceSpread, lKneeY = py - 11 * s;
       const lAnkleX = px - 36 * s * stanceSpread, lAnkleY = py + 5 * s;
@@ -2321,7 +2301,7 @@
       drawModelSock(rAnkleX, rAnkleY - 7 * s, rFootX, rFootY - 1 * s, s);
       drawModelSneaker(rFootX, rFootY, s * 1.04, 1);
 
-      // 3) Chòt vèt ak bann blan
+      // 2) Chòt vèt ak bann blan
       ctx.save();
       ctx.translate(px, py - 31 * s);
       const sgGrad = ctx.createLinearGradient(-29 * s, -12 * s, 29 * s, 14 * s);
@@ -2356,9 +2336,37 @@
       ctx.stroke();
       ctx.restore();
 
+      // 3) Zepòl sèlman lè l PA ap tire (pa gen bra dèyè)
+      const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
+      if (!isShooting) {
+        ctx.save();
+        ctx.translate(px, torsoY);
+        const shGrad = ctx.createLinearGradient(-32 * s, -22 * s, 32 * s, -8 * s);
+        shGrad.addColorStop(0, skin.hi);
+        shGrad.addColorStop(0.6, skin.mid);
+        shGrad.addColorStop(1, skin.lo);
+
+        ctx.beginPath();
+        ctx.ellipse(-25 * s, -16 * s, 9.5 * s, 7.2 * s, -0.25, 0, Math.PI * 2);
+        ctx.fillStyle = shGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#120904";
+        ctx.lineWidth = 1.7 * s;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(25 * s, -16 * s, 9.5 * s, 7.2 * s, 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = shGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#120904";
+        ctx.lineWidth = 1.7 * s;
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // 4) Mayo vèt de do #23 ak rebò blan
       ctx.save();
-      ctx.translate(px, py - 54 * s + breathe * 0.4 + shootLift * 0.25);
+      ctx.translate(px, torsoY);
       const tg = ctx.createLinearGradient(-30 * s, -24 * s, 30 * s, 22 * s);
       tg.addColorStop(0, jersey.hi);
       tg.addColorStop(0.55, jersey.mid);
@@ -2421,8 +2429,16 @@
       ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // 6) Sèlman lè l AP TIRE: bra yo leve anlè epi yo parèt konplè
+      // 6) Sèlman lè l AP TIRE: tou de bra leve anlè konplè
       if (isShooting) {
+        const lShX = px - 25 * s, lShY = py - 69 * s + shootLift * 0.3;
+        const lElX = px - 34 * s, lElY = py - 88 * s;
+        const lHandX = px - 18 * s, lHandY = py - 106 * s;
+
+        const rShX = px + 25 * s, rShY = py - 69 * s + shootLift * 0.3;
+        const rElX = px + 34 * s, rElY = py - 89 * s;
+        const rHandX = px + 18 * s, rHandY = py - 107 * s;
+
         drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, -0.35);
         drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, 0.35);
       }
