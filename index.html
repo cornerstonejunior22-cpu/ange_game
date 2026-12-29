@@ -2279,26 +2279,6 @@
       drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
     }
 
-    // Silwèt baraj kò titonton an (mayo + chòt + kwis) — PA kouvri espas anba fanta janm sou sòl la
-    function buildBodyOcclusionPath(px, py, s) {
-      const stanceSpread = 1 + Math.sin(frameCount * 0.08) * 0.03;
-      const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
-      const torsoY = py - 54 * s + breathe * 0.4;
-
-      ctx.beginPath();
-      ctx.moveTo(px - 29 * s, torsoY - 23 * s);
-      ctx.quadraticCurveTo(px, torsoY - 28 * s, px + 31 * s, torsoY - 22 * s);
-      ctx.lineTo(px + 35 * s, py - 18 * s);
-      ctx.lineTo(px + 38 * s * stanceSpread, py + 4 * s);
-      ctx.lineTo(px + 20 * s * stanceSpread, py + 4 * s);
-      ctx.lineTo(px + 10 * s, py - 17 * s);
-      ctx.lineTo(px - 10 * s, py - 17 * s);
-      ctx.lineTo(px - 20 * s * stanceSpread, py + 4 * s);
-      ctx.lineTo(px - 38 * s * stanceSpread, py + 4 * s);
-      ctx.lineTo(px - 32 * s, torsoY - 10 * s);
-      ctx.closePath();
-    }
-
     // Titonton anime de do (anfas panyen an): zepòl gòch sèlman; bra dwat ap bat boul la devan l
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
@@ -2511,8 +2491,12 @@
 
         drawCourtLines(hoop);
 
-        // Sik bat boul: desann -> kache dèyè baraj kò -> frape sou sòl anba fanta janm -> remoute -> kache -> men dwat
-        const dribbleSpeed = 0.020;
+        // Sik bat boul devan titonton an:
+        // 1) Men dwat mate boul la devan/kote l
+        // 2) Boul la desann devanl (pa koupe an mwatye)
+        // 3) Lè l rive sou sòl la (anba fanta janm li), boul la frape ak 3 ti liy rebondisman
+        // 4) Li remoute kontinyèlman rive nan men dwat la
+        const dribbleSpeed = 0.022;
         ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
         const p = ball.dribblePhase;
 
@@ -2521,27 +2505,30 @@
         const groundCenterY = floorY - ballRadius;
         const topHandCenterY = py - 46 * s;
 
-        let dribbleBallX = player.x + 33 * s;
+        let dribbleBallX = player.x + 34 * s;
         let dribbleBallY = topHandCenterY;
         let bounceWave = 1;
         let isFloorImpact = false;
 
-        if (p < 0.44) {
-          const t = p / 0.44;
+        if (p < 0.45) {
+          // Desann devan/kote kò a rive sou sòl la
+          const t = p / 0.45;
           const eased = t * t;
-          dribbleBallX = player.x + 33 * s - eased * 11 * s;
+          dribbleBallX = player.x + 34 * s - eased * 11 * s;
           dribbleBallY = topHandCenterY + eased * (groundCenterY - topHandCenterY);
           bounceWave = 1 - eased;
         } else if (p < 0.56) {
-          const t = (p - 0.44) / 0.12;
-          dribbleBallX = player.x + 22 * s + Math.sin(t * Math.PI) * 2 * s;
+          // Frape atè anba fanta janm li
+          const t = (p - 0.45) / 0.11;
+          dribbleBallX = player.x + 23 * s + Math.sin(t * Math.PI) * 2 * s;
           dribbleBallY = groundCenterY;
           bounceWave = 0;
           isFloorImpact = true;
         } else {
+          // Remoute kontinyèlman rive nan men dwat la
           const t = (p - 0.56) / 0.44;
           const eased = 1 - Math.pow(1 - t, 2);
-          dribbleBallX = player.x + 22 * s + eased * 11 * s;
+          dribbleBallX = player.x + 23 * s + eased * 11 * s;
           dribbleBallY = groundCenterY - eased * (groundCenterY - topHandCenterY);
           bounceWave = eased;
         }
@@ -2552,15 +2539,8 @@
         if (!ball.isShot) {
           const squash = isFloorImpact ? 0.25 : 0;
 
-          ctx.save();
-          if (!isFloorImpact) {
-            ctx.beginPath();
-            ctx.rect(0, 0, canvas.width, canvas.height);
-            buildBodyOcclusionPath(player.x, py, s);
-            ctx.clip("evenodd");
-          }
+          // Boul la antye (pa koupe an mòso)
           drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
-          ctx.restore();
 
           if (isFloorImpact) {
             ctx.save();
