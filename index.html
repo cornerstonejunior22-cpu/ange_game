@@ -2693,13 +2693,14 @@
       ctx.restore();
     }
 
-    // Bra gòch ouvè dousman sou deyò; koud dwat kalkile dirèkteman ant zepòl la ak boul la
+    // Koreksyon: koud dwat vire devan/deyò, ponyèt sou dwat ap mate tèt boul la (pa desann boul la anba nèt)
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
+      // Bra gòch: ouvè natirèlman sou deyò
       const lShX = px - 24 * s;
       const lShY = torsoY - 11 * s;
       const lElX = px - 38 * s;
@@ -2708,13 +2709,15 @@
       const lHandY = torsoY + 24 * s;
       drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.92, skin, 1.25);
 
+      // Bra dwat: koud vire devan/deyò, ponyèt sou dwat ap mate boul la ak pla men san pèdi longè nòmal
       const rShX = px + 23 * s;
       const rShY = torsoY - 11 * s;
-      const rHandX = ballX;
-      const rHandY = ballY - ballRadius * 0.78;
-      const rElX = rShX + (rHandX - rShX) * 0.52;
-      const rElY = rShY + (rHandY - rShY) * 0.55 + (1 - bounceWave) * 2.5 * s;
-      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.92, skin, 0.45);
+      const palmTap = (1 - bounceWave) * 3.2 * s;
+      const rHandX = ballX + ballRadius * 0.25;
+      const rHandY = Math.min(ballY - ballRadius * 0.72, torsoY + 23 * s) + palmTap;
+      const rElX = rShX + 18 * s;
+      const rElY = rShY + 6 * s + (1 - bounceWave) * 2.0 * s;
+      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.92, skin, 0.32);
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
@@ -2907,62 +2910,35 @@
 
         drawCourtLines(hoop);
 
-        const dribbleSpeed = 0.022;
+        // Dribbling kontinyèl: boul la rebondi ant atè a ak pla men an (pa desann anba nèt)
+        const dribbleSpeed = 0.032;
         ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
         const p = ball.dribblePhase;
 
         const ballRadius = 13.5 * s;
-        const floorY = player.y + 18 * s;
+        const floorY = player.y + 15 * s;
         const groundCenterY = floorY - ballRadius;
-        const topHandCenterY = py - 42 * s;
+        const topHandCenterY = py - 24 * s;
+        const bounceLift = Math.abs(Math.sin(p * Math.PI));
 
-        let dribbleBallX = player.x + 44 * s;
-        let dribbleBallY = topHandCenterY;
-        let bounceWave = 1;
-        let isFloorImpact = false;
-
-        if (p < 0.45) {
-          const t = p / 0.45;
-          const eased = t * t;
-          dribbleBallX = player.x + 44 * s + eased * 6 * s;
-          dribbleBallY = topHandCenterY + eased * (groundCenterY - topHandCenterY);
-          bounceWave = 1 - eased;
-        } else if (p < 0.56) {
-          const t = (p - 0.45) / 0.11;
-          dribbleBallX = player.x + 50 * s + Math.sin(t * Math.PI) * 2 * s;
-          dribbleBallY = groundCenterY;
-          bounceWave = 0;
-          isFloorImpact = true;
-        } else {
-          const t = (p - 0.56) / 0.44;
-          const eased = 1 - Math.pow(1 - t, 2);
-          dribbleBallX = player.x + 50 * s - eased * 6 * s;
-          dribbleBallY = groundCenterY - eased * (groundCenterY - topHandCenterY);
-          bounceWave = eased;
-        }
+        const dribbleBallX = player.x + 41 * s + (1 - bounceLift) * 3 * s;
+        const dribbleBallY = groundCenterY - bounceLift * (groundCenterY - topHandCenterY);
+        const bounceWave = bounceLift;
+        const isFloorImpact = bounceLift < 0.08;
 
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
         drawUncleBackView(player.x, py, s, bounceWave, player.isShooting);
 
         if (!ball.isShot) {
-          const squash = isFloorImpact ? 0.25 : 0;
+          const squash = isFloorImpact ? 0.22 : 0;
           drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
 
           if (isFloorImpact) {
             ctx.save();
             ctx.beginPath();
-            ctx.ellipse(dribbleBallX, floorY, 15 * s, 4.8 * s, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(0,0,0,0.7)";
+            ctx.ellipse(dribbleBallX, floorY, 14 * s, 4.2 * s, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(0,0,0,0.65)";
             ctx.fill();
-            ctx.strokeStyle = "rgba(255,255,255,0.75)";
-            ctx.lineWidth = 1.6 * s;
-            for (let i = -1; i <= 1; i++) {
-              const lx = dribbleBallX + i * 6.5 * s;
-              ctx.beginPath();
-              ctx.moveTo(lx, floorY + 2 * s);
-              ctx.lineTo(lx, floorY + 14 * s);
-              ctx.stroke();
-            }
             ctx.restore();
           }
 
