@@ -2683,31 +2683,28 @@
       ctx.restore();
     }
 
-    // Ajisteman: bra gòch ak bra dwat pouse devan/anwo nan direksyon panyen an (pa vire dèyè)
+    // Ajisteman: bra gòch ouvè natirèlman sou bò gòch; bra dwat soti sou zepòl dwat pou poze sou tèt boul la
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
-      // 1. Bra gòch: ouvè devan/anwo pou pwoteje boul la
-      const lShX = px - 22 * s;
+      const lShX = px - 23 * s;
       const lShY = torsoY - 12 * s;
-      const lElX = px - 34 * s;
-      const lElY = torsoY - 18 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
-      const lHandX = px - 24 * s;
-      const lHandY = torsoY - 30 * s;
-      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.88, skin, -0.2);
+      const lElX = px - 38 * s;
+      const lElY = torsoY - 2 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
+      const lHandX = px - 33 * s;
+      const lHandY = torsoY + 11 * s;
+      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.86, skin, 0.1);
 
-      // 2. Bra dwat: pouse devan sou tèt boul la nan menm sans ak panyen an
-      const shX = px + 22 * s;
-      const shY = torsoY - 12 * s;
-      const handX = ballX + ballRadius * 0.15;
-      const handY = Math.min(ballY - ballRadius * 0.72, py - 34 * s);
-      const elX = px + 35 * s;
-      const elY = torsoY - 22 * s + (1 - bounceWave) * 4 * s;
-
-      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.15);
+      const rShX = px + 23 * s;
+      const rShY = torsoY - 12 * s;
+      const rHandX = ballX;
+      const rHandY = ballY - ballRadius * 0.88;
+      const rElX = px + 36 * s;
+      const rElY = torsoY - 4 * s + (1 - bounceWave) * 5 * s;
+      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.88, skin, 0.25);
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
@@ -2784,23 +2781,6 @@
       ctx.restore();
 
       const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
-      if (!isShooting) {
-        ctx.save();
-        ctx.translate(px, torsoY);
-        const shGrad = ctx.createLinearGradient(-32 * s, -22 * s, 0, -8 * s);
-        shGrad.addColorStop(0, skin.hi);
-        shGrad.addColorStop(0.6, skin.mid);
-        shGrad.addColorStop(1, skin.lo);
-
-        ctx.beginPath();
-        ctx.ellipse(-25 * s, -16 * s, 9.5 * s, 7.2 * s, -0.25, 0, Math.PI * 2);
-        ctx.fillStyle = shGrad;
-        ctx.fill();
-        ctx.strokeStyle = "#120904";
-        ctx.lineWidth = 1.7 * s;
-        ctx.stroke();
-        ctx.restore();
-      }
 
       ctx.save();
       ctx.translate(px, torsoY);
