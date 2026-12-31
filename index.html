@@ -239,9 +239,31 @@
     .admin-summary-table th {
       background: #252210; color: #ffd700;
     }
+    #music-toggle-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 10080;
+      background: rgba(0, 0, 0, 0.85);
+      color: #ffd700;
+      border: 2px solid #ffd700;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
   </style>
 </head>
 <body>
+
+  <audio id="bg-music" preload="auto" loop playsinline>
+    <source src="https://archive.org/download/gade_jan_nou_briye/gade_jan_nou_briye.mp3" type="audio/mpeg">
+  </audio>
+
+  <button id="music-toggle-btn" type="button" onclick="toggleBackgroundMusic()">🔊 Mizik ON</button>
 
   <div id="blocked-screen" onclick="closeBlockedPopup()">
     <div class="blocked-box" onclick="event.stopPropagation()">
@@ -618,6 +640,118 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
+    // Kontwòl mizik paj jwèt la (toujou aktif sòf si itilizatè a fèmen l ak bouton OFF)
+    const BG_MUSIC_URL = "https://archive.org/download/gade_jan_nou_briye/gade_jan_nou_briye.mp3";
+    const BG_MUSIC_MUTE_KEY = "ange_player_music_muted_v1";
+    const BG_MUSIC_POS_KEY = "ange_player_music_pos_v1";
+    let musicMutedByUser = localStorage.getItem(BG_MUSIC_MUTE_KEY) === "true";
+    let musicUnlocked = false;
+
+    function isPlayerGamePage() {
+      return urlParams.get('role') !== 'worker';
+    }
+
+    function getBgAudio() {
+      const audio = document.getElementById('bg-music');
+      if (!audio) return null;
+      const sourceEl = audio.querySelector('source');
+      if (sourceEl && sourceEl.getAttribute('src') !== BG_MUSIC_URL) {
+        sourceEl.setAttribute('src', BG_MUSIC_URL);
+        audio.load();
+      }
+      audio.loop = true;
+      audio.volume = (typeof localPhase !== "undefined" && localPhase === "playing") ? 0.75 : 0.55;
+      return audio;
+    }
+
+    function updateMusicButtonUI(isPlaying) {
+      const btn = document.getElementById('music-toggle-btn');
+      if (!btn) return;
+      if (!isPlayerGamePage()) {
+        btn.style.display = 'none';
+        return;
+      }
+      btn.style.display = 'inline-block';
+      if (musicMutedByUser) {
+        btn.innerText = '🔇 Mizik OFF';
+        btn.style.borderColor = '#777';
+        btn.style.color = '#ccc';
+      } else {
+        btn.innerText = isPlaying ? '🔊 Mizik ON' : '▶️ Mizik';
+        btn.style.borderColor = '#ffd700';
+        btn.style.color = '#ffd700';
+      }
+    }
+
+    async function ensurePlayerMusicPlaying() {
+      if (!isPlayerGamePage()) {
+        stopBackgroundMusic();
+        return;
+      }
+      if (musicMutedByUser) {
+        updateMusicButtonUI(false);
+        return;
+      }
+      const audio = getBgAudio();
+      if (!audio) return;
+
+      try {
+        const savedTime = parseFloat(localStorage.getItem(BG_MUSIC_POS_KEY) || "0");
+        if (savedTime > 0 && audio.readyState >= 1 && Math.abs(audio.currentTime - savedTime) > 2) {
+          audio.currentTime = savedTime % Math.max(1, audio.duration || savedTime + 1);
+        }
+      } catch (e) {}
+
+      try {
+        if (audio.paused) await audio.play();
+        musicUnlocked = true;
+        updateMusicButtonUI(true);
+      } catch (e) {
+        updateMusicButtonUI(false);
+      }
+    }
+
+    function stopBackgroundMusic() {
+      const audio = getBgAudio();
+      if (audio) {
+        try {
+          localStorage.setItem(BG_MUSIC_POS_KEY, String(audio.currentTime || 0));
+          audio.pause();
+        } catch (e) {}
+      }
+      updateMusicButtonUI(false);
+    }
+
+    function toggleBackgroundMusic() {
+      musicMutedByUser = !musicMutedByUser;
+      localStorage.setItem(BG_MUSIC_MUTE_KEY, musicMutedByUser ? "true" : "false");
+      if (musicMutedByUser) {
+        stopBackgroundMusic();
+      } else {
+        ensurePlayerMusicPlaying();
+      }
+    }
+
+    ["pointerdown", "touchstart", "click", "keydown"].forEach((evtName) => {
+      document.addEventListener(evtName, () => {
+        if (isPlayerGamePage() && !musicMutedByUser) {
+          ensurePlayerMusicPlaying();
+        }
+      }, { passive: true });
+    });
+
+    setInterval(() => {
+      const audio = document.getElementById('bg-music');
+      if (audio && !audio.paused) {
+        try {
+          localStorage.setItem(BG_MUSIC_POS_KEY, String(audio.currentTime || 0));
+        } catch (e) {}
+      }
+      if (isPlayerGamePage() && !musicMutedByUser && audio && audio.paused && musicUnlocked) {
+        ensurePlayerMusicPlaying();
+      }
+    }, 2500);
+
     const TRANZAK_CREATE_PAYMENT_URL = "https://jiylhsqwnrofexeaeoto.supabase.co/functions/v1/create-tranzak-payment";
     let autoCodeEnabled = true;
 
@@ -782,8 +916,12 @@
     if (urlParams.get('role') === 'worker') {
       document.getElementById('main-app-content').style.display = 'none';
       document.getElementById('worker-screen').style.display = 'block';
+      stopBackgroundMusic();
       refreshWorkerShareLinkUI();
       checkWorkerAccess();
+    } else {
+      updateMusicButtonUI(false);
+      ensurePlayerMusicPlaying();
     }
 
     window.addEventListener('online', () => { isOnlineNow = true; });
@@ -946,6 +1084,7 @@
             if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON FINI"; }
           }
         }
+        if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
         if (rem <= 0 && !phaseSwitchInProgress) switchToNextPhase();
       } catch (e) {}
     }
@@ -1541,6 +1680,7 @@
       localStorage.setItem("winner_dismissed_all_cycle_" + localCycle, "true");
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
+      if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
     }
 
     function switchAdminTab(pageNum) {
@@ -1564,7 +1704,6 @@
       document.getElementById('worker-page-' + tabNum).style.display = 'block';
     }
 
-    // Jenere vrè nouvo lyen anplwaye inik chak fwa + anrejistre nan Firestore
     function generateUniqueEmployeeKey() {
       const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       let randPart = "";
@@ -2139,6 +2278,7 @@
       if (savedReqId) listenToTranzakRequestStatus(savedReqId);
       if (latestConfId) listenToLatestConfirmedRequest(latestConfId);
       listenToWinnersAnnouncements();
+      if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
     });
 
     async function findOfficialCodeRecord(code, group) {
@@ -2196,6 +2336,7 @@
       document.getElementById('game-arena').classList.add('full-screen-mode');
       document.getElementById('arena-timer-display').style.display = 'block';
       resizeCanvas(); updateClockTexts();
+      if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
       setTimeout(() => selectPos3D(currentPos), 100);
     }
 
@@ -2205,6 +2346,7 @@
       exitArenaBackToSetup();
       renderAllGroupsWinnersUI();
       document.getElementById('winner-banner-modal').style.display = 'flex';
+      if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
     }
 
     function listenToWinnersAnnouncements() {
