@@ -640,7 +640,6 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
-    // Kontwòl mizik paj jwèt la (swa-swa san l pa plede koupe)
     const BG_MUSIC_URL = "https://archive.org/download/gade_jan_nou_briye/gade_jan_nou_briye.mp3";
     const BG_MUSIC_MUTE_KEY = "ange_player_music_muted_v1";
     let musicMutedByUser = localStorage.getItem(BG_MUSIC_MUTE_KEY) === "true";
@@ -2693,31 +2692,30 @@
       ctx.restore();
     }
 
-    // Koreksyon: koud dwat vire devan/deyò, ponyèt sou dwat ap mate tèt boul la (pa desann boul la anba nèt)
+    // Referans 1000246365.png: bra dwat lonje sou kote/devan, pla men an poze sou tèt boul la
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
-      // Bra gòch: ouvè natirèlman sou deyò
-      const lShX = px - 24 * s;
-      const lShY = torsoY - 11 * s;
+      // Bra gòch desann natirèlman sou bò gòch
+      const lShX = px - 25 * s;
+      const lShY = torsoY - 12 * s;
       const lElX = px - 38 * s;
-      const lElY = torsoY + 6 * s + Math.sin(frameCount * 0.08) * 1.2 * s;
-      const lHandX = px - 42 * s;
-      const lHandY = torsoY + 24 * s;
-      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.92, skin, 1.25);
+      const lElY = torsoY + 4 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
+      const lHandX = px - 46 * s;
+      const lHandY = torsoY + 22 * s + Math.sin(frameCount * 0.08) * 2.0 * s;
+      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.94, skin, 0.95);
 
-      // Bra dwat: koud vire devan/deyò, ponyèt sou dwat ap mate boul la ak pla men san pèdi longè nòmal
-      const rShX = px + 23 * s;
-      const rShY = torsoY - 11 * s;
-      const palmTap = (1 - bounceWave) * 3.2 * s;
-      const rHandX = ballX + ballRadius * 0.25;
-      const rHandY = Math.min(ballY - ballRadius * 0.72, torsoY + 23 * s) + palmTap;
-      const rElX = rShX + 18 * s;
-      const rElY = rShY + 6 * s + (1 - bounceWave) * 2.0 * s;
-      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.92, skin, 0.32);
+      // Bra dwat lonje orizontalman sou bò dwat, men an anlè tèt boul la
+      const rShX = px + 24 * s;
+      const rShY = torsoY - 12 * s;
+      const rElX = px + 46 * s;
+      const rElY = torsoY - 10 * s + (1 - bounceWave) * 2.5 * s;
+      const rHandX = ballX;
+      const rHandY = ballY - ballRadius * 0.88;
+      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.94, skin, 0.55);
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
@@ -2739,7 +2737,7 @@
       ctx.fill();
       ctx.restore();
 
-      const tiltX = isShooting ? 0 : 4 * s;
+      const tiltX = isShooting ? 0 : 2 * s;
 
       const lHipX = px - 14 * s + tiltX, lHipY = py - 30 * s;
       const lKneeX = px - 28 * s * stanceSpread + tiltX, lKneeY = py - 11 * s;
@@ -2799,7 +2797,7 @@
 
       ctx.save();
       ctx.translate(px + tiltX * 0.4, torsoY);
-      ctx.rotate(isShooting ? 0 : 0.06);
+      ctx.rotate(isShooting ? 0 : 0.03);
       const tg = ctx.createLinearGradient(-30 * s, -24 * s, 30 * s, 22 * s);
       tg.addColorStop(0, jersey.hi);
       tg.addColorStop(0.55, jersey.mid);
@@ -2910,21 +2908,20 @@
 
         drawCourtLines(hoop);
 
-        // Dribbling kontinyèl: boul la rebondi ant atè a ak pla men an (pa desann anba nèt)
-        const dribbleSpeed = 0.032;
+        // Dribbling kontinyèl nan wotè anch/tay (tankou 1000246365.png)
+        const dribbleSpeed = 0.036;
         ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
         const p = ball.dribblePhase;
 
-        const ballRadius = 13.5 * s;
+        const ballRadius = 15.5 * s;
         const floorY = player.y + 15 * s;
-        const groundCenterY = floorY - ballRadius;
-        const topHandCenterY = py - 24 * s;
-        const bounceLift = Math.abs(Math.sin(p * Math.PI));
+        const upperDribbleY = py - 37 * s;
+        const lowerDribbleY = py - 24 * s;
+        const bounceWave = 0.5 + 0.5 * Math.sin(p * Math.PI * 2);
 
-        const dribbleBallX = player.x + 41 * s + (1 - bounceLift) * 3 * s;
-        const dribbleBallY = groundCenterY - bounceLift * (groundCenterY - topHandCenterY);
-        const bounceWave = bounceLift;
-        const isFloorImpact = bounceLift < 0.08;
+        const dribbleBallX = player.x + 62 * s;
+        const dribbleBallY = lowerDribbleY - bounceWave * (lowerDribbleY - upperDribbleY);
+        const isFloorImpact = false;
 
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
         drawUncleBackView(player.x, py, s, bounceWave, player.isShooting);
