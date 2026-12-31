@@ -2670,16 +2670,17 @@
       const torsoY = py - 54 * s + breathe * 0.4;
 
       // Zepòl dwat titonton an
-      const shX = px + 24 * s;
+      const shX = px + 25 * s;
       const shY = torsoY - 14 * s;
 
-      // Men dwat la bat boul la sou bò dwat li (eksteryè/bò dwat boul la), menm longè & ritm
+      // Men / ponyèt dwat la pouse deyò sou bò dwat boul la (pa pase dèyè do a)
       const clampedBallY = Math.min(ballY, py - 24 * s);
-      const handX = ballX + ballRadius * 0.35;
+      const handX = Math.max(ballX + ballRadius * 0.45, px + 36 * s);
       const handY = clampedBallY - ballRadius * 0.55;
 
-      const elX = (shX + handX) * 0.5 + 14 * s;
-      const elY = (shY + handY) * 0.5 - (6 * (1 - bounceWave)) * s;
+      // Koud la ouvè sou bò dwat pou fòme koub natirèl la
+      const elX = Math.max((shX + handX) * 0.5 + 18 * s, px + 42 * s);
+      const elY = (shY + handY) * 0.5 - (5 * (1 - bounceWave)) * s;
 
       drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.35);
     }
