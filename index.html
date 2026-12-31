@@ -640,12 +640,14 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
-    // Kontwòl mizik paj jwèt la (toujou aktif sòf si itilizatè a fèmen l ak bouton OFF)
+    // Kontwòl mizik paj jwèt la (swa-swa san l pa plede koupe)
     const BG_MUSIC_URL = "https://archive.org/download/gade_jan_nou_briye/gade_jan_nou_briye.mp3";
     const BG_MUSIC_MUTE_KEY = "ange_player_music_muted_v1";
-    const BG_MUSIC_POS_KEY = "ange_player_music_pos_v1";
     let musicMutedByUser = localStorage.getItem(BG_MUSIC_MUTE_KEY) === "true";
     let musicUnlocked = false;
+    let musicEnsureInFlight = false;
+
+    const urlParams = new URLSearchParams(window.location.search);
 
     function isPlayerGamePage() {
       return urlParams.get('role') !== 'worker';
@@ -660,7 +662,7 @@
         audio.load();
       }
       audio.loop = true;
-      audio.volume = (typeof localPhase !== "undefined" && localPhase === "playing") ? 0.75 : 0.55;
+      audio.volume = (typeof localPhase !== "undefined" && localPhase === "playing") ? 0.72 : 0.55;
       return audio;
     }
 
@@ -694,30 +696,30 @@
       }
       const audio = getBgAudio();
       if (!audio) return;
-
-      try {
-        const savedTime = parseFloat(localStorage.getItem(BG_MUSIC_POS_KEY) || "0");
-        if (savedTime > 0 && audio.readyState >= 1 && Math.abs(audio.currentTime - savedTime) > 2) {
-          audio.currentTime = savedTime % Math.max(1, audio.duration || savedTime + 1);
-        }
-      } catch (e) {}
-
-      try {
-        if (audio.paused) await audio.play();
-        musicUnlocked = true;
+      if (!audio.paused) {
         updateMusicButtonUI(true);
+        return;
+      }
+      if (musicEnsureInFlight) return;
+      musicEnsureInFlight = true;
+      try {
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          await playPromise;
+        }
+        musicUnlocked = true;
+        updateMusicButtonUI(!audio.paused);
       } catch (e) {
         updateMusicButtonUI(false);
+      } finally {
+        musicEnsureInFlight = false;
       }
     }
 
     function stopBackgroundMusic() {
       const audio = getBgAudio();
       if (audio) {
-        try {
-          localStorage.setItem(BG_MUSIC_POS_KEY, String(audio.currentTime || 0));
-          audio.pause();
-        } catch (e) {}
+        try { audio.pause(); } catch (e) {}
       }
       updateMusicButtonUI(false);
     }
@@ -732,25 +734,39 @@
       }
     }
 
-    ["pointerdown", "touchstart", "click", "keydown"].forEach((evtName) => {
-      document.addEventListener(evtName, () => {
+    (function bindAudioContinuityListeners() {
+      const audio = document.getElementById('bg-music');
+      if (audio) {
+        audio.addEventListener('playing', () => {
+          musicUnlocked = true;
+          updateMusicButtonUI(true);
+        });
+        audio.addEventListener('pause', () => {
+          updateMusicButtonUI(false);
+        });
+        audio.addEventListener('ended', () => {
+          if (isPlayerGamePage() && !musicMutedByUser) {
+            audio.currentTime = 0;
+            ensurePlayerMusicPlaying();
+          }
+        });
+      }
+
+      const unlockOnce = () => {
         if (isPlayerGamePage() && !musicMutedByUser) {
           ensurePlayerMusicPlaying();
         }
-      }, { passive: true });
-    });
+      };
+      ["pointerdown", "touchstart", "click", "keydown"].forEach((evtName) => {
+        document.addEventListener(evtName, unlockOnce, { passive: true });
+      });
 
-    setInterval(() => {
-      const audio = document.getElementById('bg-music');
-      if (audio && !audio.paused) {
-        try {
-          localStorage.setItem(BG_MUSIC_POS_KEY, String(audio.currentTime || 0));
-        } catch (e) {}
-      }
-      if (isPlayerGamePage() && !musicMutedByUser && audio && audio.paused && musicUnlocked) {
-        ensurePlayerMusicPlaying();
-      }
-    }, 2500);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && isPlayerGamePage() && !musicMutedByUser && musicUnlocked) {
+          ensurePlayerMusicPlaying();
+        }
+      });
+    })();
 
     const TRANZAK_CREATE_PAYMENT_URL = "https://jiylhsqwnrofexeaeoto.supabase.co/functions/v1/create-tranzak-payment";
     let autoCodeEnabled = true;
@@ -785,7 +801,6 @@
       return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
     }
 
-    const urlParams = new URLSearchParams(window.location.search);
     const urlEmpKey = (urlParams.get('emp_key') || "").trim();
     const urlRefEmp = (urlParams.get('ref_emp') || "").trim();
 
@@ -1084,7 +1099,12 @@
             if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON FINI"; }
           }
         }
-        if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
+
+        const audio = document.getElementById('bg-music');
+        if (audio && !audio.paused) {
+          audio.volume = localPhase === "playing" ? 0.72 : 0.55;
+        }
+
         if (rem <= 0 && !phaseSwitchInProgress) switchToNextPhase();
       } catch (e) {}
     }
@@ -2669,20 +2689,24 @@
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
-      // Zepòl dwat titonton an
-      const shX = px + 25 * s;
-      const shY = torsoY - 14 * s;
+      // 1. Bra gòch (ekilib sou bò gòch)
+      const lShX = px - 23 * s;
+      const lShY = torsoY - 12 * s;
+      const lElX = px - 36 * s;
+      const lElY = torsoY + 2 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
+      const lHandX = px - 26 * s;
+      const lHandY = torsoY + 14 * s;
+      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.9, skin, -0.3);
 
-      // Men / ponyèt dwat la pouse deyò sou bò dwat boul la (pa pase dèyè do a)
-      const clampedBallY = Math.min(ballY, py - 24 * s);
-      const handX = Math.max(ballX + ballRadius * 0.45, px + 36 * s);
-      const handY = clampedBallY - ballRadius * 0.55;
+      // 2. Bra dwat devan sou bò dwat (koud ouvè sou bò dwat, men sou tèt boul la)
+      const shX = px + 23 * s;
+      const shY = torsoY - 12 * s;
+      const handX = ballX + ballRadius * 0.22;
+      const handY = Math.min(ballY - ballRadius * 0.62, py - 24 * s);
+      const elX = px + 36 * s + (1 - bounceWave) * 3 * s;
+      const elY = (shY + handY) * 0.5 + (4 * (1 - bounceWave)) * s;
 
-      // Koud la ouvè sou bò dwat pou fòme koub natirèl la
-      const elX = Math.max((shX + handX) * 0.5 + 18 * s, px + 42 * s);
-      const elY = (shY + handY) * 0.5 - (5 * (1 - bounceWave)) * s;
-
-      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.35);
+      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
@@ -2898,7 +2922,7 @@
         const groundCenterY = floorY - ballRadius;
         const topHandCenterY = py - 46 * s;
 
-        let dribbleBallX = player.x + 34 * s;
+        let dribbleBallX = player.x + 36 * s;
         let dribbleBallY = topHandCenterY;
         let bounceWave = 1;
         let isFloorImpact = false;
@@ -2906,19 +2930,19 @@
         if (p < 0.45) {
           const t = p / 0.45;
           const eased = t * t;
-          dribbleBallX = player.x + 34 * s - eased * 11 * s;
+          dribbleBallX = player.x + 36 * s - eased * 6 * s;
           dribbleBallY = topHandCenterY + eased * (groundCenterY - topHandCenterY);
           bounceWave = 1 - eased;
         } else if (p < 0.56) {
           const t = (p - 0.45) / 0.11;
-          dribbleBallX = player.x + 23 * s + Math.sin(t * Math.PI) * 2 * s;
+          dribbleBallX = player.x + 30 * s + Math.sin(t * Math.PI) * 2 * s;
           dribbleBallY = groundCenterY;
           bounceWave = 0;
           isFloorImpact = true;
         } else {
           const t = (p - 0.56) / 0.44;
           const eased = 1 - Math.pow(1 - t, 2);
-          dribbleBallX = player.x + 23 * s + eased * 11 * s;
+          dribbleBallX = player.x + 30 * s + eased * 6 * s;
           dribbleBallY = groundCenterY - eased * (groundCenterY - topHandCenterY);
           bounceWave = eased;
         }
