@@ -2683,30 +2683,31 @@
       ctx.restore();
     }
 
+    // Ajisteman: bra gòch ak bra dwat pouse devan/anwo nan direksyon panyen an (pa vire dèyè)
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
-      // 1. Bra gòch (ekilib sou bò gòch)
-      const lShX = px - 23 * s;
+      // 1. Bra gòch: ouvè devan/anwo pou pwoteje boul la
+      const lShX = px - 22 * s;
       const lShY = torsoY - 12 * s;
-      const lElX = px - 36 * s;
-      const lElY = torsoY + 2 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
-      const lHandX = px - 26 * s;
-      const lHandY = torsoY + 14 * s;
-      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.9, skin, -0.3);
+      const lElX = px - 34 * s;
+      const lElY = torsoY - 18 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
+      const lHandX = px - 24 * s;
+      const lHandY = torsoY - 30 * s;
+      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.88, skin, -0.2);
 
-      // 2. Bra dwat devan sou bò dwat (koud ouvè sou bò dwat, men sou tèt boul la)
-      const shX = px + 23 * s;
+      // 2. Bra dwat: pouse devan sou tèt boul la nan menm sans ak panyen an
+      const shX = px + 22 * s;
       const shY = torsoY - 12 * s;
-      const handX = ballX + ballRadius * 0.22;
-      const handY = Math.min(ballY - ballRadius * 0.62, py - 24 * s);
-      const elX = px + 36 * s + (1 - bounceWave) * 3 * s;
-      const elY = (shY + handY) * 0.5 + (4 * (1 - bounceWave)) * s;
+      const handX = ballX + ballRadius * 0.15;
+      const handY = Math.min(ballY - ballRadius * 0.72, py - 34 * s);
+      const elX = px + 35 * s;
+      const elY = torsoY - 22 * s + (1 - bounceWave) * 4 * s;
 
-      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
+      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.15);
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
@@ -2866,15 +2867,15 @@
 
       if (isShooting) {
         const lShX = px - 25 * s, lShY = py - 69 * s + shootLift * 0.3;
-        const lElX = px - 34 * s, lElY = py - 88 * s;
-        const lHandX = px - 18 * s, lHandY = py - 106 * s;
+        const lElX = px - 32 * s, lElY = py - 94 * s;
+        const lHandX = px - 14 * s, lHandY = py - 114 * s;
 
         const rShX = px + 25 * s, rShY = py - 69 * s + shootLift * 0.3;
-        const rElX = px + 34 * s, rElY = py - 89 * s;
-        const rHandX = px + 18 * s, rHandY = py - 107 * s;
+        const rElX = px + 32 * s, rElY = py - 95 * s;
+        const rHandX = px + 14 * s, rHandY = py - 115 * s;
 
-        drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, -0.35);
-        drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, 0.35);
+        drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, -0.15);
+        drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, 0.15);
       }
     }
 
@@ -2920,9 +2921,9 @@
         const ballRadius = 13.5 * s;
         const floorY = player.y + 18 * s;
         const groundCenterY = floorY - ballRadius;
-        const topHandCenterY = py - 46 * s;
+        const topHandCenterY = py - 58 * s;
 
-        let dribbleBallX = player.x + 36 * s;
+        let dribbleBallX = player.x + 32 * s;
         let dribbleBallY = topHandCenterY;
         let bounceWave = 1;
         let isFloorImpact = false;
@@ -2930,19 +2931,19 @@
         if (p < 0.45) {
           const t = p / 0.45;
           const eased = t * t;
-          dribbleBallX = player.x + 36 * s - eased * 6 * s;
+          dribbleBallX = player.x + 32 * s - eased * 4 * s;
           dribbleBallY = topHandCenterY + eased * (groundCenterY - topHandCenterY);
           bounceWave = 1 - eased;
         } else if (p < 0.56) {
           const t = (p - 0.45) / 0.11;
-          dribbleBallX = player.x + 30 * s + Math.sin(t * Math.PI) * 2 * s;
+          dribbleBallX = player.x + 28 * s + Math.sin(t * Math.PI) * 2 * s;
           dribbleBallY = groundCenterY;
           bounceWave = 0;
           isFloorImpact = true;
         } else {
           const t = (p - 0.56) / 0.44;
           const eased = 1 - Math.pow(1 - t, 2);
-          dribbleBallX = player.x + 30 * s + eased * 6 * s;
+          dribbleBallX = player.x + 28 * s + eased * 4 * s;
           dribbleBallY = groundCenterY - eased * (groundCenterY - topHandCenterY);
           bounceWave = eased;
         }
