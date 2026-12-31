@@ -2599,7 +2599,6 @@
       ctx.lineWidth = 1.4 * s;
       ctx.stroke();
 
-      // Ti dwèt vizib sou men an (jan nan imaj egzanp lan)
       ctx.strokeStyle = "#120904";
       ctx.lineWidth = 1.2 * s;
       for (let f = -1; f <= 1; f++) {
@@ -2694,32 +2693,28 @@
       ctx.restore();
     }
 
-    // Pozisyon men yo menm jan ak imaj egzanp lan:
-    // - Bra gòch ouvè/pandye natirèlman sou bò gòch
-    // - Bra dwat lonje sou bò dwat/devan, men an poze sou tèt boul la ak dwèt yo vizib
+    // Bra gòch ouvè dousman sou deyò; koud dwat kalkile dirèkteman ant zepòl la ak boul la
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
-      // Bra gòch (nan imaj egzanp lan, li desann sou bò gòch ak men an ouvè vè anba/devan)
       const lShX = px - 24 * s;
       const lShY = torsoY - 11 * s;
-      const lElX = px - 41 * s;
-      const lElY = torsoY + 6 * s + Math.sin(frameCount * 0.08) * 1.4 * s;
-      const lHandX = px - 38 * s;
-      const lHandY = torsoY + 25 * s;
-      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.94, skin, 1.35);
+      const lElX = px - 38 * s;
+      const lElY = torsoY + 6 * s + Math.sin(frameCount * 0.08) * 1.2 * s;
+      const lHandX = px - 42 * s;
+      const lHandY = torsoY + 24 * s;
+      drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.92, skin, 1.25);
 
-      // Bra dwat (lonje sou bò dwat/devan, men an poze sou tèt/kote boul la)
       const rShX = px + 23 * s;
       const rShY = torsoY - 11 * s;
-      const rElX = px + 44 * s;
-      const rElY = torsoY + 3 * s + (1 - bounceWave) * 4 * s;
-      const rHandX = ballX - ballRadius * 0.12;
-      const rHandY = ballY - ballRadius * 0.85;
-      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.96, skin, 0.55);
+      const rHandX = ballX;
+      const rHandY = ballY - ballRadius * 0.78;
+      const rElX = rShX + (rHandX - rShX) * 0.52;
+      const rElY = rShY + (rHandY - rShY) * 0.55 + (1 - bounceWave) * 2.5 * s;
+      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.92, skin, 0.45);
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
@@ -2741,7 +2736,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Ti panche dyagonal vè panyen an (menm jan ak imaj egzanp lan)
       const tiltX = isShooting ? 0 : 4 * s;
 
       const lHipX = px - 14 * s + tiltX, lHipY = py - 30 * s;
