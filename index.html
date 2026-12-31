@@ -105,20 +105,35 @@
     .ball-icon { width: 18px; height: 18px; background: radial-gradient(circle at 5px 5px, #ff8c00, #d2691e); border-radius: 50%; border: 1px solid #000; }
     .ball-icon.off { opacity: 0.2; }
 
-    .pos-btn-3d {
-      position: absolute; width: 34px; height: 26px; border-radius: 50%;
-      background: radial-gradient(circle, #ffd700, #ff8c00); color: #000; font-weight: bold;
-      border: 2px solid #fff; cursor: pointer; z-index: 20; display: flex; align-items: center; justify-content: center; font-size: 12px;
-      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-      transform: translate(-50%, -50%);
-    }
-    .pos-btn-3d.active {
-      background: radial-gradient(circle, #ff4500, #dc3545); color: #fff;
-      transform: translate(-50%, -50%) scale(1.25);
+    /* Gri 5x3 (15 pozisyon) desann pi ba lwen panyen an */
+    .pos-grid-5x3 {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(94%, 440px);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px 8px;
+      z-index: 20;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(2px);
     }
 
+    .pos-btn-3d {
+      width: 100%; height: 28px; border-radius: 999px;
+      background: radial-gradient(circle, #ffd700, #ff8c00); color: #000; font-weight: bold;
+      border: 2px solid #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease;
+    }
+    .pos-btn-3d.active { background: radial-gradient(circle, #ff4500, #dc3545); color: #fff; transform: scale(1.14); }
+
     .shoot-btn-3d {
-      position: absolute; bottom: 16px; left: 15px;
+      position: absolute; bottom: 132px; left: 15px;
       width: 145px; padding: 12px 6px; background: linear-gradient(135deg, #555, #333);
       color: #aaa; font-weight: bold; font-size: 13px; border: 2px solid #777; border-radius: 20px; cursor: not-allowed; z-index: 30;
       box-shadow: 0 5px 15px rgba(0,0,0,0.6);
@@ -156,7 +171,9 @@
       background: #222; color: #fff; border: 1px solid #444; border-radius: 14px;
       padding: 6px 10px; font-size: 11px; font-weight: bold; cursor: pointer;
     }
-    .emp-page-pill.active { background: #00ffcc; color: #000; border-color: #00ffcc; }
+    .emp-page-pill.active {
+      background: #00ffcc; color: #000; border-color: #00ffcc;
+    }
 
     #blocked-screen {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -175,7 +192,9 @@
       background: #0b1114; overflow: hidden; position: relative;
       display: flex; align-items: center; justify-content: center;
     }
-    .camera-frame-box video, .camera-frame-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .camera-frame-box video, .camera-frame-box img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
     .emp-avatar-thumb {
       width: 64px; height: 64px; border-radius: 10px; object-fit: cover;
       border: 2px solid #00ffcc; background: #000; flex-shrink: 0;
@@ -222,14 +241,30 @@
       display: inline-block; background: #198754; color: #fff; font-weight: bold;
       padding: 3px 8px; border-radius: 10px; font-size: 10px; margin-left: 6px;
     }
-    .admin-summary-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
-    .admin-summary-table th, .admin-summary-table td { border: 1px solid #444; padding: 6px 5px; text-align: left; vertical-align: top; }
-    .admin-summary-table th { background: #252210; color: #ffd700; }
+    .admin-summary-table {
+      width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px;
+    }
+    .admin-summary-table th, .admin-summary-table td {
+      border: 1px solid #444; padding: 6px 5px; text-align: left; vertical-align: top;
+    }
+    .admin-summary-table th {
+      background: #252210; color: #ffd700;
+    }
     #music-toggle-btn {
-      position: fixed; bottom: 16px; right: 16px; z-index: 10080;
-      background: rgba(0, 0, 0, 0.85); color: #ffd700; border: 2px solid #ffd700;
-      border-radius: 999px; padding: 9px 14px; font-weight: bold; font-size: 12px;
-      cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65); display: none;
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 10080;
+      background: rgba(0, 0, 0, 0.85);
+      color: #ffd700;
+      border: 2px solid #ffd700;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      display: none;
     }
   </style>
 </head>
@@ -310,18 +345,24 @@
 
       <div id="worker-page-1">
         <h4 style="color:#fff; margin-bottom:10px;">Lis Demann Kòd pou Valide (Lyen Anplwaye Ou Sèlman):</h4>
-        <div id="worker-requests-list"><p style="color:#aaa;">N ap chaje demann yo...</p></div>
+        <div id="worker-requests-list">
+          <p style="color:#aaa;">N ap chaje demann yo...</p>
+        </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:10px;">
           <h4 style="color:#00ffcc;">Moun Ou Fin Valide Kòd Yo:</h4>
           <button class="btn-pay" style="background:#007bff;" onclick="sendValidatedToWorkerHistory()">📦 Voye tout nan Istorik</button>
         </div>
-        <div id="worker-validated-list"><p style="color:#888;">Pa gen moun ki valide ankò.</p></div>
+        <div id="worker-validated-list">
+          <p style="color:#888;">Pa gen moun ki valide ankò.</p>
+        </div>
       </div>
 
       <div id="worker-page-2" style="display:none;">
         <h4 style="color:#00ffcc; margin-bottom:10px;">📜 Istorik Moun Ou Valide Yo:</h4>
-        <div id="worker-history-list"><p style="color:#888;">Pa gen achiv nan istorik la.</p></div>
+        <div id="worker-history-list">
+          <p style="color:#888;">Pa gen achiv nan istorik la.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -375,10 +416,11 @@
       </div>
     </div>
 
-    <p style="margin-bottom: 8px; font-size: 13px; color: #ffd700;">Aperçu Teren Jwèt 3D a (15 Pozisyon) :</p>
+    <p style="margin-bottom: 8px; font-size: 13px; color: #ffd700;">Aperçu Teren Jwèt 3D a (15 Pozisyon — Gri 5x3) :</p>
 
     <div id="game-arena">
       <div class="live-indicator" id="game-status-indicator">🔴 RASANBLEMAN AP FÈ (4 MIN)...</div>
+
       <div class="arena-timer" id="arena-timer-display">04:00</div>
 
       <div class="chances-card">
@@ -390,8 +432,23 @@
 
       <canvas id="game-canvas"></canvas>
 
-      <!-- 15 pozisyon jenere otomatikman pa JS -->
-      <div id="positions-container"></div>
+      <div class="pos-grid-5x3" id="pos-grid-5x3">
+        <div class="pos-btn-3d active" id="pos-1" onpointerdown="selectPos3D(1, event)">1</div>
+        <div class="pos-btn-3d" id="pos-2" onpointerdown="selectPos3D(2, event)">2</div>
+        <div class="pos-btn-3d" id="pos-3" onpointerdown="selectPos3D(3, event)">3</div>
+        <div class="pos-btn-3d" id="pos-4" onpointerdown="selectPos3D(4, event)">4</div>
+        <div class="pos-btn-3d" id="pos-5" onpointerdown="selectPos3D(5, event)">5</div>
+        <div class="pos-btn-3d" id="pos-6" onpointerdown="selectPos3D(6, event)">6</div>
+        <div class="pos-btn-3d" id="pos-7" onpointerdown="selectPos3D(7, event)">7</div>
+        <div class="pos-btn-3d" id="pos-8" onpointerdown="selectPos3D(8, event)">8</div>
+        <div class="pos-btn-3d" id="pos-9" onpointerdown="selectPos3D(9, event)">9</div>
+        <div class="pos-btn-3d" id="pos-10" onpointerdown="selectPos3D(10, event)">10</div>
+        <div class="pos-btn-3d" id="pos-11" onpointerdown="selectPos3D(11, event)">11</div>
+        <div class="pos-btn-3d" id="pos-12" onpointerdown="selectPos3D(12, event)">12</div>
+        <div class="pos-btn-3d" id="pos-13" onpointerdown="selectPos3D(13, event)">13</div>
+        <div class="pos-btn-3d" id="pos-14" onpointerdown="selectPos3D(14, event)">14</div>
+        <div class="pos-btn-3d" id="pos-15" onpointerdown="selectPos3D(15, event)">15</div>
+      </div>
 
       <button class="shoot-btn-3d" id="shoot-btn-3d" onpointerdown="handleShootTrigger(event)" disabled>TANN LÈ A RIVE...</button>
     </div>
@@ -417,16 +474,20 @@
 
     <div class="admin-group-card" style="border-color: #ffd700; background: #1c190d;">
       <div class="group-title">🏆 Rezilta Gayan Sesyon an (Rete la jiskaske w konfime pèman)</div>
-      <div id="admin-winner-quick-summary" style="font-size: 12px; color: #ddd;">Pa gen gayan detekte pou kounye a.</div>
+      <div id="admin-winner-quick-summary" style="font-size: 12px; color: #ddd;">
+        Pa gen gayan detekte pou kounye a.
+      </div>
     </div>
 
     <div class="admin-group-card" style="border-color: #00ffcc; background: #112420;">
       <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (1 BOUYEN Sèlman)</div>
       <p style="font-size:11px; color:#ccc; margin-bottom:8px;">
-        Depi w aktive bouton sa a, jwè deziye a ap fè <b>1 bouyen</b> nan youn nan 3 chans li yo (oaza: 1, 2, oswa 3) sou nenpòt pozisyon 1–15 li chwazi.
+        Depi w aktive bouton sa a, jwè deziye a ap fè <b>1 bouyen</b> (nan chans 1, 2 oswa 3 oaza) sou nenpòt pozisyon li chwazi.
       </p>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <button id="toggle-force-winners-btn" type="button" class="btn-pay" style="background:#555; padding:9px 12px; flex:1; min-width:170px;" onclick="toggleForceWinnersEnabled()">⚪ Bay Moun Genyen : OFF</button>
+        <button id="toggle-force-winners-btn" type="button" class="btn-pay" style="background:#555; padding:9px 12px; flex:1; min-width:170px;" onclick="toggleForceWinnersEnabled()">
+          ⚪ Bay Moun Genyen : OFF
+        </button>
         <div style="display:flex; align-items:center; gap:6px;">
           <label for="force-winners-count-input" style="font-size:12px; color:#ffd700;">Kantite:</label>
           <input type="number" id="force-winners-count-input" class="input-field" min="1" value="1" style="width:70px; margin:0;">
@@ -441,8 +502,12 @@
         <input type="text" id="admin-next-hour" class="input-field" style="margin:0; flex:1;" placeholder="Mete lè a (ex: 18:30)">
         <button class="btn-pay" style="background:#007bff; padding: 9px 12px; margin:0;" onclick="publishNextHour()">Pibliye Lè</button>
       </div>
-      <button id="toggle-app-status-btn" class="btn-action" style="width:100%; font-size:13px; background:#28a745; color:#fff;" onclick="toggleAppAvailability()">✅ App Disponib (Klike pou w Mete l an Poz)</button>
-      <button id="toggle-auto-code-btn" type="button" class="btn-action" style="width:100%; font-size:13px; margin-top:8px; background:#007bff; color:#fff;" onclick="toggleAutoCode()">🤖 Auto-Code : N ap chaje...</button>
+      <button id="toggle-app-status-btn" class="btn-action" style="width:100%; font-size:13px; background:#28a745; color:#fff;" onclick="toggleAppAvailability()">
+        ✅ App Disponib (Klike pou w Mete l an Poz)
+      </button>
+      <button id="toggle-auto-code-btn" type="button" class="btn-action" style="width:100%; font-size:13px; margin-top:8px; background:#007bff; color:#fff;" onclick="toggleAutoCode()">
+        🤖 Auto-Code : N ap chaje...
+      </button>
     </div>
 
     <div style="margin-bottom: 10px;">
@@ -498,11 +563,15 @@
       </div>
 
       <h4 style="color: #fff; margin-bottom: 10px;">Tout Demann Kòd (Pwopriyetè + Chak Anplwaye):</h4>
-      <div id="admin-requests-list"><p style="color: #aaa;">N ap chaje demann yo...</p></div>
+      <div id="admin-requests-list">
+        <p style="color: #aaa;">N ap chaje demann yo...</p>
+      </div>
 
       <div class="admin-group-card" style="border-color:#28a745; margin-top:15px;">
         <div class="group-title" style="color:#28a745;">💰 Istorik Pèman Gayan (Prèv Pèmanan)</div>
-        <div id="admin-winners-history-list"><p style="color:#888;">N ap chaje istorik gayan yo...</p></div>
+        <div id="admin-winners-history-list">
+          <p style="color:#888;">N ap chaje istorik gayan yo...</p>
+        </div>
       </div>
     </div>
 
@@ -521,7 +590,9 @@
         </div>
       </div>
       <h4 style="color:#fff; margin-bottom:10px;">Lis Anplwaye ki Anrejistre yo (Avèk Foto):</h4>
-      <div id="employees-list-container"><p style="color:#888;">Pa gen anplwaye.</p></div>
+      <div id="employees-list-container">
+        <p style="color:#888;">Pa gen anplwaye.</p>
+      </div>
     </div>
 
     <div id="admin-page-4" style="display:none;">
@@ -531,7 +602,9 @@
         <div id="emp-page-pills" style="display:flex; gap:6px; flex-wrap:wrap; flex:1; justify-content:center;"></div>
         <button class="btn-pay" style="background:#333;" onclick="stepEmployeePage(1)">Pwochen Paj ➡️</button>
       </div>
-      <div id="admin-unique-employee-page"><p style="color:#888;">N ap chaje paj anplwaye yo...</p></div>
+      <div id="admin-unique-employee-page">
+        <p style="color:#888;">N ap chaje paj anplwaye yo...</p>
+      </div>
     </div>
 
     <div id="admin-page-3" style="display:none;">
@@ -539,7 +612,9 @@
         <h4 style="color:#00ffcc;">📜 Achiv Done Istorik yo:</h4>
         <button class="btn-clear-group" style="background:#dc3545; padding:6px 10px; font-size:11px;" onclick="clearAllHistory()">🗑️ Efase Tout Istorik</button>
       </div>
-      <div id="admin-history-list"><p style="color:#aaa;">N ap chaje istorik la...</p></div>
+      <div id="admin-history-list">
+        <p style="color:#aaa;">N ap chaje istorik la...</p>
+      </div>
     </div>
   </div>
 
@@ -594,7 +669,9 @@
 
     const urlParams = new URLSearchParams(window.location.search);
 
-    function isPlayerGamePage() { return urlParams.get('role') !== 'worker'; }
+    function isPlayerGamePage() {
+      return urlParams.get('role') !== 'worker';
+    }
 
     function getBgAudio() {
       const audio = document.getElementById('bg-music');
@@ -612,57 +689,102 @@
     function updateMusicButtonUI(isPlaying) {
       const btn = document.getElementById('music-toggle-btn');
       if (!btn) return;
-      if (!isPlayerGamePage()) { btn.style.display = 'none'; return; }
+      if (!isPlayerGamePage()) {
+        btn.style.display = 'none';
+        return;
+      }
       btn.style.display = 'inline-block';
-      if (musicMutedByUser) { btn.innerText = '🔇 Mizik OFF'; btn.style.borderColor = '#777'; btn.style.color = '#ccc'; }
-      else { btn.innerText = isPlaying ? '🔊 Mizik ON' : '▶️ Mizik'; btn.style.borderColor = '#ffd700'; btn.style.color = '#ffd700'; }
+      if (musicMutedByUser) {
+        btn.innerText = '🔇 Mizik OFF';
+        btn.style.borderColor = '#777';
+        btn.style.color = '#ccc';
+      } else {
+        btn.innerText = isPlaying ? '🔊 Mizik ON' : '▶️ Mizik';
+        btn.style.borderColor = '#ffd700';
+        btn.style.color = '#ffd700';
+      }
     }
 
     async function ensurePlayerMusicPlaying() {
-      if (!isPlayerGamePage()) { stopBackgroundMusic(); return; }
-      if (musicMutedByUser) { updateMusicButtonUI(false); return; }
+      if (!isPlayerGamePage()) {
+        stopBackgroundMusic();
+        return;
+      }
+      if (musicMutedByUser) {
+        updateMusicButtonUI(false);
+        return;
+      }
       const audio = getBgAudio();
       if (!audio) return;
-      if (!audio.paused) { updateMusicButtonUI(true); return; }
+      if (!audio.paused) {
+        updateMusicButtonUI(true);
+        return;
+      }
       if (musicEnsureInFlight) return;
       musicEnsureInFlight = true;
       try {
         const playPromise = audio.play();
-        if (playPromise && typeof playPromise.then === 'function') await playPromise;
+        if (playPromise && typeof playPromise.then === 'function') {
+          await playPromise;
+        }
         musicUnlocked = true;
         updateMusicButtonUI(!audio.paused);
-      } catch (e) { updateMusicButtonUI(false); }
-      finally { musicEnsureInFlight = false; }
+      } catch (e) {
+        updateMusicButtonUI(false);
+      } finally {
+        musicEnsureInFlight = false;
+      }
     }
 
     function stopBackgroundMusic() {
       const audio = getBgAudio();
-      if (audio) { try { audio.pause(); } catch (e) {} }
+      if (audio) {
+        try { audio.pause(); } catch (e) {}
+      }
       updateMusicButtonUI(false);
     }
 
     function toggleBackgroundMusic() {
       musicMutedByUser = !musicMutedByUser;
       localStorage.setItem(BG_MUSIC_MUTE_KEY, musicMutedByUser ? "true" : "false");
-      if (musicMutedByUser) stopBackgroundMusic();
-      else ensurePlayerMusicPlaying();
+      if (musicMutedByUser) {
+        stopBackgroundMusic();
+      } else {
+        ensurePlayerMusicPlaying();
+      }
     }
 
     (function bindAudioContinuityListeners() {
       const audio = document.getElementById('bg-music');
       if (audio) {
-        audio.addEventListener('playing', () => { musicUnlocked = true; updateMusicButtonUI(true); });
-        audio.addEventListener('pause', () => { updateMusicButtonUI(false); });
+        audio.addEventListener('playing', () => {
+          musicUnlocked = true;
+          updateMusicButtonUI(true);
+        });
+        audio.addEventListener('pause', () => {
+          updateMusicButtonUI(false);
+        });
         audio.addEventListener('ended', () => {
-          if (isPlayerGamePage() && !musicMutedByUser) { audio.currentTime = 0; ensurePlayerMusicPlaying(); }
+          if (isPlayerGamePage() && !musicMutedByUser) {
+            audio.currentTime = 0;
+            ensurePlayerMusicPlaying();
+          }
         });
       }
-      const unlockOnce = () => { if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying(); };
+
+      const unlockOnce = () => {
+        if (isPlayerGamePage() && !musicMutedByUser) {
+          ensurePlayerMusicPlaying();
+        }
+      };
       ["pointerdown", "touchstart", "click", "keydown"].forEach((evtName) => {
         document.addEventListener(evtName, unlockOnce, { passive: true });
       });
+
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && isPlayerGamePage() && !musicMutedByUser && musicUnlocked) ensurePlayerMusicPlaying();
+        if (!document.hidden && isPlayerGamePage() && !musicMutedByUser && musicUnlocked) {
+          ensurePlayerMusicPlaying();
+        }
       });
     })();
 
@@ -673,8 +795,8 @@
     let forceWinnersCount = 1;
 
     const ALL_GROUPS = ["1250", "250", "100"];
-    const MAX_PLAYERS_PER_SESSION = 5000;
     const TOTAL_POSITIONS = 15;
+    const MAX_PLAYERS_PER_SESSION = 5000;
 
     const SECRET_WINNER_NAMES = [
       "COMOLE", "SANTILES", "ZAKRIPTA", "SANPATUBRE", "KOLOBOOS",
@@ -696,7 +818,9 @@
     const COLLECTING_DURATION_SEC = 240;
     const PLAYING_DURATION_SEC = 60;
 
-    function getPhaseDurationSec(phase) { return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC; }
+    function getPhaseDurationSec(phase) {
+      return phase === "playing" ? PLAYING_DURATION_SEC : COLLECTING_DURATION_SEC;
+    }
 
     const urlEmpKey = (urlParams.get('emp_key') || "").trim();
     const urlRefEmp = (urlParams.get('ref_emp') || "").trim();
@@ -752,8 +876,9 @@
     let myRequestUnsubscribe = null;
     let latestConfirmedUnsubscribe = null;
 
+    // Chans oaza (0, 1, oswa 2 -> 1e, 2e oswa 3e chans) pou gayan deziye a
+    let designatedWinChanceIndex = Math.floor(Math.random() * 3);
     let hasScoredDesignatedGoal = false;
-    let designatedWinningChance = null; // 1, 2, oswa 3
     let shotResultsHistory = [];
 
     let currentPlayerSessionDocId = null;
@@ -766,9 +891,17 @@
       const elapsedInCycleMs = nowMs % OFFLINE_CYCLE_MS;
       const collectingMs = COLLECTING_DURATION_SEC * 1000;
       if (elapsedInCycleMs < collectingMs) {
-        return { phase: "collecting", cycleId: cycleIndex, endAtMs: nowMs + (collectingMs - elapsedInCycleMs) };
+        return {
+          phase: "collecting",
+          cycleId: cycleIndex,
+          endAtMs: nowMs + (collectingMs - elapsedInCycleMs)
+        };
       }
-      return { phase: "playing", cycleId: cycleIndex, endAtMs: nowMs + (OFFLINE_CYCLE_MS - elapsedInCycleMs) };
+      return {
+        phase: "playing",
+        cycleId: cycleIndex,
+        endAtMs: nowMs + (OFFLINE_CYCLE_MS - elapsedInCycleMs)
+      };
     }
 
     const initialOfflineClock = computeOfflineClockSnapshot(Date.now());
@@ -818,52 +951,6 @@
       "100":  { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false }
     };
 
-    // 15 pozisyon layout (% nan teren an)
-    const POSITION_LAYOUT_15 = [
-      { left: "10%", top: "48%" }, // 1
-      { left: "26%", top: "42%" }, // 2
-      { left: "42%", top: "39%" }, // 3
-      { left: "58%", top: "39%" }, // 4
-      { left: "74%", top: "42%" }, // 5
-      { left: "90%", top: "48%" }, // 6
-      { left: "16%", top: "60%" }, // 7
-      { left: "33%", top: "56%" }, // 8
-      { left: "50%", top: "54%" }, // 9
-      { left: "67%", top: "56%" }, // 10
-      { left: "84%", top: "60%" }, // 11
-      { left: "24%", top: "74%" }, // 12
-      { left: "42%", top: "72%" }, // 13
-      { left: "60%", top: "72%" }, // 14
-      { left: "78%", top: "74%" }  // 15
-    ];
-
-    function build15PositionButtons() {
-      const container = document.getElementById('positions-container');
-      if (!container) return;
-      container.innerHTML = "";
-      for (let pos = 1; pos <= TOTAL_POSITIONS; pos++) {
-        const btn = document.createElement('div');
-        btn.className = 'pos-btn-3d' + (pos === currentPos ? ' active' : '');
-        btn.id = 'pos-' + pos;
-        btn.textContent = String(pos);
-        const cfg = POSITION_LAYOUT_15[pos - 1] || { left: "50%", top: "65%" };
-        btn.style.left = cfg.left;
-        btn.style.top = cfg.top;
-        btn.addEventListener('pointerdown', (ev) => selectPos3D(pos, ev));
-        container.appendChild(btn);
-      }
-    }
-
-    function pickDesignatedWinningChance(sessionKey) {
-      const storageKey = `ange_win_chance_${sessionKey}`;
-      const saved = parseInt(localStorage.getItem(storageKey), 10);
-      if (saved === 1 || saved === 2 || saved === 3) return saved;
-      const pool = [1, 2, 3];
-      const picked = pool[Math.floor(Math.random() * pool.length)];
-      localStorage.setItem(storageKey, String(picked));
-      return picked;
-    }
-
     if (urlParams.get('role') === 'worker') {
       document.getElementById('main-app-content').style.display = 'none';
       document.getElementById('worker-screen').style.display = 'block';
@@ -903,7 +990,7 @@
       isCodeValidated = false;
       hasUserLostAllChances = false;
       hasScoredDesignatedGoal = false;
-      designatedWinningChance = null;
+      designatedWinChanceIndex = Math.floor(Math.random() * 3);
       shotResultsHistory = [];
       chances = 0;
       myShotsUsed = 0;
@@ -1025,16 +1112,22 @@
           if (ind) ind.textContent = "🟢 SESYON TIRE A LOUVRI (1 MIN)!";
           if (admPhase) admPhase.textContent = "TIRE BOUL LA (1 MIN)";
           if (rem > 0) {
-            if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) { shootBtn.disabled = false; shootBtn.classList.add("active-shoot"); shootBtn.innerText = "TIRE BOUL LA!"; }
-            else if (shootBtn && !isCodeValidated) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON AP JWE..."; }
-            else if (shootBtn && chances <= 0 && !ball.isShot) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "CHANS FINI"; }
+            if (shootBtn && isCodeValidated && chances > 0 && !ball.isShot) {
+              shootBtn.disabled = false; shootBtn.classList.add("active-shoot"); shootBtn.innerText = "TIRE BOUL LA!";
+            } else if (shootBtn && !isCodeValidated) {
+              shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON AP JWE...";
+            } else if (shootBtn && chances <= 0 && !ball.isShot) {
+              shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "CHANS FINI";
+            }
           } else {
             if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove("active-shoot"); shootBtn.innerText = "SESYON FINI"; }
           }
         }
 
         const audio = document.getElementById('bg-music');
-        if (audio && !audio.paused) audio.volume = localPhase === "playing" ? 0.72 : 0.55;
+        if (audio && !audio.paused) {
+          audio.volume = localPhase === "playing" ? 0.72 : 0.55;
+        }
 
         if (rem <= 0 && !phaseSwitchInProgress) switchToNextPhase();
       } catch (e) {}
@@ -1045,7 +1138,9 @@
         db.collection("game_sessions").doc("live_clock").onSnapshot((snap) => {
           if (!snap.exists) {
             const snapOff = computeOfflineClockSnapshot(Date.now());
-            localPhase = snapOff.phase; localCycle = snapOff.cycleId; localEndMs = snapOff.endAtMs;
+            localPhase = snapOff.phase;
+            localCycle = snapOff.cycleId;
+            localEndMs = snapOff.endAtMs;
             updateClockTexts();
             return;
           }
@@ -1068,13 +1163,14 @@
           }
         }, () => {
           const snapOff = computeOfflineClockSnapshot(Date.now());
-          localPhase = snapOff.phase; localCycle = snapOff.cycleId; localEndMs = snapOff.endAtMs;
+          localPhase = snapOff.phase;
+          localCycle = snapOff.cycleId;
+          localEndMs = snapOff.endAtMs;
           updateClockTexts();
         });
       } catch (e) {}
     }
 
-    build15PositionButtons();
     updateClockTexts();
     connectFirestoreClock();
     setInterval(updateClockTexts, 250);
@@ -1085,10 +1181,17 @@
       const placeholder = document.getElementById('w-camera-placeholder');
       const captureBtn = document.getElementById('w-capture-btn');
       try {
-        if (workerCameraStream) workerCameraStream.getTracks().forEach(t => t.stop());
-        workerCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        if (workerCameraStream) {
+          workerCameraStream.getTracks().forEach(t => t.stop());
+        }
+        workerCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
         video.srcObject = workerCameraStream;
-        video.style.display = 'block'; preview.style.display = 'none'; placeholder.style.display = 'none';
+        video.style.display = 'block';
+        preview.style.display = 'none';
+        placeholder.style.display = 'none';
         captureBtn.style.display = 'inline-block';
       } catch (err) {
         alert("Pa ka ouvri kamera a dirèkteman. Ou ka klike sou « Chwazi Foto » pou pran/mete foto vizaj ou.");
@@ -1100,11 +1203,18 @@
       const canvasEl = document.getElementById('w-camera-canvas');
       const preview = document.getElementById('w-photo-preview');
       if (!video || !video.videoWidth) { alert("Tann kamera a chaje anvan w pran foto."); return; }
-      canvasEl.width = 320; canvasEl.height = 320;
-      canvasEl.getContext('2d').drawImage(video, 0, 0, 320, 320);
+      canvasEl.width = 320;
+      canvasEl.height = 320;
+      const cctx = canvasEl.getContext('2d');
+      cctx.drawImage(video, 0, 0, 320, 320);
       workerPhotoDataUrl = canvasEl.toDataURL('image/jpeg', 0.72);
-      preview.src = workerPhotoDataUrl; preview.style.display = 'block'; video.style.display = 'none';
-      if (workerCameraStream) { workerCameraStream.getTracks().forEach(t => t.stop()); workerCameraStream = null; }
+      preview.src = workerPhotoDataUrl;
+      preview.style.display = 'block';
+      video.style.display = 'none';
+      if (workerCameraStream) {
+        workerCameraStream.getTracks().forEach(t => t.stop());
+        workerCameraStream = null;
+      }
       document.getElementById('w-capture-btn').style.display = 'none';
     }
 
@@ -1116,13 +1226,18 @@
         const img = new Image();
         img.onload = function () {
           const canvasEl = document.getElementById('w-camera-canvas');
-          canvasEl.width = 320; canvasEl.height = 320;
-          canvasEl.getContext('2d').drawImage(img, 0, 0, 320, 320);
+          canvasEl.width = 320;
+          canvasEl.height = 320;
+          const cctx = canvasEl.getContext('2d');
+          cctx.drawImage(img, 0, 0, 320, 320);
           workerPhotoDataUrl = canvasEl.toDataURL('image/jpeg', 0.72);
           const preview = document.getElementById('w-photo-preview');
-          preview.src = workerPhotoDataUrl; preview.style.display = 'block';
-          document.getElementById('w-camera-video').style.display = 'none';
-          document.getElementById('w-camera-placeholder').style.display = 'none';
+          const video = document.getElementById('w-camera-video');
+          const placeholder = document.getElementById('w-camera-placeholder');
+          preview.src = workerPhotoDataUrl;
+          preview.style.display = 'block';
+          video.style.display = 'none';
+          placeholder.style.display = 'none';
         };
         img.src = e.target.result;
       };
@@ -1172,7 +1287,10 @@
         localStorage.removeItem('latest_confirmed_request_id');
         localStorage.removeItem('saved_unlocked_code');
       }
-      if (typeof myRequestUnsubscribe === 'function') { myRequestUnsubscribe(); myRequestUnsubscribe = null; }
+      if (typeof myRequestUnsubscribe === 'function') {
+        myRequestUnsubscribe();
+        myRequestUnsubscribe = null;
+      }
     }
 
     function isCodeAlreadyPassed(codeUpper, grp) {
@@ -1189,7 +1307,9 @@
       return parsedCount >= 5 && parsedCount <= MAX_PLAYERS_PER_SESSION;
     }
 
-    function isShootingMinuteActive() { return localPhase === "playing" && getRemainingSyncedSeconds() > 0; }
+    function isShootingMinuteActive() {
+      return localPhase === "playing" && getRemainingSyncedSeconds() > 0;
+    }
 
     function triggerSessionLockedPopup(inputEl) {
       if (inputEl && typeof inputEl.blur === 'function') inputEl.blur();
@@ -1217,15 +1337,18 @@
         if (forceWinnersEnabled) { btn.style.background = "#28a745"; btn.style.color = "#fff"; btn.innerText = "🟢 Bay Moun Genyen : ON (" + forceWinnersCount + ")"; }
         else { btn.style.background = "#555"; btn.style.color = "#fff"; btn.innerText = "⚪ Bay Moun Genyen : OFF"; }
       }
-      if (countInput && document.activeElement !== countInput) countInput.value = forceWinnersCount;
+      if (countInput && document.activeElement !== countInput) { countInput.value = forceWinnersCount; }
     }
 
     async function toggleForceWinnersEnabled() {
       const nextVal = !forceWinnersEnabled;
       const countVal = Math.max(1, parseInt(document.getElementById("force-winners-count-input").value, 10) || 1);
-      forceWinnersEnabled = nextVal; forceWinnersCount = countVal;
+      forceWinnersEnabled = nextVal;
+      forceWinnersCount = countVal;
       updateForceWinnersUI();
-      await db.collection("app_settings").doc("force_winners").set({ enabled: nextVal, count: countVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await db.collection("app_settings").doc("force_winners").set({
+        enabled: nextVal, count: countVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
       alert(nextVal ? `🟢 Bouton Bay Moun Genyen AKTIVE pou ${countVal} moun!` : "⚪ Bouton Bay Moun Genyen DEZAKTIVE.");
     }
 
@@ -1233,7 +1356,9 @@
       const countVal = Math.max(1, parseInt(document.getElementById("force-winners-count-input").value, 10) || 1);
       forceWinnersCount = countVal;
       updateForceWinnersUI();
-      await db.collection("app_settings").doc("force_winners").set({ enabled: forceWinnersEnabled, count: countVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await db.collection("app_settings").doc("force_winners").set({
+        enabled: forceWinnersEnabled, count: countVal, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
       alert(`✓ Kantite gayan an mete sou ${countVal}.`);
     }
 
@@ -1264,6 +1389,7 @@
         const d = doc.data() || {};
         const statusMsg = document.getElementById("client-payment-status-msg");
         const codeInput = document.getElementById("game-code");
+
         if (d.consumed === true) return;
         if (d.status === "confirmed" && d.generatedCode && codeInput) {
           const codeUpper = String(d.generatedCode).trim().toUpperCase();
@@ -1326,7 +1452,9 @@
           statusMsg.innerHTML = `<div style="text-align:left; background:#000; border:1px solid #ffd700; padding:8px; border-radius:8px; font-size:11px; color:#00ffcc; word-break:break-all;"><div><b>HTTP Status:</b> ${res.status}</div><div><b>payment_url:</b> ${payUrl || "VID / PA JWENN"}</div><div><b>Repons konplè:</b> ${JSON.stringify(data)}</div>${payUrl ? `<div style="margin-top:6px;"><a href="${payUrl}" target="_blank" rel="noopener noreferrer" style="color:#ffd700; text-decoration:underline; font-weight:bold;">Louvri lyen peman an nan nouvo onglet</a></div>` : ""}</div>`;
         }
         if (!res.ok || !payUrl) throw new Error(data.error || "Pa jwenn lyen peman Tranzak.");
-      } catch (err) { alert("Erè: " + (err.message || err)); }
+      } catch (err) {
+        alert("Erè: " + (err.message || err));
+      }
     }
 
     function renderTranzakVerifiedBadge(data) {
@@ -1359,14 +1487,12 @@
     async function registerPlayerInActiveSession(group, name, phone, code, cycleId) {
       myShotsUsed = 0;
       hasScoredDesignatedGoal = false;
+      designatedWinChanceIndex = Math.floor(Math.random() * 3);
       shotResultsHistory = [];
-      const sessionKey = `${cycleId}_${group}_${code}`;
-      designatedWinningChance = pickDesignatedWinningChance(sessionKey);
-
       const docRef = await db.collection("session_players").add({
         group: String(group), cycleId: parseInt(cycleId, 10) || localCycle,
         playerName: name, playerPhone: phone, code, shotsUsed: 0, finishedShooting: false,
-        designatedWinningChance,
+        designatedWinChanceIndex,
         joinedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       currentPlayerSessionDocId = docRef.id;
@@ -1417,6 +1543,7 @@
           shotsUsed: myShotsUsed,
           finishedShooting: forceFinish || myShotsUsed >= 3,
           shotResultsHistory,
+          lastPosition: currentPos,
           lastShotAt: firebase.firestore.FieldValue.serverTimestamp()
         }).catch(() => {});
       }
@@ -1583,8 +1710,14 @@
     function openAdminPanel() {
       closeBlockedPopup();
       document.getElementById('secret-admin-modal').style.display = 'block';
-      loadAdminRequests(); loadWinnersHistoryAdmin(); loadEmployeesList(); loadHistoryList();
-      renderUniqueEmployeePageInAdmin(); renderAllGroupsWinnersUI(); updateAutoCodeUI(); updateForceWinnersUI();
+      loadAdminRequests();
+      loadWinnersHistoryAdmin();
+      loadEmployeesList();
+      loadHistoryList();
+      renderUniqueEmployeePageInAdmin();
+      renderAllGroupsWinnersUI();
+      updateAutoCodeUI();
+      updateForceWinnersUI();
     }
 
     function closeAdminPanel() { document.getElementById('secret-admin-modal').style.display = 'none'; }
@@ -1621,38 +1754,63 @@
     function generateUniqueEmployeeKey() {
       const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       let randPart = "";
-      if (window.crypto && typeof window.crypto.randomUUID === "function") randPart = window.crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
-      else randPart = (Math.random().toString(36).slice(2, 6) + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        randPart = window.crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      } else {
+        randPart = (Math.random().toString(36).slice(2, 6) + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
+      }
       return `EMP-${datePart}-${randPart}`;
     }
 
     async function generateNewWorkerLink() {
       const btn = document.querySelector('#admin-page-2 button[onclick="generateNewWorkerLink()"]');
-      if (btn) { btn.disabled = true; btn.dataset.origText = btn.innerText; btn.innerText = "⏳ Ap kreye nouvo lyen..."; }
+      if (btn) {
+        btn.disabled = true;
+        btn.dataset.origText = btn.innerText;
+        btn.innerText = "⏳ Ap kreye nouvo lyen...";
+      }
+
       try {
         const baseUrl = window.location.href.split('?')[0];
         let uniqueWorkerKey = generateUniqueEmployeeKey();
+
         for (let attempt = 0; attempt < 5; attempt++) {
           const existingInvite = await db.collection("employee_invites").doc(uniqueWorkerKey).get();
           const existingEmp = await db.collection("employees").where("employeeKey", "==", uniqueWorkerKey).limit(1).get();
           if (!existingInvite.exists && existingEmp.empty) break;
           uniqueWorkerKey = generateUniqueEmployeeKey();
         }
+
         await db.collection("employee_invites").doc(uniqueWorkerKey).set({
-          employeeKey: uniqueWorkerKey, status: "issued", codeIssuanceEnabled: true, linkAccessEnabled: true,
-          usedByEmployeeDocId: null, createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdAtMs: Date.now()
+          employeeKey: uniqueWorkerKey,
+          status: "issued",
+          codeIssuanceEnabled: true,
+          linkAccessEnabled: true,
+          usedByEmployeeDocId: null,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdAtMs: Date.now()
         });
+
         await db.collection("employee_controls").doc(uniqueWorkerKey).set({
-          employeeKey: uniqueWorkerKey, codeIssuanceEnabled: true, linkAccessEnabled: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          employeeKey: uniqueWorkerKey,
+          codeIssuanceEnabled: true,
+          linkAccessEnabled: true,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
+
         lastGeneratedInviteId = uniqueWorkerKey;
-        document.getElementById('new-worker-link-input').value = baseUrl + "?role=worker&emp_key=" + encodeURIComponent(uniqueWorkerKey) + "&ref_emp=" + encodeURIComponent(uniqueWorkerKey);
+
+        document.getElementById('new-worker-link-input').value =
+          baseUrl + "?role=worker&emp_key=" + encodeURIComponent(uniqueWorkerKey) + "&ref_emp=" + encodeURIComponent(uniqueWorkerKey);
         document.getElementById('new-client-share-link-input').value = buildClientShareUrl(uniqueWorkerKey);
         document.getElementById('generated-link-box').style.display = 'block';
       } catch (err) {
         alert("Erè pandan kreyasyon lyen anplwaye a: " + (err && err.message ? err.message : err));
       } finally {
-        if (btn) { btn.disabled = false; btn.innerText = btn.dataset.origText || "➕ Klike La Pou w Kreye yon Nouvo Lyen Anplwaye"; }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = btn.dataset.origText || "➕ Klike La Pou w Kreye yon Nouvo Lyen Anplwaye";
+        }
       }
     }
 
@@ -1732,7 +1890,7 @@
         }, { merge: true });
       });
       await clearSessionPlayersForGroup(grp, settledCycleId);
-      currentPlayerSessionDocId = null; validatedPlayerCycleId = null; myShotsUsed = 0; designatedWinningChance = null;
+      currentPlayerSessionDocId = null; validatedPlayerCycleId = null; myShotsUsed = 0;
       localStorage.removeItem("winner_dismissed_" + grp + "_cycle_" + settledCycleId);
       localStorage.removeItem("winner_dismissed_all_cycle_" + settledCycleId);
     }
@@ -1792,12 +1950,14 @@
 
     function loadHistoryList() {
       db.collection("payment_history").orderBy("archivedAt", "desc").onSnapshot(snapshot => {
-        const container = document.getElementById('admin-history-list'); container.innerHTML = "";
+        const container = document.getElementById('admin-history-list');
+        container.innerHTML = "";
         if (snapshot.empty) { container.innerHTML = '<p style="color:#888;">Pa gen okenn done nan istorik la.</p>'; return; }
         snapshot.forEach(doc => {
           const data = doc.data();
           const dateStr = data.archivedAt ? data.archivedAt.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
-          const card = document.createElement('div'); card.className = "admin-group-card"; card.style.borderColor = "#00ffcc";
+          const card = document.createElement('div');
+          card.className = "admin-group-card"; card.style.borderColor = "#00ffcc";
           card.innerHTML = `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="db.collection('payment_history').doc('${doc.id}').delete()">❌</button><div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 Achive le : ${dateStr}</div><div><b>Non :</b> ${data.playerName || 'San non'}</div><div><b>Tel :</b> ${data.playerPhone || ''}</div><div><b>Gwoup :</b> <span style="color:#ffd700;">${data.groupPrice || '1250'} Gdes</span></div><div><b>Kòd Inik :</b> <span style="color:#00ffcc;">${data.generatedCode || '---'}</span></div>`;
           container.appendChild(card);
         });
@@ -1806,14 +1966,27 @@
 
     function loadWinnersHistoryAdmin() {
       db.collection("winners_history").orderBy("timestamp", "desc").onSnapshot(snapshot => {
-        const container = document.getElementById('admin-winners-history-list'); if (!container) return;
+        const container = document.getElementById('admin-winners-history-list');
+        if (!container) return;
         container.innerHTML = "";
         if (snapshot.empty) { container.innerHTML = '<p style="color:#888;">Pa gen okenn gayan nan istorik la ankò.</p>'; return; }
         snapshot.forEach(doc => {
           const d = doc.data();
           const dateStr = d.timestamp ? d.timestamp.toDate().toLocaleString('fr-HT') : 'Dat pa disponib';
-          const card = document.createElement('div'); card.className = "admin-group-card"; card.style.borderColor = d.paid === true ? "#28a745" : "#ffd700";
-          card.innerHTML = `<button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteWinnerHistoryRecord('${doc.id}')">🗑️ Siprime</button><div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 ${dateStr} | Sesyon #${d.cycleId || '---'} | Gwoup ${formatGroupLabel(d.group)}</div><div><b>Non :</b> <span style="color:#00ffcc;">${d.winnerName || '---'}</span> | <b>Kòd :</b> <span style="color:#ffd700;">${d.winnerCode || '---'}</span></div><div><b>Tel :</b> ${d.winnerPhone || '---'} | <b>Montan :</b> <b style="color:#ffd700;">${d.prizeAmount || '---'}</b></div><div style="margin-top:6px;">${d.paid === true ? '<span class="paid-badge">✓ PEYE (Rete kòm prèv)</span>' : `<button class="btn-pay" style="background:#28a745;" onclick="markWinnerHistoryPaid('${doc.id}', '${d.group}')">✓ Konfime Pèman (Rete nan Istorik)</button>`}</div>`;
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
+          card.style.borderColor = d.paid === true ? "#28a745" : "#ffd700";
+          card.innerHTML = `
+            <button style="float:right; background:#dc3545; color:#fff; border:none; padding:4px 8px; border-radius:5px; cursor:pointer;" onclick="deleteWinnerHistoryRecord('${doc.id}')">🗑️ Siprime</button>
+            <div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 ${dateStr} | Sesyon #${d.cycleId || '---'} | Gwoup ${formatGroupLabel(d.group)}</div>
+            <div><b>Non :</b> <span style="color:#00ffcc;">${d.winnerName || '---'}</span> | <b>Kòd :</b> <span style="color:#ffd700;">${d.winnerCode || '---'}</span></div>
+            <div><b>Tel :</b> ${d.winnerPhone || '---'} | <b>Montan :</b> <b style="color:#ffd700;">${d.prizeAmount || '---'}</b></div>
+            <div style="margin-top:6px;">
+              ${d.paid === true
+                ? '<span class="paid-badge">✓ PEYE (Rete kòm prèv)</span>'
+                : `<button class="btn-pay" style="background:#28a745;" onclick="markWinnerHistoryPaid('${doc.id}', '${d.group}')">✓ Konfime Pèman (Rete nan Istorik)</button>`}
+            </div>
+          `;
           container.appendChild(card);
         });
       });
@@ -1821,12 +1994,17 @@
 
     async function markWinnerHistoryPaid(docId, grp) {
       await db.collection("winners_history").doc(docId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      if (grp && announcedWinnersCache[grp]) { announcedWinnersCache[grp].paid = true; renderAllGroupsWinnersUI(); }
+      if (grp && announcedWinnersCache[grp]) {
+        announcedWinnersCache[grp].paid = true;
+        renderAllGroupsWinnersUI();
+      }
       alert("✓ Gayan sa a make kòm PEYE. Li rete nan istorik pèman kòm prèv.");
     }
 
     async function deleteWinnerHistoryRecord(docId) {
-      if (confirm("Èske w sèten ou vle siprime prèv gayan sa a nan istorik la nèt?")) await db.collection("winners_history").doc(docId).delete();
+      if (confirm("Èske w sèten ou vle siprime prèv gayan sa a nan istorik la nèt?")) {
+        await db.collection("winners_history").doc(docId).delete();
+      }
     }
 
     async function clearAllHistory() {
@@ -1861,10 +2039,12 @@
       db.collection("payment_requests").onSnapshot((snapshot) => {
         allRequestsCache = [];
         snapshot.forEach(doc => allRequestsCache.push({ id: doc.id, data: doc.data() }));
-        const container = document.getElementById('admin-requests-list'); container.innerHTML = "";
+        const container = document.getElementById('admin-requests-list');
+        container.innerHTML = "";
         if (allRequestsCache.length === 0) container.innerHTML = '<p style="color: #888;">Pa gen okenn demann pou kounye a.</p>';
         else allRequestsCache.forEach(item => {
-          const card = document.createElement('div'); card.className = "admin-group-card";
+          const card = document.createElement('div');
+          card.className = "admin-group-card";
           card.innerHTML = buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: true });
           container.appendChild(card);
         });
@@ -1991,7 +2171,9 @@
         timestamp: firebase.firestore.FieldValue.serverTimestamp()
       });
       await db.collection("employee_invites").doc(assignedKey).set({
-        employeeKey: assignedKey, status: "registered", usedByEmployeeDocId: docRef.id,
+        employeeKey: assignedKey,
+        status: "registered",
+        usedByEmployeeDocId: docRef.id,
         registeredAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
       currentWorkerId = docRef.id;
@@ -2134,7 +2316,10 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       const savedCode = (localStorage.getItem('saved_unlocked_code') || "").trim().toUpperCase();
-      if (savedCode) { const codeInput = document.getElementById('game-code'); if (codeInput) codeInput.value = savedCode; }
+      if (savedCode) {
+        const codeInput = document.getElementById('game-code');
+        if (codeInput) codeInput.value = savedCode;
+      }
       const savedReqId = localStorage.getItem('my_request_id');
       const latestConfId = localStorage.getItem('latest_confirmed_request_id');
       if (savedReqId) listenToTranzakRequestStatus(savedReqId);
@@ -2190,6 +2375,7 @@
       validatedPlayerCode = cleanCode;
       chances = 3;
       hasScoredDesignatedGoal = false;
+      designatedWinChanceIndex = Math.floor(Math.random() * 3);
       shotResultsHistory = [];
       clearClientCodeBox(true);
       isCodeValidated = true;
@@ -2197,7 +2383,6 @@
       document.getElementById('setup-screen').style.display = 'none';
       document.getElementById('game-arena').classList.add('full-screen-mode');
       document.getElementById('arena-timer-display').style.display = 'block';
-      build15PositionButtons();
       resizeCanvas(); updateClockTexts();
       if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
       setTimeout(() => selectPos3D(currentPos), 100);
@@ -2229,8 +2414,12 @@
     async function payWinnerAndReset() {
       const targetGroup = currentWinnerGroup || userGroup || "1250";
       const histId = winnersDocIdCache[targetGroup];
-      if (histId) await db.collection("winners_history").doc(histId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      if (announcedWinnersCache[targetGroup]) announcedWinnersCache[targetGroup].paid = true;
+      if (histId) {
+        await db.collection("winners_history").doc(histId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      }
+      if (announcedWinnersCache[targetGroup]) {
+        announcedWinnersCache[targetGroup].paid = true;
+      }
       renderAllGroupsWinnersUI();
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
       alert("✓ Pèman gayan Gwoup " + targetGroup + " Gdes la konfime epi li rete nan Istorik Pèman.");
@@ -2241,7 +2430,11 @@
       const activeCycle = parseInt(targetCycleId, 10) || localCycle;
       const winnerRef = db.collection("winners_announced").doc("group_" + targetGroup);
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
-      if (exactCount <= 0) { delete pendingWinnersMapAfterShooting[targetGroup]; await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1); return null; }
+      if (exactCount <= 0) {
+        delete pendingWinnersMapAfterShooting[targetGroup];
+        await settleGroupSessionIntoReserve(targetGroup, activeCycle + 1);
+        return null;
+      }
 
       const stats = calculateGroupFinance(targetGroup, exactCount);
       let winnersList = [];
@@ -2259,7 +2452,12 @@
           || activePlayers[Math.floor(Math.random() * activePlayers.length)];
         winnersList.push({ ...chosen, realPlayerWon: true });
       } else {
-        winnersList.push({ playerName: SECRET_WINNER_NAMES[Math.floor(Math.random() * SECRET_WINNER_NAMES.length)], code: generateOwnerSecretCode(), playerPhone: "", realPlayerWon: false });
+        winnersList.push({
+          playerName: SECRET_WINNER_NAMES[Math.floor(Math.random() * SECRET_WINNER_NAMES.length)],
+          code: generateOwnerSecretCode(),
+          playerPhone: "",
+          realPlayerWon: false
+        });
       }
 
       let lastPayload = null;
@@ -2305,16 +2503,32 @@
       const arena = document.getElementById('game-arena'); if (!arena || !canvas) return;
       canvas.width = arena.clientWidth; canvas.height = arena.clientHeight;
     }
-    window.addEventListener('resize', () => { resizeCanvas(); build15PositionButtons(); });
-    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas); resizeCanvas();
 
     function getPosCoords(posNum) {
       const safePos = Math.max(1, Math.min(TOTAL_POSITIONS, parseInt(posNum, 10) || 1));
       const btn = document.getElementById('pos-' + safePos);
       const arena = document.getElementById('game-arena');
-      if (!btn || !arena) return { x: 120, y: 240 };
-      const arenaRect = arena.getBoundingClientRect(); const btnRect = btn.getBoundingClientRect();
-      return { x: btnRect.left - arenaRect.left + btnRect.width / 2, y: btnRect.top - arenaRect.top + btnRect.height / 2 };
+      if (!arena) return { x: 120, y: 260 };
+      const arenaRect = arena.getBoundingClientRect();
+
+      if (btn) {
+        const btnRect = btn.getBoundingClientRect();
+        const gridTop = arenaRect.top + arenaRect.height * 0.62;
+        const clampedCenterY = Math.min(btnRect.top - 26, Math.max(arenaRect.height * 0.56 + arenaRect.top, gridTop));
+        return {
+          x: btnRect.left - arenaRect.left + btnRect.width / 2,
+          y: clampedCenterY - arenaRect.top
+        };
+      }
+
+      // Fallback gri 5x3 (desann pi ba lwen panyen an)
+      const col = (safePos - 1) % 5;
+      const row = Math.floor((safePos - 1) / 5);
+      return {
+        x: arenaRect.width * (0.14 + col * 0.18),
+        y: arenaRect.height * (0.58 + row * 0.08)
+      };
     }
 
     function selectPos3D(p, ev) {
@@ -2325,18 +2539,22 @@
       if (activeBtn) activeBtn.classList.add('active');
       currentPos = safePos;
       const coords = getPosCoords(safePos);
-      player.targetX = coords.x; player.targetY = coords.y;
+      player.targetX = coords.x;
+      player.targetY = coords.y;
     }
-    setTimeout(() => { const c = getPosCoords(1); player.x = c.x; player.y = c.y; player.targetX = c.x; player.targetY = c.y; }, 300);
+    setTimeout(() => {
+      const c = getPosCoords(1);
+      player.x = c.x; player.y = c.y; player.targetX = c.x; player.targetY = c.y;
+    }, 300);
 
     function getHoopPosition() {
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      return { x: isFullScreen ? canvas.width * 0.56 : canvas.width * 0.52, y: isFullScreen ? canvas.height * 0.23 : canvas.height * 0.20, scale: isFullScreen ? 1.35 : 0.95 };
+      return { x: isFullScreen ? canvas.width * 0.56 : canvas.width * 0.52, y: isFullScreen ? canvas.height * 0.21 : canvas.height * 0.19, scale: isFullScreen ? 1.38 : 0.96 };
     }
 
     function generateRandomMissTrajectory(hoop) {
       const missType = Math.floor(Math.random() * 5);
-      let offsetX = 0, offsetY = 0, arcH = 90 + Math.random() * 60, bVX = 0, bVY = 0;
+      let offsetX = 0, offsetY = 0, arcH = 95 + Math.random() * 60, bVX = 0, bVY = 0;
       if (missType === 0) { offsetX = -(32 + Math.random() * 65); offsetY = -18 + Math.random() * 45; bVX = -(18 + Math.random() * 25); bVY = 28 + Math.random() * 25; }
       else if (missType === 1) { offsetX = 32 + Math.random() * 65; offsetY = -18 + Math.random() * 45; bVX = 18 + Math.random() * 25; bVY = 28 + Math.random() * 25; }
       else if (missType === 2) { offsetX = (Math.random() - 0.5) * 70; offsetY = -(30 + Math.random() * 35); arcH = 135 + Math.random() * 35; bVX = (Math.random() - 0.5) * 45; bVY = 30 + Math.random() * 25; }
@@ -2357,9 +2575,7 @@
       const shootBtn = document.getElementById('shoot-btn-3d');
       if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); }
 
-      // 1e chans = 1, 2e chans = 2, 3e chans = 3
-      const currentChanceNumber = 4 - chances;
-
+      const shotAttemptIndex = 3 - chances; // 0 = 1e chans, 1 = 2e chans, 2 = 3e chans
       if (chances === 3) document.getElementById('c3').classList.add('off');
       else if (chances === 2) document.getElementById('c2').classList.add('off');
       else if (chances === 1) document.getElementById('c1').classList.add('off');
@@ -2375,117 +2591,221 @@
         (forceWinnersEnabled && exactCount >= 1) ||
         (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode);
 
-      if (isDesignatedWinner && (designatedWinningChance !== 1 && designatedWinningChance !== 2 && designatedWinningChance !== 3)) {
-        const sessionKey = `${shotCycleId}_${userGroup}_${userCode}`;
-        designatedWinningChance = pickDesignatedWinningChance(sessionKey);
-      }
-
+      // Pa fòse genyen nan 1e chans sèlman: gayan deziye a genyen nan chans oaza li (1, 2, oswa 3)
       let isGoal = false;
       if (isDesignatedWinner && !hasScoredDesignatedGoal) {
-        const isLastChance = currentChanceNumber === 3;
-        if (currentChanceNumber === designatedWinningChance || isLastChance) {
+        const isLastChance = chances === 0;
+        if (shotAttemptIndex === designatedWinChanceIndex || isLastChance) {
           isGoal = true;
           hasScoredDesignatedGoal = true;
-        } else {
-          isGoal = false;
         }
-      } else {
-        isGoal = false;
       }
 
-      shotResultsHistory.push({ pos: currentPos, chance: currentChanceNumber, isGoal });
+      shotResultsHistory.push({ pos: currentPos, chance: shotAttemptIndex + 1, isGoal });
       recordPlayerShotOrEnd(false);
 
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      const s = isFullScreen ? 1.24 : 0.98;
+      const s = isFullScreen ? 1.18 : 0.92;
       const hoop = getHoopPosition();
       const aimDir = Math.max(-0.45, Math.min(0.45, (hoop.x - player.x) / 380));
 
       player.isShooting = true; ball.isShot = true; ball.isGoal = isGoal; ball.progress = 0;
       ball.startX = player.x + aimDir * 24 * s;
       ball.startY = player.y - player.jumpOffset - 92 * s;
-      if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 110; ball.bounceVX = 0; ball.bounceVY = 0; }
+      if (isGoal) { ball.targetX = hoop.x; ball.targetY = hoop.y; ball.arcHeight = 115; ball.bounceVX = 0; ball.bounceVY = 0; }
       else { const miss = generateRandomMissTrajectory(hoop); ball.targetX = miss.targetX; ball.targetY = miss.targetY; ball.arcHeight = miss.arcHeight; ball.bounceVX = miss.bounceVX; ball.bounceVY = miss.bounceVY; }
     }
 
     function drawSegmentedArm(shoulderX, shoulderY, elbowX, elbowY, handX, handY, s, skin, angleBias = 0) {
       ctx.save();
-      ctx.fillStyle = skin.mid; ctx.beginPath(); ctx.arc(shoulderX, shoulderY, 7.2 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.6 * s; ctx.stroke(); ctx.restore();
+      ctx.fillStyle = skin.mid;
+      ctx.beginPath();
+      ctx.arc(shoulderX, shoulderY, 7.2 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#120904";
+      ctx.lineWidth = 1.6 * s;
+      ctx.stroke();
+      ctx.restore();
+
       drawLimbTube(shoulderX, shoulderY, elbowX, elbowY, 7.2 * s, 5.8 * s, skin);
-      ctx.save(); ctx.fillStyle = skin.hi; ctx.beginPath(); ctx.arc(elbowX, elbowY, 5.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = skin.hi;
+      ctx.beginPath();
+      ctx.arc(elbowX, elbowY, 5.5 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       drawLimbTube(elbowX, elbowY, handX, handY, 5.6 * s, 4.4 * s, skin);
+
       const handAng = Math.atan2(handY - elbowY, handX - elbowX) + angleBias;
-      ctx.save(); ctx.translate(handX, handY); ctx.rotate(handAng);
+      ctx.save();
+      ctx.translate(handX, handY);
+      ctx.rotate(handAng);
       const hg = ctx.createRadialGradient(-1 * s, -1 * s, 0.5, 0, 0, 6.8 * s);
-      hg.addColorStop(0, skin.hi); hg.addColorStop(0.65, skin.mid); hg.addColorStop(1, skin.lo);
-      ctx.beginPath(); ctx.ellipse(0, 0, 6.8 * s, 4.6 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = hg; ctx.fill(); ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.4 * s; ctx.stroke();
-      ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.2 * s;
-      for (let f = -1; f <= 1; f++) { const fy = f * 2.2 * s; ctx.beginPath(); ctx.moveTo(4.2 * s, fy); ctx.lineTo(8.5 * s, fy + f * 0.8 * s); ctx.stroke(); }
+      hg.addColorStop(0, skin.hi);
+      hg.addColorStop(0.65, skin.mid);
+      hg.addColorStop(1, skin.lo);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6.8 * s, 4.6 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = hg;
+      ctx.fill();
+      ctx.strokeStyle = "#120904";
+      ctx.lineWidth = 1.4 * s;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#120904";
+      ctx.lineWidth = 1.2 * s;
+      for (let f = -1; f <= 1; f++) {
+        const fy = f * 2.2 * s;
+        ctx.beginPath();
+        ctx.moveTo(4.2 * s, fy);
+        ctx.lineTo(8.5 * s, fy + f * 0.8 * s);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     function drawLimbTube(x1, y1, x2, y2, r1, r2, colors) {
-      const dx = x2 - x1, dy = y2 - y1, len = Math.max(1, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx);
-      ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(ang);
+
       const g = ctx.createLinearGradient(0, -r1, 0, r1);
-      g.addColorStop(0, colors.hi); g.addColorStop(0.55, colors.mid); g.addColorStop(1, colors.lo);
+      g.addColorStop(0, colors.hi);
+      g.addColorStop(0.55, colors.mid);
+      g.addColorStop(1, colors.lo);
+
       ctx.beginPath();
-      ctx.moveTo(0, -r1); ctx.lineTo(len, -r2); ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2);
-      ctx.lineTo(0, r1); ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2); ctx.closePath();
-      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#120904"; ctx.lineWidth = 1.6 * Math.max(0.85, r2 / 5); ctx.stroke();
+      ctx.moveTo(0, -r1);
+      ctx.lineTo(len, -r2);
+      ctx.arc(len, 0, r2, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(0, r1);
+      ctx.arc(0, 0, r1, Math.PI / 2, -Math.PI / 2);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = "#120904";
+      ctx.lineWidth = 1.6 * Math.max(0.85, r2 / 5);
+      ctx.stroke();
       ctx.restore();
     }
 
-    function drawModelSock(x1, y1, x2, y2, s) { drawLimbTube(x1, y1, x2, y2, 6.2 * s, 5.4 * s, { hi: "#ffffff", mid: "#f1f5f9", lo: "#cbd5e1" }); }
+    function drawModelSock(x1, y1, x2, y2, s) {
+      const whiteSock = { hi: "#ffffff", mid: "#f1f5f9", lo: "#cbd5e1" };
+      drawLimbTube(x1, y1, x2, y2, 6.2 * s, 5.4 * s, whiteSock);
+    }
 
     function drawModelSneaker(x, y, s, dir) {
-      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
-      ctx.beginPath(); ctx.roundRect(-9 * s, 3.2 * s, 21 * s, 4.8 * s, 2.5 * s); ctx.fillStyle = "#0b0f12"; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-8.5 * s, 0.2 * s, 19.5 * s, 4.2 * s, 2 * s); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+
+      ctx.beginPath();
+      ctx.roundRect(-9 * s, 3.2 * s, 21 * s, 4.8 * s, 2.5 * s);
+      ctx.fillStyle = "#0b0f12";
+      ctx.fill();
+      ctx.strokeStyle = "#050505";
+      ctx.lineWidth = 1.3 * s;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(-8.5 * s, 0.2 * s, 19.5 * s, 4.2 * s, 2 * s);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#0b0f12";
+      ctx.lineWidth = 1.2 * s;
+      ctx.stroke();
+
       const g = ctx.createLinearGradient(0, -7 * s, 0, 2 * s);
-      g.addColorStop(0, "#22c55e"); g.addColorStop(0.6, "#15803d"); g.addColorStop(1, "#052e16");
-      ctx.beginPath(); ctx.moveTo(-8 * s, 1.5 * s); ctx.lineTo(-7.5 * s, -6.5 * s); ctx.quadraticCurveTo(1 * s, -5.5 * s, 10.5 * s, 0.5 * s); ctx.quadraticCurveTo(5 * s, 2.4 * s, -8 * s, 1.5 * s); ctx.closePath();
-      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#0b0f12"; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      g.addColorStop(0, "#22c55e");
+      g.addColorStop(0.6, "#15803d");
+      g.addColorStop(1, "#052e16");
+      ctx.beginPath();
+      ctx.moveTo(-8 * s, 1.5 * s);
+      ctx.lineTo(-7.5 * s, -6.5 * s);
+      ctx.quadraticCurveTo(1 * s, -5.5 * s, 10.5 * s, 0.5 * s);
+      ctx.quadraticCurveTo(5 * s, 2.4 * s, -8 * s, 1.5 * s);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = "#0b0f12";
+      ctx.lineWidth = 1.5 * s;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5 * s;
+      ctx.beginPath();
+      ctx.moveTo(-5 * s, -1.5 * s);
+      ctx.lineTo(4 * s, -1.2 * s);
+      ctx.stroke();
+
       ctx.restore();
     }
 
+    // Ponyèt/bra devan ap mate boul la pandan l ap rebondi sou sòl la
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const torsoY = py - 54 * s + breathe * 0.4;
 
-      const lShX = px - 25 * s, lShY = torsoY - 12 * s;
-      const lElX = px - 38 * s, lElY = torsoY + 4 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
-      const lHandX = px - 46 * s, lHandY = torsoY + 22 * s + Math.sin(frameCount * 0.08) * 2.0 * s;
+      // Bra gòch desann natirèlman
+      const lShX = px - 25 * s;
+      const lShY = torsoY - 12 * s;
+      const lElX = px - 38 * s;
+      const lElY = torsoY + 4 * s + Math.sin(frameCount * 0.08) * 1.5 * s;
+      const lHandX = px - 46 * s;
+      const lHandY = torsoY + 22 * s + Math.sin(frameCount * 0.08) * 2.0 * s;
       drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s * 0.94, skin, 0.95);
 
-      const rShX = px + 24 * s, rShY = torsoY - 12 * s;
-      const rElX = px + 46 * s, rElY = torsoY - 10 * s + (1 - bounceWave) * 2.5 * s;
+      // Bra dwat lonje devan pou mate/kontwole boul la
+      const rShX = px + 24 * s;
+      const rShY = torsoY - 12 * s;
+      const rElX = px + 44 * s;
+      const rElY = torsoY - 4 * s + (1 - bounceWave) * 14 * s;
+      const handTargetY = Math.min(ballY - ballRadius * 0.85, py - 14 * s);
       const rHandX = ballX;
-      const rHandY = Math.min(ballY - ballRadius * 0.85, py - 24 * s);
-      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.94, skin, 0.55);
+      const rHandY = handTargetY;
+      drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s * 0.95, skin, 0.65);
     }
 
-    function drawUncleBackView(px, py, s, bounceWave, isShooting, ballX, ballY) {
+    // Do titonton an (pa gen je dèyè tèt li)
+    function drawUncleBackView(px, py, s, bounceWave, isShooting, ballX, ballY, hoop) {
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
       const jersey = { hi: "#22c55e", mid: "#15803d", lo: "#052e16" };
       const shorts = { hi: "#16a34a", mid: "#15803d", lo: "#052e16" };
+
       const stanceSpread = isShooting ? 0.86 : (1 + Math.sin(frameCount * 0.08) * 0.03);
       const breathe = Math.sin(frameCount * 0.1) * 1.4 * s;
       const shootLift = isShooting ? -18 * s : 0;
 
       ctx.save();
       const sg = ctx.createRadialGradient(px, player.y + 16 * s, 2, px, player.y + 16 * s, 58 * s);
-      sg.addColorStop(0, "rgba(0,0,0,0.72)"); sg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(px, player.y + 16 * s, 58 * s, 11 * s, 0, 0, Math.PI * 2); ctx.fill();
+      sg.addColorStop(0, "rgba(0,0,0,0.72)");
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(px, player.y + 16 * s, 58 * s, 11 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
       const tiltX = isShooting ? 0 : 2 * s;
-      const lHipX = px - 14 * s + tiltX, lHipY = py - 30 * s, lKneeX = px - 28 * s * stanceSpread + tiltX, lKneeY = py - 11 * s, lAnkleX = px - 39 * s * stanceSpread + tiltX, lAnkleY = py + 5 * s, lFootX = px - 45 * s * stanceSpread + tiltX, lFootY = py + 12 * s;
-      const rHipX = px + 13 * s + tiltX, rHipY = py - 30 * s, rKneeX = px + 26 * s * stanceSpread + tiltX, rKneeY = py - 11 * s, rAnkleX = px + 34 * s * stanceSpread + tiltX, rAnkleY = py + 5 * s, rFootX = px + 39 * s * stanceSpread + tiltX, rFootY = py + 12 * s;
+
+      const lHipX = px - 14 * s + tiltX, lHipY = py - 30 * s;
+      const lKneeX = px - 28 * s * stanceSpread + tiltX, lKneeY = py - 11 * s;
+      const lAnkleX = px - 39 * s * stanceSpread + tiltX, lAnkleY = py + 5 * s;
+      const lFootX = px - 45 * s * stanceSpread + tiltX, lFootY = py + 12 * s;
+
+      const rHipX = px + 13 * s + tiltX, rHipY = py - 30 * s;
+      const rKneeX = px + 26 * s * stanceSpread + tiltX, rKneeY = py - 11 * s;
+      const rAnkleX = px + 34 * s * stanceSpread + tiltX, rAnkleY = py + 5 * s;
+      const rFootX = px + 39 * s * stanceSpread + tiltX, rFootY = py + 12 * s;
 
       drawLimbTube(lHipX, lHipY, lKneeX, lKneeY, 11.2 * s, 8.6 * s, shorts);
       drawLimbTube(lKneeX, lKneeY, lAnkleX, lAnkleY - 5 * s, 8.0 * s, 5.8 * s, skin);
@@ -2497,58 +2817,156 @@
       drawModelSock(rAnkleX, rAnkleY - 7 * s, rFootX, rFootY - 1 * s, s);
       drawModelSneaker(rFootX, rFootY, s * 1.04, 1);
 
-      const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
-      ctx.save(); ctx.translate(px + tiltX * 0.6, py - 31 * s);
+      ctx.save();
+      ctx.translate(px + tiltX * 0.6, py - 31 * s);
       const sgGrad = ctx.createLinearGradient(-29 * s, -12 * s, 29 * s, 14 * s);
-      sgGrad.addColorStop(0, shorts.hi); sgGrad.addColorStop(0.55, shorts.mid); sgGrad.addColorStop(1, shorts.lo);
-      ctx.beginPath(); ctx.moveTo(-24 * s, -12 * s); ctx.lineTo(24 * s, -12 * s); ctx.lineTo(29 * s, 10 * s); ctx.lineTo(9 * s, 12 * s); ctx.lineTo(0, 3 * s); ctx.lineTo(-9 * s, 12 * s); ctx.lineTo(-29 * s, 10 * s); ctx.closePath();
-      ctx.fillStyle = sgGrad; ctx.fill(); ctx.strokeStyle = "#0b0f12"; ctx.lineWidth = 2.0 * s; ctx.stroke();
+      sgGrad.addColorStop(0, shorts.hi);
+      sgGrad.addColorStop(0.55, shorts.mid);
+      sgGrad.addColorStop(1, shorts.lo);
+      ctx.beginPath();
+      ctx.moveTo(-24 * s, -12 * s);
+      ctx.lineTo(24 * s, -12 * s);
+      ctx.lineTo(29 * s, 10 * s);
+      ctx.lineTo(9 * s, 12 * s);
+      ctx.lineTo(0, 3 * s);
+      ctx.lineTo(-9 * s, 12 * s);
+      ctx.lineTo(-29 * s, 10 * s);
+      ctx.closePath();
+      ctx.fillStyle = sgGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#0b0f12";
+      ctx.lineWidth = 2.0 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-24 * s, -12 * s, 48 * s, 3.6 * s);
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.4 * s;
+      ctx.beginPath();
+      ctx.moveTo(-23 * s, -8 * s);
+      ctx.lineTo(-27 * s, 9 * s);
+      ctx.moveTo(23 * s, -8 * s);
+      ctx.lineTo(27 * s, 9 * s);
+      ctx.stroke();
       ctx.restore();
 
-      ctx.save(); ctx.translate(px + tiltX * 0.4, torsoY);
+      const torsoY = py - 54 * s + breathe * 0.4 + shootLift * 0.25;
+
+      ctx.save();
+      ctx.translate(px + tiltX * 0.4, torsoY);
+      ctx.rotate(isShooting ? 0 : 0.03);
       const tg = ctx.createLinearGradient(-30 * s, -24 * s, 30 * s, 22 * s);
-      tg.addColorStop(0, jersey.hi); tg.addColorStop(0.55, jersey.mid); tg.addColorStop(1, jersey.lo);
-      ctx.beginPath(); ctx.moveTo(-27 * s, -21 * s); ctx.quadraticCurveTo(0, -26 * s, 27 * s, -21 * s); ctx.lineTo(22 * s, 20 * s); ctx.lineTo(-22 * s, 20 * s); ctx.closePath();
-      ctx.fillStyle = tg; ctx.fill(); ctx.strokeStyle = "#0b0f12"; ctx.lineWidth = 2.1 * s; ctx.stroke();
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      tg.addColorStop(0, jersey.hi);
+      tg.addColorStop(0.55, jersey.mid);
+      tg.addColorStop(1, jersey.lo);
+
+      ctx.beginPath();
+      ctx.moveTo(-27 * s, -21 * s);
+      ctx.quadraticCurveTo(0, -26 * s, 27 * s, -21 * s);
+      ctx.lineTo(22 * s, 20 * s);
+      ctx.lineTo(-22 * s, 20 * s);
+      ctx.closePath();
+      ctx.fillStyle = tg;
+      ctx.fill();
+      ctx.strokeStyle = "#0b0f12";
+      ctx.lineWidth = 2.1 * s;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.4 * s;
+      ctx.beginPath();
+      ctx.moveTo(-25 * s, -19 * s);
+      ctx.quadraticCurveTo(-20 * s, -2 * s, -21 * s, 14 * s);
+      ctx.moveTo(25 * s, -19 * s);
+      ctx.quadraticCurveTo(20 * s, -2 * s, 21 * s, 14 * s);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.font = `900 ${Math.max(18, Math.round(24 * s))}px 'Impact', 'Segoe UI', sans-serif`;
-      ctx.lineWidth = 3.2 * s; ctx.strokeStyle = "#0b0f12"; ctx.strokeText("23", 0, 1 * s);
-      ctx.fillStyle = "#ffffff"; ctx.fillText("23", 0, 1 * s);
+      ctx.lineWidth = 3.2 * s;
+      ctx.strokeStyle = "#0b0f12";
+      ctx.strokeText("23", 0, 1 * s);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("23", 0, 1 * s);
       ctx.restore();
 
-      const headX = px + tiltX * 0.8;
+      // Tèt soti dèyè (pa gen je dèyè tèt li) + ti panche natirèl vers boul la/panyen an
+      const headLookAngle = isShooting
+        ? Math.max(-0.22, Math.min(0.22, (hoop.x - px) / 900))
+        : Math.max(-0.18, Math.min(0.25, ((ballX - px) / 360) + (bounceWave - 0.5) * 0.08));
+
+      const headX = px + tiltX * 0.8 + Math.sin(headLookAngle) * 2.5 * s;
       const headY = py - 87 * s + breathe * 0.5 + shootLift * 0.4;
       drawLimbTube(px + tiltX * 0.5, py - 73 * s + shootLift * 0.3, headX, headY + 7 * s, 8.2 * s, 6.4 * s, skin);
 
-      // Tèt + je k ap "mate" boul la tout bon
-      ctx.save(); ctx.translate(headX, headY);
-      ctx.beginPath(); ctx.ellipse(0, 0, 13.8 * s, 15.2 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#121212"; ctx.fill(); ctx.strokeStyle = "#050505"; ctx.lineWidth = 1.8 * s; ctx.stroke();
+      ctx.save();
+      ctx.translate(headX, headY);
+      ctx.rotate(headLookAngle);
 
-      const gazeAngle = Math.atan2((ballY || py) - headY, (ballX || px + 60) - headX);
-      const gazeX = Math.cos(gazeAngle) * 3.8 * s;
-      const gazeY = Math.max(-2.5 * s, Math.min(4.5 * s, Math.sin(gazeAngle) * 3.2 * s));
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(gazeX - 3.6 * s, gazeY, 2.4 * s, 0, Math.PI * 2); ctx.arc(gazeX + 3.6 * s, gazeY, 2.4 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#000000";
-      ctx.beginPath(); ctx.arc(gazeX - 3.2 * s, gazeY + 0.5 * s, 1.2 * s, 0, Math.PI * 2); ctx.arc(gazeX + 4.0 * s, gazeY + 0.5 * s, 1.2 * s, 0, Math.PI * 2); ctx.fill();
+      const hairGrad = ctx.createRadialGradient(-2 * s, -4 * s, 2 * s, 0, 0, 16 * s);
+      hairGrad.addColorStop(0, "#242424");
+      hairGrad.addColorStop(0.7, "#121212");
+      hairGrad.addColorStop(1, "#050505");
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 13.8 * s, 15.2 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = hairGrad;
+      ctx.fill();
+      ctx.strokeStyle = "#050505";
+      ctx.lineWidth = 1.8 * s;
+      ctx.stroke();
+
+      // Liy cheve natirèl dèyè kou a
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1.2 * s;
+      ctx.beginPath();
+      ctx.arc(0, 1 * s, 11.2 * s, 0.35 * Math.PI, 0.65 * Math.PI);
+      ctx.stroke();
+
+      // Zòrèy sèlman
+      ctx.fillStyle = skin.mid;
+      ctx.strokeStyle = "#120904";
+      ctx.lineWidth = 1.3 * s;
+      ctx.beginPath();
+      ctx.ellipse(-13.8 * s, 2 * s, 2.8 * s, 4.8 * s, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(13.8 * s, 2 * s, 2.8 * s, 4.8 * s, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
       ctx.restore();
 
       if (isShooting) {
-        drawSegmentedArm(px - 25 * s, py - 69 * s + shootLift * 0.3, px - 32 * s, py - 94 * s, px - 14 * s, py - 114 * s, s, skin, -0.15);
-        drawSegmentedArm(px + 25 * s, py - 69 * s + shootLift * 0.3, px + 32 * s, py - 95 * s, px + 14 * s, py - 115 * s, s, skin, 0.15);
+        const lShX = px - 25 * s, lShY = py - 69 * s + shootLift * 0.3;
+        const lElX = px - 32 * s, lElY = py - 94 * s;
+        const lHandX = px - 14 * s, lHandY = py - 114 * s;
+
+        const rShX = px + 25 * s, rShY = py - 69 * s + shootLift * 0.3;
+        const rElX = px + 32 * s, rElY = py - 95 * s;
+        const rHandX = px + 14 * s, rHandY = py - 115 * s;
+
+        drawSegmentedArm(lShX, lShY, lElX, lElY, lHandX, lHandY, s, skin, -0.15);
+        drawSegmentedArm(rShX, rShY, rElX, rElY, rHandX, rHandY, s, skin, 0.15);
       }
     }
 
     function drawCourtLines(hoop) {
       ctx.save();
       ctx.fillStyle = "rgba(10, 28, 62, 0.65)";
-      ctx.fillRect(0, canvas.height * 0.34, canvas.width, canvas.height * 0.14);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(canvas.width * 0.5, canvas.height * 0.68, canvas.width * 0.44, canvas.height * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillRect(0, canvas.height * 0.32, canvas.width, canvas.height * 0.13);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(hoop.x - 52, hoop.y + 12); ctx.lineTo(canvas.width * 0.24, canvas.height * 0.96);
-      ctx.moveTo(hoop.x + 52, hoop.y + 12); ctx.lineTo(canvas.width * 0.86, canvas.height * 0.96);
+      ctx.ellipse(canvas.width * 0.5, canvas.height * 0.64, canvas.width * 0.44, canvas.height * 0.28, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(hoop.x - 52, hoop.y + 12);
+      ctx.lineTo(canvas.width * 0.24, canvas.height * 0.96);
+      ctx.moveTo(hoop.x + 52, hoop.y + 12);
+      ctx.lineTo(canvas.width * 0.86, canvas.height * 0.96);
       ctx.stroke();
       ctx.restore();
     }
@@ -2558,47 +2976,48 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         frameCount++;
         let dx = player.targetX - player.x, dy = player.targetY - player.y, dist = Math.hypot(dx, dy);
-        if (dist > 2) { player.x += (dx / dist) * 4; player.y += (dy / dist) * 4; }
+        if (dist > 2) { player.x += (dx / dist) * 5; player.y += (dy / dist) * 5; }
         player.jumpOffset = player.isShooting ? Math.sin(frameCount * 0.25) * 26 : Math.sin(frameCount * 0.14) * 2.5;
         let py = player.y - player.jumpOffset;
 
         const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-        const s = isFullScreen ? 1.24 : 0.98;
+        const s = isFullScreen ? 1.18 : 0.92;
         const hoop = getHoopPosition();
 
         drawCourtLines(hoop);
 
-        // Dribbling kontinyèl: boul la frape sòl la epi rebondi tounen nan men l
-        const dribbleSpeed = 0.042;
+        // Animasyon 3D dribble kontinyèl: frape sòl la epi rebondi
+        const dribbleSpeed = 0.048;
         ball.dribblePhase = (ball.dribblePhase + dribbleSpeed) % 1;
         const p = ball.dribblePhase;
 
-        const ballRadius = 15.5 * s;
+        const ballRadius = 15 * s;
         const floorY = player.y + 16 * s;
-        const upperDribbleY = py - 58 * s;
-        const bounceWave = Math.abs(Math.sin(p * Math.PI));
-        const dribbleBallX = player.x + 58 * s;
-        const dribbleBallY = floorY - ballRadius - Math.pow(bounceWave, 1.25) * (floorY - ballRadius - upperDribbleY);
-        const isFloorImpact = bounceWave < 0.12;
+        const upperDribbleY = py - 46 * s;
+        const lowerDribbleY = floorY - ballRadius * 0.72;
+
+        // Koub rebondi reyalis (abs |sin| pou frape sòl la byen net)
+        const bounceWave = Math.abs(Math.sin(p * Math.PI * 2));
+        const isFloorImpact = bounceWave < 0.09;
+
+        const dribbleBallX = player.x + 54 * s;
+        const dribbleBallY = lowerDribbleY - bounceWave * (lowerDribbleY - upperDribbleY);
 
         drawHighestCoverHoop(hoop.x, hoop.y, netShake, hoop.scale);
-        drawUncleBackView(player.x, py, s, bounceWave, player.isShooting, dribbleBallX, dribbleBallY);
+        drawUncleBackView(player.x, py, s, bounceWave, player.isShooting, dribbleBallX, dribbleBallY, hoop);
 
         if (!ball.isShot) {
           const squash = isFloorImpact ? 0.34 : 0;
           drawBasketball(dribbleBallX, dribbleBallY, ballRadius, squash);
 
-          // Sèk enpak sou sòl la chak fwa boul la frape tè
-          const impactAlpha = Math.max(0, 1 - bounceWave * 5.5) * 0.75;
-          if (impactAlpha > 0.02) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.ellipse(dribbleBallX, floorY, (18 + (1 - bounceWave) * 14) * s, 5.5 * s, 0, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(255, 140, 0, ${impactAlpha})`;
-            ctx.lineWidth = 2.4 * s;
-            ctx.stroke();
-            ctx.restore();
-          }
+          // Lonbra rebondi sou sòl la
+          const shadowScale = 0.35 + (1 - bounceWave) * 0.65;
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(dribbleBallX, floorY + 2 * s, 14 * s * shadowScale, 4.2 * s * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fillStyle = isFloorImpact ? "rgba(0,0,0,0.78)" : "rgba(0,0,0,0.42)";
+          ctx.fill();
+          ctx.restore();
 
           drawDribblingRightArmFront(player.x, py, s, bounceWave, player.isShooting, dribbleBallX, dribbleBallY, ballRadius);
         } else {
@@ -2634,7 +3053,8 @@
 
     function drawHighestCoverHoop(rimX, rimY, shake, scale = 1.0) {
       ctx.save(); ctx.translate(rimX, rimY); ctx.scale(scale, scale);
-      ctx.fillStyle = "#2b4c7e"; ctx.fillRect(-6, 6, 12, 175);
+      ctx.fillStyle = "#2b4c7e";
+      ctx.fillRect(-6, 6, 12, 175);
       ctx.fillStyle = "rgba(255, 255, 255, 0.94)"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(-36, -38, 72, 42, 4); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "#ff2200"; ctx.lineWidth = 2; ctx.strokeRect(-14, -20, 28, 18);
@@ -2666,15 +3086,35 @@
       const ry = radius * (1 - squash * 0.22);
       const spin = frameCount * 0.12;
 
-      ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
-      const grad = ctx.createRadialGradient(-rx * 0.35, -ry * 0.35, radius * 0.1, 0, 0, Math.max(rx, ry));
-      grad.addColorStop(0, '#ff9d2e'); grad.addColorStop(0.55, '#e65c00'); grad.addColorStop(1, '#6e2200');
-      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = '#0b0f12'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(spin);
 
-      ctx.strokeStyle = "rgba(15, 8, 0, 0.82)"; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(-rx, 0); ctx.lineTo(rx, 0); ctx.moveTo(0, -ry); ctx.lineTo(0, ry); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.55, ry, 0, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+      const grad = ctx.createRadialGradient(-rx * 0.35, -ry * 0.35, radius * 0.1, 0, 0, Math.max(rx, ry));
+      grad.addColorStop(0, '#ff9d2e');
+      grad.addColorStop(0.55, '#e65c00');
+      grad.addColorStop(1, '#6e2200');
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = '#0b0f12';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(15, 8, 0, 0.82)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-rx, 0);
+      ctx.lineTo(rx, 0);
+      ctx.moveTo(0, -ry);
+      ctx.lineTo(0, ry);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 0.55, ry, 0, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
       ctx.restore();
     }
 
