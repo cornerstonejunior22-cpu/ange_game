@@ -259,7 +259,7 @@
 </head>
 <body>
 
-  <audio id="bg-music" preload="auto" loop playsinline>
+  <audio id="bg-music" preload="auto" loop playsinline crossorigin="anonymous">
     <source src="https://archive.org/download/gade_jan_nou_briye/gade_jan_nou_briye.mp3" type="audio/mpeg">
   </audio>
 
@@ -646,6 +646,10 @@
     const BG_MUSIC_POS_KEY = "ange_player_music_pos_v1";
     let musicMutedByUser = localStorage.getItem(BG_MUSIC_MUTE_KEY) === "true";
     let musicUnlocked = false;
+    let synthMusicCtx = null;
+    let synthMusicTimer = null;
+    let synthMusicStep = 0;
+    let synthMusicPlaying = false;
 
     function isPlayerGamePage() {
       return urlParams.get('role') !== 'worker';
@@ -660,7 +664,7 @@
         audio.load();
       }
       audio.loop = true;
-      audio.volume = (typeof localPhase !== "undefined" && localPhase === "playing") ? 0.75 : 0.55;
+      audio.volume = (typeof localPhase !== "undefined" && localPhase === "playing") ? 0.85 : 0.65;
       return audio;
     }
 
@@ -680,6 +684,47 @@
         btn.innerText = isPlaying ? '🔊 Mizik ON' : '▶️ Mizik';
         btn.style.borderColor = '#ffd700';
         btn.style.color = '#ffd700';
+      }
+    }
+
+    function startSynthMusicFallback() {
+      if (musicMutedByUser || synthMusicPlaying) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!synthMusicCtx) synthMusicCtx = new AudioCtx();
+        if (synthMusicCtx.state === "suspended") {
+          synthMusicCtx.resume().catch(() => {});
+        }
+        const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00];
+        synthMusicPlaying = true;
+        const playStep = () => {
+          if (musicMutedByUser || !synthMusicPlaying || !synthMusicCtx) return;
+          const now = synthMusicCtx.currentTime;
+          const osc = synthMusicCtx.createOscillator();
+          const gain = synthMusicCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(notes[synthMusicStep % notes.length], now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.045, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+          osc.connect(gain);
+          gain.connect(synthMusicCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+          synthMusicStep++;
+        };
+        playStep();
+        synthMusicTimer = setInterval(playStep, 420);
+        updateMusicButtonUI(true);
+      } catch (e) {}
+    }
+
+    function stopSynthMusicFallback() {
+      synthMusicPlaying = false;
+      if (synthMusicTimer) {
+        clearInterval(synthMusicTimer);
+        synthMusicTimer = null;
       }
     }
 
@@ -703,15 +748,22 @@
       } catch (e) {}
 
       try {
-        if (audio.paused) await audio.play();
+        if (audio.paused) {
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            await playPromise;
+          }
+        }
+        stopSynthMusicFallback();
         musicUnlocked = true;
         updateMusicButtonUI(true);
       } catch (e) {
-        updateMusicButtonUI(false);
+        startSynthMusicFallback();
       }
     }
 
     function stopBackgroundMusic() {
+      stopSynthMusicFallback();
       const audio = getBgAudio();
       if (audio) {
         try {
@@ -728,6 +780,7 @@
       if (musicMutedByUser) {
         stopBackgroundMusic();
       } else {
+        musicUnlocked = true;
         ensurePlayerMusicPlaying();
       }
     }
@@ -735,10 +788,20 @@
     ["pointerdown", "touchstart", "click", "keydown"].forEach((evtName) => {
       document.addEventListener(evtName, () => {
         if (isPlayerGamePage() && !musicMutedByUser) {
+          musicUnlocked = true;
           ensurePlayerMusicPlaying();
         }
       }, { passive: true });
     });
+
+    const bgAudioEl = document.getElementById('bg-music');
+    if (bgAudioEl) {
+      bgAudioEl.addEventListener('error', () => {
+        if (isPlayerGamePage() && !musicMutedByUser) {
+          startSynthMusicFallback();
+        }
+      });
+    }
 
     setInterval(() => {
       const audio = document.getElementById('bg-music');
@@ -2663,6 +2726,7 @@
       ctx.restore();
     }
 
+    // Men titonton an kole egzakteman sou kote dwat boul la epi kontinye ap mate l
     function drawDribblingRightArmFront(px, py, s, bounceWave, isShooting, ballX, ballY, ballRadius) {
       if (isShooting) return;
       const skin = { hi: "#e09a63", mid: "#c27841", lo: "#7c431b" };
@@ -2672,14 +2736,28 @@
       const shX = px + 24 * s;
       const shY = torsoY - 14 * s;
 
-      const clampedBallY = Math.min(ballY, py - 24 * s);
-      const handX = ballX - ballRadius * 0.25;
-      const handY = clampedBallY - ballRadius * 0.72;
+      // Kontak dirèk sou kote dwat boul la (soti anwo/kote dwat jiskaske atè a)
+      const handX = ballX + ballRadius * 0.72;
+      const handY = ballY + ballRadius * (0.12 - 0.55 * bounceWave);
 
-      const elX = (shX + handX) * 0.5 + 8 * s;
-      const elY = (shY + handY) * 0.5 - (6 * (1 - bounceWave)) * s;
+      const palmLift = (1 - bounceWave) * 5 * s;
+      const elX = (shX + handX) * 0.5 + (14 + (1 - bounceWave) * 5) * s;
+      const elY = (shY + handY) * 0.5 - (6 * bounceWave + palmLift * 0.25) * s;
 
-      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.92, skin, 0.25);
+      drawSegmentedArm(shX, shY, elX, elY, handX, handY, s * 0.94, skin, -0.35);
+
+      // Dwèt k ap mate kote dwat boul la
+      ctx.save();
+      ctx.translate(ballX + ballRadius * 0.58, ballY - ballRadius * 0.18);
+      ctx.rotate(0.45 * bounceWave);
+      ctx.strokeStyle = "#120904";
+      ctx.lineWidth = 2.6 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(ballRadius * 0.45, ballRadius * 0.42);
+      ctx.stroke();
+      ctx.restore();
     }
 
     function drawUncleBackView(px, py, s, bounceWave, isShooting) {
