@@ -113,7 +113,6 @@
     .ball-icon { width: 18px; height: 18px; background: radial-gradient(circle at 5px 5px, #ff8c00, #d2691e); border-radius: 50%; border: 1px solid #000; }
     .ball-icon.off { opacity: 0.2; }
 
-    /* Gri 5x3 (15 pozisyon) + flèch Up/Down ajistab */
     .pos-grid-5x3 {
       --pos-offset-y: 0px;
       position: absolute;
@@ -310,6 +309,138 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
       display: none;
     }
+
+    /* Bouton bwat mesaj sou tout paj jwèt kliyan yo */
+    #client-inbox-fab {
+      position: fixed;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      z-index: 10080;
+      background: linear-gradient(135deg, #00ffcc, #0099ff);
+      color: #000;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: bold;
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 255, 204, 0.45);
+      display: none;
+    }
+    #client-inbox-fab .unread-dot {
+      display: inline-block;
+      background: #dc3545;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      margin-left: 4px;
+      font-size: 10px;
+    }
+
+    /* Pop-up konfimasyon pèman gayan */
+    #payment-confirmed-toast-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 10095;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .payment-toast-box {
+      background: #14221a;
+      border: 2px solid #28a745;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+      text-align: left;
+      box-shadow: 0 0 30px rgba(40, 167, 69, 0.45);
+    }
+
+    /* Modal Bwat Tèks Mesaj Kliyan */
+    #client-inbox-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 10090;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+    }
+    .inbox-box {
+      background: #161616;
+      border: 2px solid #00ffcc;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      text-align: left;
+    }
+    .inbox-header {
+      background: #102422;
+      padding: 12px 14px;
+      border-bottom: 1px solid #00ffcc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .inbox-thread {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-bubble {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      max-width: 90%;
+      word-break: break-word;
+    }
+    .msg-system {
+      background: #153624;
+      border: 1px solid #28a745;
+      color: #d9ffe8;
+      align-self: stretch;
+      max-width: 100%;
+    }
+    .msg-client {
+      background: #24334d;
+      border: 1px solid #4da6ff;
+      color: #fff;
+      align-self: flex-end;
+    }
+    .msg-staff {
+      background: #2b2410;
+      border: 1px solid #ffd700;
+      color: #fff5cc;
+      align-self: flex-start;
+    }
+    .inbox-footer {
+      padding: 10px;
+      border-top: 1px solid #333;
+      background: #111;
+      display: flex;
+      gap: 6px;
+    }
+    .inbox-footer input {
+      flex: 1;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid #555;
+      background: #222;
+      color: #fff;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -318,6 +449,10 @@
     <source src="https://archive.org/download/gade_jan_nou_briye/gade_jan_nou_briye.mp3" type="audio/mpeg">
   </audio>
 
+  <button id="client-inbox-fab" type="button" onclick="openClientInboxModal()">
+    💬 Bwat Mesaj <span id="client-inbox-badge" class="unread-dot" style="display:none;">0</span>
+  </button>
+
   <button id="music-toggle-btn" type="button" onclick="toggleBackgroundMusic()">🔊 Mizik ON</button>
 
   <div id="blocked-screen" onclick="closeBlockedPopup()">
@@ -325,6 +460,38 @@
       <h3 style="color: #ff4500; margin-bottom: 15px;">🔒 SESYON TIRE A AP DEWOULE (1 MIN)</h3>
       <p style="font-size: 14px; color: #fff;">Rasanbleman 4 minit la fini, faz tire 1 minit la kòmanse. Nouvo moun ki vle rasanble ap oblije tann 1 minit tire a fini pou yon lòt rasanbleman 4 minit louvri!</p>
       <button class="btn-action" style="margin-top: 16px; padding: 8px 16px; font-size: 13px; background: #007bff; color: #fff;" onclick="closeBlockedPopup()">OK</button>
+    </div>
+  </div>
+
+  <!-- Pop-up Pèman Konfime sou Telefòn Kliyan -->
+  <div id="payment-confirmed-toast-modal" onclick="closePaymentConfirmedToast()">
+    <div class="payment-toast-box" onclick="event.stopPropagation()">
+      <div style="color:#00ffcc; font-weight:bold; font-size:15px; margin-bottom:8px;">✅ PEMAN KONFIME!</div>
+      <div id="payment-confirmed-toast-text" style="font-size:13px; color:#fff; line-height:1.5; margin-bottom:14px;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-action" style="flex:1; padding:9px; font-size:13px; background:#00ffcc; color:#000;" onclick="goToInboxFromToast()">💬 Antre nan Bwat Mesaj</button>
+        <button type="button" class="btn-pay" style="background:#444; padding:9px 14px; border-radius:20px;" onclick="closePaymentConfirmedToast()">Fèmen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Bwat Tèks Mesaj Kliyan -->
+  <div id="client-inbox-modal" onclick="closeClientInboxModal()">
+    <div class="inbox-box" onclick="event.stopPropagation()">
+      <div class="inbox-header">
+        <div>
+          <div style="color:#00ffcc; font-weight:bold; font-size:14px;">💬 Bwat Tèks Mesaj</div>
+          <div id="inbox-assigned-label" style="font-size:10px; color:#ccc;">Konvèsasyon dirèk</div>
+        </div>
+        <button type="button" class="btn-pay" style="background:#dc3545; border-radius:10px;" onclick="closeClientInboxModal()">✕</button>
+      </div>
+      <div id="client-inbox-thread" class="inbox-thread">
+        <div style="color:#888; font-size:12px; text-align:center;">Pa gen mesaj ankò.</div>
+      </div>
+      <div class="inbox-footer">
+        <input type="text" id="client-inbox-input" placeholder="Ekri mesaj ou (egz: Mèsi)..." onkeydown="if(event.key==='Enter') sendClientInboxMessage()">
+        <button type="button" class="btn-pay" style="background:#00ffcc; color:#000; border-radius:10px; padding:9px 14px;" onclick="sendClientInboxMessage()">Voye</button>
+      </div>
     </div>
   </div>
 
@@ -385,6 +552,7 @@
       <div style="margin-bottom: 12px;">
         <button class="admin-tab-btn active" id="worker-tab-1" onclick="switchWorkerTab(1)">Paj 1: Demann & Valide</button>
         <button class="admin-tab-btn" id="worker-tab-2" style="border-color:#00ffcc; color:#00ffcc;" onclick="switchWorkerTab(2)">📜 Paj 2: Istorik Moun Valide</button>
+        <button class="admin-tab-btn" id="worker-tab-3" style="border-color:#ffd700; color:#ffd700;" onclick="switchWorkerTab(3)">💬 Paj 3: Mesaj Kliyan</button>
       </div>
 
       <div id="worker-page-1">
@@ -406,6 +574,13 @@
         <h4 style="color:#00ffcc; margin-bottom:10px;">📜 Istorik Moun Ou Valide Yo:</h4>
         <div id="worker-history-list">
           <p style="color:#888;">Pa gen achiv nan istorik la.</p>
+        </div>
+      </div>
+
+      <div id="worker-page-3" style="display:none;">
+        <h4 style="color:#ffd700; margin-bottom:10px;">💬 Mesaj Kliyan ki Antre Sou Lyen Ou:</h4>
+        <div id="worker-messages-list">
+          <p style="color:#888;">Pa gen mesaj kliyan ankò.</p>
         </div>
       </div>
     </div>
@@ -531,7 +706,7 @@
     <div class="admin-group-card" style="border-color: #00ffcc; background: #112420;">
       <div class="group-title" style="color: #00ffcc;">🎯 Bouton « Bay yon Moun Genyen » (1 BOUYEN Sèlman)</div>
       <p style="font-size:11px; color:#ccc; margin-bottom:8px;">
-        Depi w aktive bouton sa a, jwè deziye a ap fè <b>1 bouyen</b> (nan chans 1, 2 oswa 3 oaza) sou nenpòt pozisyon li chwazi.
+        Depi w aktive bouton sa a, jwè deziye a ap fè <b>1 bouyen oaza</b> (nan chans 1, 2 oswa 3) sou nenpòt pozisyon li chwazi; lòt chans yo pèdi.
       </p>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <button id="toggle-force-winners-btn" type="button" class="btn-pay" style="background:#555; padding:9px 12px; flex:1; min-width:170px;" onclick="toggleForceWinnersEnabled()">
@@ -713,12 +888,55 @@
     const db = firebase.firestore();
 
     /* =========================
-       PÈSISTANS KLIYAN (PA PÈDI KÒD / ENFO / SESYON TIRE)
+       SON AK VIBRATION NOTIFIKASYON KLIYAN
+       ========================= */
+    function playNotificationSoundAndVibrate() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([220, 120, 220, 120, 300]);
+        }
+      } catch (e) {}
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctxAudio = new AudioCtx();
+        const now = ctxAudio.currentTime;
+        const notes = [660, 880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.12 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.26);
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.28);
+        });
+      } catch (e) {}
+    }
+
+    /* =========================
+       PÈSISTANS KLIYAN & ID KONVÈSASYON
        ========================= */
     const STORAGE_UNUSED_PASS_KEY = "ange_client_unused_pass_v1";
     const STORAGE_ACTIVE_SHOOT_KEY = "ange_active_shooting_session_v1";
     const STORAGE_DRAFT_INFO_KEY = "ange_client_draft_info_v1";
     const STORAGE_POS_OFFSET_KEY = "ange_pos_grid_offset_px_v1";
+    const STORAGE_CLIENT_THREAD_KEY = "ange_client_thread_id_v1";
+    const STORAGE_SEEN_NOTIF_KEY = "ange_seen_payment_notif_v1";
+
+    function getClientThreadId() {
+      let tid = localStorage.getItem(STORAGE_CLIENT_THREAD_KEY);
+      if (!tid) {
+        const phone = (document.getElementById('player-phone')?.value || '').replace(/\D/g, '');
+        tid = phone ? `cli_${phone}` : `cli_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        localStorage.setItem(STORAGE_CLIENT_THREAD_KEY, tid);
+      }
+      return tid;
+    }
 
     function saveClientDraftInfo() {
       const name = (document.getElementById('player-name')?.value || '').trim();
@@ -726,7 +944,12 @@
       const group = (document.getElementById('group-select')?.value || '1250').trim();
       try {
         localStorage.setItem(STORAGE_DRAFT_INFO_KEY, JSON.stringify({ name, phone, group }));
+        const cleanPhone = phone.replace(/\D/g, '');
+        if (cleanPhone.length >= 6) {
+          localStorage.setItem(STORAGE_CLIENT_THREAD_KEY, `cli_${cleanPhone}`);
+        }
       } catch (e) {}
+      updateInboxFabVisibility();
     }
 
     function saveUnusedClientPass(passData) {
@@ -904,6 +1127,7 @@
         updateClockTexts();
         setTimeout(() => selectPos3D(currentPos), 120);
       }
+      updateInboxFabVisibility();
     }
 
     function formatDateTimeProof(dateInput) {
@@ -937,6 +1161,12 @@
 
     function isPlayerGamePage() {
       return urlParams.get('role') !== 'worker';
+    }
+
+    function updateInboxFabVisibility() {
+      const fab = document.getElementById('client-inbox-fab');
+      if (!fab) return;
+      fab.style.display = isPlayerGamePage() ? 'inline-block' : 'none';
     }
 
     function getBgAudio() {
@@ -1196,6 +1426,7 @@
     let employeesCache = [];
     let employeeControlsCache = {};
     let allRequestsCache = [];
+    let allMessagesCache = [];
     let selectedEmployeePageIndex = 0;
 
     let workerCanIssueCode = true;
@@ -1212,9 +1443,9 @@
     let netShake = 0;
 
     const groupSessionStats = {
-      "1250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
-      "250":  { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false },
-      "100":  { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", winnerCleared: false, ownerAdvantageCleared: false }
+      "1250": { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerWinChanceIndex: null, winnerCleared: false, ownerAdvantageCleared: false },
+      "250":  { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerWinChanceIndex: null, winnerCleared: false, ownerAdvantageCleared: false },
+      "100":  { count: 0, totalPot: 0, winnerPrize: 0, displayPrize: 0, ownerAdvantage: 0, ownerShare: 0, cycleId: 1, usedCodes: [], consumedCodes: [], sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerWinChanceIndex: null, winnerCleared: false, ownerAdvantageCleared: false }
     };
 
     if (urlParams.get('role') === 'worker') {
@@ -1225,6 +1456,7 @@
       checkWorkerAccess();
     } else {
       updateMusicButtonUI(false);
+      updateInboxFabVisibility();
       ensurePlayerMusicPlaying();
     }
 
@@ -1734,9 +1966,10 @@
 
       const dtProof = formatDateTimeProof(new Date());
       const refEmpId = getActiveReferralEmployeeId();
+      const threadId = getClientThreadId();
       const reqRef = await db.collection("payment_requests").add({
         playerName, playerPhone, groupPrice: cleanPrice, amount: Number(cleanPrice),
-        cycleId: localCycle, referralEmployeeId: refEmpId, provider: "tranzak",
+        cycleId: localCycle, referralEmployeeId: refEmpId, clientThreadId: threadId, provider: "tranzak",
         paymentVerified: false, autoCodeEnabled, sentToClient: false, consumed: false,
         status: "pending",
         requestedAtIso: dtProof.iso,
@@ -1804,6 +2037,8 @@
         group: String(group), cycleId: parseInt(cycleId, 10) || localCycle,
         playerName: name, playerPhone: phone, code, shotsUsed: 0, finishedShooting: false,
         designatedWinChanceIndex,
+        referralEmployeeId: getActiveReferralEmployeeId(),
+        clientThreadId: getClientThreadId(),
         joinedAtIso: dtProof.iso,
         joinedAtLabel: dtProof.label,
         joinedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -1821,32 +2056,51 @@
       const { exactCount, activePlayers, blockData } = await getStrictActiveSessionPlayers(targetGroup, activeCycle);
       if (!isStrictEligiblePlayerCount(exactCount) || activePlayers.length === 0) return null;
 
+      const randomSingleWinChance = Math.floor(Math.random() * 3);
       const cleanForcedPhone = String(forcedWinnerPhone || "").trim();
       const cleanForcedName = String(forcedWinnerName || "").trim();
+
       if (cleanForcedPhone || cleanForcedName) {
         const manualMatch = activePlayers.find(p => (cleanForcedPhone && String(p.playerPhone || "").trim() === cleanForcedPhone) || (cleanForcedName && String(p.playerName || "").trim().toLowerCase() === cleanForcedName.toLowerCase()));
         if (manualMatch) {
           const chosenCode = manualMatch.code || generateOwnerSecretCode();
           const chosenName = cleanForcedName || manualMatch.playerName || "Jwè a";
           const chosenPhone = manualMatch.playerPhone || cleanForcedPhone;
-          await blockRef.set({ cycleId: activeCycle, sessionWinnerDeclared: true, sessionWinnerMode: "manual", sessionWinnerCode: chosenCode, sessionWinnerPhone: chosenPhone, sessionWinnerName: chosenName }, { merge: true });
-          return { mode: "manual", code: chosenCode, phone: chosenPhone, name: chosenName };
+          const winIdx = (blockData.sessionWinnerMode === "manual" && String(blockData.sessionWinnerCode || "").toUpperCase() === chosenCode.toUpperCase() && typeof blockData.sessionWinnerWinChanceIndex === "number")
+            ? blockData.sessionWinnerWinChanceIndex
+            : randomSingleWinChance;
+          await blockRef.set({
+            cycleId: activeCycle,
+            sessionWinnerDeclared: true,
+            sessionWinnerMode: "manual",
+            sessionWinnerCode: chosenCode,
+            sessionWinnerPhone: chosenPhone,
+            sessionWinnerName: chosenName,
+            sessionWinnerWinChanceIndex: winIdx
+          }, { merge: true });
+          return { mode: "manual", code: chosenCode, phone: chosenPhone, name: chosenName, winChanceIndex: winIdx };
         }
       }
 
       const existingCode = String(blockData.sessionWinnerCode || "").trim();
       const stillInSession = existingCode && activePlayers.some(p => String(p.code || "").trim().toUpperCase() === existingCode.toUpperCase());
       if (blockData.sessionWinnerDeclared === true && stillInSession && blockData.sessionWinnerMode !== "manual_pending") {
-        return { mode: blockData.sessionWinnerMode || "system", code: existingCode, phone: blockData.sessionWinnerPhone || "", name: blockData.sessionWinnerName || "Jwè a" };
+        const winIdx = typeof blockData.sessionWinnerWinChanceIndex === "number" ? blockData.sessionWinnerWinChanceIndex : randomSingleWinChance;
+        return { mode: blockData.sessionWinnerMode || "system", code: existingCode, phone: blockData.sessionWinnerPhone || "", name: blockData.sessionWinnerName || "Jwè a", winChanceIndex: winIdx };
       }
 
       const picked = activePlayers[Math.floor(Math.random() * activePlayers.length)];
       const pickedCode = picked.code || generateOwnerSecretCode();
       await blockRef.set({
-        cycleId: activeCycle, sessionWinnerDeclared: true, sessionWinnerMode: forceWinnersEnabled ? "forced_count" : "system",
-        sessionWinnerCode: pickedCode, sessionWinnerPhone: picked.playerPhone || "", sessionWinnerName: picked.playerName || "Jwè a"
+        cycleId: activeCycle,
+        sessionWinnerDeclared: true,
+        sessionWinnerMode: forceWinnersEnabled ? "forced_count" : "system",
+        sessionWinnerCode: pickedCode,
+        sessionWinnerPhone: picked.playerPhone || "",
+        sessionWinnerName: picked.playerName || "Jwè a",
+        sessionWinnerWinChanceIndex: randomSingleWinChance
       }, { merge: true });
-      return { mode: forceWinnersEnabled ? "forced_count" : "system", code: pickedCode, phone: picked.playerPhone || "", name: picked.playerName || "Jwè a" };
+      return { mode: forceWinnersEnabled ? "forced_count" : "system", code: pickedCode, phone: picked.playerPhone || "", name: picked.playerName || "Jwè a", winChanceIndex: randomSingleWinChance };
     }
 
     async function recordPlayerShotOrEnd(forceFinish = false) {
@@ -1857,6 +2111,8 @@
         db.collection("session_players").doc(currentPlayerSessionDocId).update({
           shotsUsed: myShotsUsed,
           finishedShooting: forceFinish || myShotsUsed >= 3,
+          hasScoredDesignatedGoal,
+          designatedWinChanceIndex,
           shotResultsHistory,
           lastPosition: currentPos,
           lastShotAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -1893,7 +2149,7 @@
       const bData = blockDoc.exists ? blockDoc.data() : {};
       const isBlockForThisCycle = ((parseInt(bData.cycleId, 10) || 0) === activeCycle) && (bData.settled !== true);
       const usedCodesCount = isBlockForThisCycle && Array.isArray(bData.usedCodes) ? bData.usedCodes.length : 0;
-      return { exactCount: Math.max(activePlayers.length, usedCodesCount), activePlayers, blockData: isBlockForThisCycle ? bData : { cycleId: activeCycle, sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "" } };
+      return { exactCount: Math.max(activePlayers.length, usedCodesCount), activePlayers, blockData: isBlockForThisCycle ? bData : { cycleId: activeCycle, sessionWinnerDeclared: false, sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerWinChanceIndex: null } };
     }
 
     function listenAppAvailability() {
@@ -2106,10 +2362,12 @@
     }
 
     function switchWorkerTab(tabNum) {
-      document.getElementById('worker-tab-1').classList.remove('active');
-      document.getElementById('worker-tab-2').classList.remove('active');
-      document.getElementById('worker-page-1').style.display = 'none';
-      document.getElementById('worker-page-2').style.display = 'none';
+      [1, 2, 3].forEach(num => {
+        const btn = document.getElementById('worker-tab-' + num);
+        const page = document.getElementById('worker-page-' + num);
+        if (btn) btn.classList.remove('active');
+        if (page) page.style.display = 'none';
+      });
       document.getElementById('worker-tab-' + tabNum).classList.add('active');
       document.getElementById('worker-page-' + tabNum).style.display = 'block';
     }
@@ -2187,7 +2445,7 @@
       document.getElementById('p' + grp + '-winner-curr').innerText = (st.winnerCleared ? 0 : st.displayPrize).toLocaleString();
       document.getElementById('p' + grp + '-owner-fixed').innerText = (st.ownerAdvantageCleared ? 0 : st.ownerAdvantage).toLocaleString();
       const badgeEl = document.getElementById('p' + grp + '-designated-badge');
-      if (badgeEl) badgeEl.innerText = (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone)) ? `🎯 Gayan Deziye: ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''}` : "";
+      if (badgeEl) badgeEl.innerText = (st.sessionWinnerDeclared && (st.sessionWinnerName || st.sessionWinnerPhone)) ? `🎯 Gayan Deziye: ${st.sessionWinnerName || ''} ${st.sessionWinnerPhone ? '(' + st.sessionWinnerPhone + ')' : ''} [Chans ${((st.sessionWinnerWinChanceIndex ?? 0) + 1)}]` : "";
     }
 
     function listenAllGroups() {
@@ -2210,6 +2468,7 @@
             sessionWinnerPhone: isCurrentCycle ? (d.sessionWinnerPhone || "") : "",
             sessionWinnerName: isCurrentCycle ? (d.sessionWinnerName || "") : "",
             sessionWinnerCode: isCurrentCycle ? (d.sessionWinnerCode || "") : "",
+            sessionWinnerWinChanceIndex: isCurrentCycle && typeof d.sessionWinnerWinChanceIndex === "number" ? d.sessionWinnerWinChanceIndex : null,
             winnerCleared: isCurrentCycle && d.winnerCleared === true,
             ownerAdvantageCleared: isCurrentCycle && d.ownerAdvantageCleared === true
           };
@@ -2248,7 +2507,7 @@
         transaction.set(blockRef, {
           cycleId: nextCycleId || (settledCycleId + 1), playersCount: "0", status: "collecting", settled: true,
           winnerCleared: false, ownerAdvantageCleared: false, sessionWinnerDeclared: false,
-          sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerMode: "",
+          sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerCode: "", sessionWinnerMode: "", sessionWinnerWinChanceIndex: null,
           usedCodes: [], consumedCodes: Array.from(new Set([...(d.consumedCodes || []), ...(d.usedCodes || [])]))
         }, { merge: true });
       });
@@ -2275,11 +2534,12 @@
           await db.collection("game_blocks").doc("block_" + grp).set({
             cycleId: localCycle, winnerCleared: false, sessionWinnerDeclared: true, sessionWinnerMode: "manual",
             sessionWinnerCode: match.code || generateOwnerSecretCode(), sessionWinnerPhone: match.playerPhone || forcedWinnerPhone,
-            sessionWinnerName: forcedWinnerName || match.playerName || "Jwè a"
+            sessionWinnerName: forcedWinnerName || match.playerName || "Jwè a",
+            sessionWinnerWinChanceIndex: Math.floor(Math.random() * 3)
           }, { merge: true });
         }
       }
-      alert("Chwa manyèl pwopriyetè a anrejistre!");
+      alert("Chwa manyèl pwopriyetè a anrejistre (1 bouyen oaza nan chans 1, 2 oswa 3)!");
     }
 
     async function clearManualWinner() {
@@ -2287,7 +2547,7 @@
       document.getElementById('forced-winner-phone').value = "";
       document.getElementById('forced-winner-name').value = "";
       for (const grp of ALL_GROUPS) {
-        await db.collection("game_blocks").doc("block_" + grp).set({ sessionWinnerDeclared: false, sessionWinnerMode: "", sessionWinnerCode: "", sessionWinnerPhone: "", sessionWinnerName: "" }, { merge: true });
+        await db.collection("game_blocks").doc("block_" + grp).set({ sessionWinnerDeclared: false, sessionWinnerMode: "", sessionWinnerCode: "", sessionWinnerPhone: "", sessionWinnerName: "", sessionWinnerWinChanceIndex: null }, { merge: true });
         await ensureSystemDesignatedWinnerForGroup(grp, localCycle);
       }
       alert("Chwa manyèl anile.");
@@ -2356,13 +2616,49 @@
       });
     }
 
+    async function sendWinnerPaymentConfirmationMessage(winnerData) {
+      if (!winnerData) return;
+      const fullName = String(winnerData.winnerName || "Gayan").trim();
+      const parts = fullName.split(/\s+/);
+      const prenom = parts[0] || fullName;
+      const nom = parts.slice(1).join(" ") || fullName;
+      const prizeText = winnerData.prizeAmount || "0 Gdes";
+      const refEmp = (winnerData.referralEmployeeId || "owner").trim() || "owner";
+      const cleanPhone = String(winnerData.winnerPhone || "").replace(/\D/g, '');
+      const threadId = winnerData.clientThreadId || (cleanPhone ? `cli_${cleanPhone}` : getClientThreadId());
+
+      const autoMsg = `Felisitasyon nom ${nom} Prénom ${prenom} ou gagne ${prizeText}. Pèman konfime. "Fè chwa de Ange JUNIORCORNERSTONE se fè chwa pou w chanje laviw finansyèman san Redi"`;
+      const notifId = `paid_${winnerData.group || "1250"}_${winnerData.cycleId || "0"}_${winnerData.winnerCode || Date.now()}`;
+
+      await db.collection("winner_messages").add({
+        threadId,
+        clientName: fullName,
+        clientPhone: winnerData.winnerPhone || "",
+        referralEmployeeId: refEmp,
+        senderRole: "system_payment",
+        senderLabel: "Konfimasyon Pèman",
+        text: autoMsg,
+        notificationId: notifId,
+        prizeAmount: prizeText,
+        cycleId: winnerData.cycleId || localCycle,
+        group: winnerData.group || "1250",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAtMs: Date.now()
+      });
+    }
+
     async function markWinnerHistoryPaid(docId, grp) {
+      const histSnap = await db.collection("winners_history").doc(docId).get();
+      const histData = histSnap.exists ? histSnap.data() : null;
       await db.collection("winners_history").doc(docId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       if (grp && announcedWinnersCache[grp]) {
         announcedWinnersCache[grp].paid = true;
         renderAllGroupsWinnersUI();
       }
-      alert("✓ Gayan sa a make kòm PEYE. Li rete nan istorik pèman kòm prèv.");
+      if (histData) {
+        await sendWinnerPaymentConfirmationMessage({ ...histData, paid: true });
+      }
+      alert("✓ Gayan sa a make kòm PEYE epi notifikasyon + mesaj otomatik voye bay kliyan an.");
     }
 
     async function deleteWinnerHistoryRecord(docId) {
@@ -2417,6 +2713,185 @@
       });
     }
 
+    /* =========================
+       SISTÈM MESAJ (KLIYAN <-> ANPLWAYE / PWOPRIYETÈ)
+       ========================= */
+    function listenWinnerMessagesRealtime() {
+      db.collection("winner_messages").onSnapshot((snapshot) => {
+        allMessagesCache = [];
+        snapshot.forEach(doc => allMessagesCache.push({ id: doc.id, data: doc.data() }));
+        allMessagesCache.sort((a, b) => (a.data.createdAtMs || 0) - (b.data.createdAtMs || 0));
+
+        renderClientInboxThread();
+        renderWorkerMessagesList();
+        renderUniqueEmployeePageInAdmin();
+      });
+    }
+    listenWinnerMessagesRealtime();
+
+    function openPaymentConfirmedToast(msgText, notifId) {
+      const modal = document.getElementById('payment-confirmed-toast-modal');
+      const txtEl = document.getElementById('payment-confirmed-toast-text');
+      if (txtEl) txtEl.innerText = msgText;
+      if (modal) modal.style.display = 'flex';
+      if (notifId) localStorage.setItem(STORAGE_SEEN_NOTIF_KEY, notifId);
+      playNotificationSoundAndVibrate();
+    }
+
+    function closePaymentConfirmedToast() {
+      const modal = document.getElementById('payment-confirmed-toast-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function goToInboxFromToast() {
+      closePaymentConfirmedToast();
+      openClientInboxModal();
+    }
+
+    function openClientInboxModal() {
+      renderClientInboxThread();
+      document.getElementById('client-inbox-modal').style.display = 'flex';
+      const badge = document.getElementById('client-inbox-badge');
+      if (badge) { badge.style.display = 'none'; badge.innerText = '0'; }
+    }
+
+    function closeClientInboxModal() {
+      document.getElementById('client-inbox-modal').style.display = 'none';
+    }
+
+    function getMyClientThreadCandidates() {
+      const tid = getClientThreadId();
+      const phoneClean = (document.getElementById('player-phone')?.value || validatedPlayerPhone || '').replace(/\D/g, '');
+      const set = new Set([tid]);
+      if (phoneClean.length >= 6) set.add(`cli_${phoneClean}`);
+      return set;
+    }
+
+    function renderClientInboxThread() {
+      const threadEl = document.getElementById('client-inbox-thread');
+      const assignedLbl = document.getElementById('inbox-assigned-label');
+      const badge = document.getElementById('client-inbox-badge');
+      if (!threadEl) return;
+
+      const myThreads = getMyClientThreadCandidates();
+      const myMsgs = allMessagesCache.filter(m => myThreads.has(String(m.data.threadId || "")));
+      const refEmp = getActiveReferralEmployeeId();
+      if (assignedLbl) {
+        assignedLbl.innerText = refEmp && refEmp !== "owner"
+          ? `Konvèsasyon ak Anplwaye (${refEmp})`
+          : "Konvèsasyon dirèk ak Pwopriyetè";
+      }
+
+      const lastSeenNotif = localStorage.getItem(STORAGE_SEEN_NOTIF_KEY) || "";
+      const newConfirm = myMsgs.find(m => m.data.senderRole === "system_payment" && m.data.notificationId && m.data.notificationId !== lastSeenNotif);
+      if (newConfirm && isPlayerGamePage()) {
+        openPaymentConfirmedToast(newConfirm.data.text, newConfirm.data.notificationId);
+      }
+
+      const inboxModalOpen = document.getElementById('client-inbox-modal')?.style.display === 'flex';
+      if (!inboxModalOpen && badge) {
+        const staffCount = myMsgs.filter(m => m.data.senderRole !== "client").length;
+        if (staffCount > 0) {
+          badge.style.display = 'inline-block';
+          badge.innerText = String(staffCount);
+        }
+      }
+
+      if (myMsgs.length === 0) {
+        threadEl.innerHTML = `<div style="color:#888; font-size:12px; text-align:center;">Pa gen mesaj ankò. Ou ka ekri isit la pou di mèsi oswa poze kesyon.</div>`;
+        return;
+      }
+
+      threadEl.innerHTML = myMsgs.map(m => {
+        const d = m.data;
+        const cls = d.senderRole === "system_payment" ? "msg-system" : (d.senderRole === "client" ? "msg-client" : "msg-staff");
+        const dt = formatDateTimeProof(d.createdAtMs || d.createdAt).label;
+        return `<div class="msg-bubble ${cls}"><div style="font-size:10px; opacity:0.8; margin-bottom:2px;"><b>${d.senderLabel || d.senderRole}</b> • ${dt}</div><div>${d.text || ""}</div></div>`;
+      }).join('');
+      threadEl.scrollTop = threadEl.scrollHeight;
+    }
+
+    async function sendClientInboxMessage() {
+      const input = document.getElementById('client-inbox-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const name = (document.getElementById('player-name')?.value || validatedPlayerName || "Kliyan").trim();
+      const phone = (document.getElementById('player-phone')?.value || validatedPlayerPhone || "").trim();
+      const refEmp = getActiveReferralEmployeeId();
+      const threadId = getClientThreadId();
+
+      await db.collection("winner_messages").add({
+        threadId,
+        clientName: name,
+        clientPhone: phone,
+        referralEmployeeId: refEmp,
+        senderRole: "client",
+        senderLabel: name,
+        text,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAtMs: Date.now()
+      });
+      input.value = "";
+    }
+
+    async function sendStaffReplyToThread(threadId, refEmpId, senderRole, inputId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const senderLabel = senderRole === "employee" ? `Anplwaye (${refEmpId})` : "Pwopriyetè";
+      await db.collection("winner_messages").add({
+        threadId,
+        referralEmployeeId: refEmpId || "owner",
+        senderRole,
+        senderLabel,
+        text,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAtMs: Date.now()
+      });
+      input.value = "";
+      alert("✓ Repons lan voye nan bwat mesaj kliyan an.");
+    }
+
+    function renderWorkerMessagesList() {
+      const container = document.getElementById('worker-messages-list');
+      if (!container) return;
+      const empKey = getCurrentWorkerKey().trim();
+
+      const grouped = new Map();
+      allMessagesCache.forEach(m => {
+        const d = m.data;
+        if ((d.referralEmployeeId || "").trim() === empKey) {
+          const tid = d.threadId || "unknown";
+          if (!grouped.has(tid)) grouped.set(tid, []);
+          grouped.get(tid).push(d);
+        }
+      });
+
+      if (grouped.size === 0) {
+        container.innerHTML = '<p style="color:#888;">Pa gen mesaj kliyan sou lyen ou ankò.</p>';
+        return;
+      }
+
+      let html = "";
+      grouped.forEach((msgs, tid) => {
+        const first = msgs[0];
+        const safeId = tid.replace(/[^a-zA-Z0-9_-]/g, "_");
+        html += `<div class="admin-group-card" style="border-color:#ffd700;">
+          <div style="font-size:12px; color:#00ffcc; font-weight:bold; margin-bottom:6px;">Kliyan: ${first.clientName || tid} ${first.clientPhone ? '(' + first.clientPhone + ')' : ''}</div>
+          ${msgs.map(m => `<div style="font-size:12px; margin-bottom:4px;"><b>${m.senderLabel || m.senderRole}:</b> ${m.text}</div>`).join('')}
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input type="text" id="w-reply-${safeId}" class="input-field" style="margin:0; flex:1;" placeholder="Reponn kliyan an...">
+            <button class="btn-pay" style="background:#28a745; margin:0;" onclick="sendStaffReplyToThread('${tid}', '${empKey}', 'employee', 'w-reply-${safeId}')">Reponn</button>
+          </div>
+        </div>`;
+      });
+      container.innerHTML = html;
+    }
+
     db.collection("employee_controls").onSnapshot(snapshot => {
       employeeControlsCache = {};
       snapshot.forEach(doc => { employeeControlsCache[doc.id] = doc.data() || {}; });
@@ -2456,6 +2931,7 @@
       const map = new Map();
       employeesCache.forEach(emp => { const key = (emp.data.employeeKey || emp.data.idNumber || emp.id || "").trim(); if (key && !map.has(key)) map.set(key, { key, fullName: emp.data.fullName || key, phone: emp.data.phone || "---", photoDataUrl: emp.data.photoDataUrl || "", nif: emp.data.idNumber || "---", address: emp.data.address || "---" }); });
       allRequestsCache.forEach(req => { [(req.data.referralEmployeeId || "").trim(), (req.data.validatedByEmployeeKey || "").trim()].forEach(k => { if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---", photoDataUrl: "", nif: "---", address: "---" }); }); });
+      allMessagesCache.forEach(msg => { const k = (msg.data.referralEmployeeId || "").trim(); if (k && k !== "owner" && k !== "admin" && !map.has(k)) map.set(k, { key: k, fullName: "Anplwaye " + k, phone: "---", photoDataUrl: "", nif: "---", address: "---" }); });
       return Array.from(map.values());
     }
 
@@ -2478,7 +2954,32 @@
       const currentEmp = profiles[selectedEmployeePageIndex];
       const ctrl = getEmployeeControlsState(currentEmp.key);
       const empItems = allRequestsCache.filter(item => ((item.data.referralEmployeeId || "").trim() === currentEmp.key) || ((item.data.validatedByEmployeeKey || "").trim() === currentEmp.key));
+      const empMsgs = allMessagesCache.filter(m => (m.data.referralEmployeeId || "").trim() === currentEmp.key);
+
       let html = `<div class="admin-group-card" style="border-color:#00ffcc; background:#141f1f;"><div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">${currentEmp.photoDataUrl ? `<img src="${currentEmp.photoDataUrl}" class="emp-avatar-thumb" alt="Foto">` : ''}<div style="font-size:12px;"><div style="color:#00ffcc; font-weight:bold;">${currentEmp.fullName} (${currentEmp.key})</div><div>NIF/CIN: ${currentEmp.nif} | Tel: ${currentEmp.phone}</div><div>Adrès: ${currentEmp.address}</div></div></div><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" class="btn-pay" style="background:${ctrl.codeIssuanceEnabled ? '#ff8c00' : '#28a745'}; flex:1;" onclick="toggleEmployeeCodeIssuance('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.codeIssuanceEnabled ? '🔒 Dezaktive Bay Kòd' : '✅ Aktive Bay Kòd'}</button><button type="button" class="btn-pay" style="background:${ctrl.linkAccessEnabled ? '#dc3545' : '#007bff'}; flex:1;" onclick="toggleEmployeeLinkAccess('${currentEmp.key.replace(/'/g, "\\'")}')">${ctrl.linkAccessEnabled ? '⛔ Bloke Lyen' : '🔓 Debloke Lyen'}</button></div></div>`;
+
+      if (empMsgs.length > 0) {
+        const groupedMsgs = new Map();
+        empMsgs.forEach(m => {
+          const tid = m.data.threadId || "unknown";
+          if (!groupedMsgs.has(tid)) groupedMsgs.set(tid, []);
+          groupedMsgs.get(tid).push(m.data);
+        });
+        html += `<div class="admin-group-card" style="border-color:#ffd700;"><div class="group-title">💬 Mesaj Kliyan Anplwaye Sa a</div>`;
+        groupedMsgs.forEach((msgs, tid) => {
+          const safeId = tid.replace(/[^a-zA-Z0-9_-]/g, "_");
+          html += `<div style="background:#111; padding:8px; border-radius:8px; margin-bottom:8px;">
+            <div style="font-size:11px; color:#00ffcc; margin-bottom:4px;">Kliyan: ${msgs[0].clientName || tid} ${msgs[0].clientPhone ? '(' + msgs[0].clientPhone + ')' : ''}</div>
+            ${msgs.map(m => `<div style="font-size:12px;"><b>${m.senderLabel || m.senderRole}:</b> ${m.text}</div>`).join('')}
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <input type="text" id="adm-reply-${safeId}" class="input-field" style="margin:0; flex:1;" placeholder="Reponn kòm Pwopriyetè...">
+              <button class="btn-pay" style="background:#007bff; margin:0;" onclick="sendStaffReplyToThread('${tid}', '${currentEmp.key}', 'owner', 'adm-reply-${safeId}')">Voye</button>
+            </div>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+
       empItems.forEach(item => { html += `<div class="admin-group-card" style="border-color:${item.data.status === 'confirmed' ? '#28a745' : '#ffd700'};">${buildRequestCardHTML(item.id, item.data, { showDeleteButton: true, showSourceBadge: false })}</div>`; });
       pageContainer.innerHTML = html;
     }
@@ -2561,7 +3062,7 @@
           if (avatarImg && d.photoDataUrl) { avatarImg.src = d.photoDataUrl; avatarImg.style.display = 'block'; }
           document.getElementById('worker-signup-form').style.display = 'none';
           document.getElementById('worker-dashboard').style.display = 'block';
-          loadWorkerRequests(empKey); loadWorkerValidatedList(empKey); loadWorkerHistoryList(empKey);
+          loadWorkerRequests(empKey); loadWorkerValidatedList(empKey); loadWorkerHistoryList(empKey); renderWorkerMessagesList();
         }
       });
     }
@@ -2651,9 +3152,10 @@
       saveClientDraftInfo();
       if (!name || !phone) { alert("Antre non ak telefòn ou!"); return; }
       const dtProof = formatDateTimeProof(new Date());
+      const threadId = getClientThreadId();
       const docRef = await db.collection("payment_requests").add({
         playerName: name, playerPhone: phone, groupPrice: group, cycleId: localCycle,
-        referralEmployeeId: getActiveReferralEmployeeId(), provider: "manual_cash", paymentVerified: false,
+        referralEmployeeId: getActiveReferralEmployeeId(), clientThreadId: threadId, provider: "manual_cash", paymentVerified: false,
         autoCodeEnabled, sentToClient: false, consumed: false,
         requestedAtIso: dtProof.iso,
         requestedAtLabel: dtProof.label,
@@ -2701,6 +3203,7 @@
       if (savedReqId) listenToTranzakRequestStatus(savedReqId);
       if (latestConfId) listenToLatestConfirmedRequest(latestConfId);
       listenToWinnersAnnouncements();
+      updateInboxFabVisibility();
       if (isPlayerGamePage() && !musicMutedByUser) ensurePlayerMusicPlaying();
     });
 
@@ -2804,15 +3307,21 @@
     async function payWinnerAndReset() {
       const targetGroup = currentWinnerGroup || userGroup || "1250";
       const histId = winnersDocIdCache[targetGroup];
+      let winnerPayload = announcedWinnersCache[targetGroup] || null;
       if (histId) {
+        const snap = await db.collection("winners_history").doc(histId).get();
+        if (snap.exists) winnerPayload = { ...snap.data(), paid: true };
         await db.collection("winners_history").doc(histId).set({ paid: true, paidAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       }
       if (announcedWinnersCache[targetGroup]) {
         announcedWinnersCache[targetGroup].paid = true;
       }
+      if (winnerPayload) {
+        await sendWinnerPaymentConfirmationMessage(winnerPayload);
+      }
       renderAllGroupsWinnersUI();
       document.getElementById('admin-winner-banner-modal').style.display = 'none';
-      alert("✓ Pèman gayan Gwoup " + targetGroup + " Gdes la konfime epi li rete nan Istorik Pèman.");
+      alert("✓ Pèman gayan Gwoup " + targetGroup + " Gdes la konfime, mesaj otomatik voye bay kliyan an epi li rete nan Istorik Pèman.");
     }
 
     async function finalizeSessionWinnerOnce(grp, targetCycleId = localCycle) {
@@ -2847,6 +3356,8 @@
           playerName: SECRET_WINNER_NAMES[Math.floor(Math.random() * SECRET_WINNER_NAMES.length)],
           code: generateOwnerSecretCode(),
           playerPhone: "",
+          referralEmployeeId: "owner",
+          clientThreadId: "",
           realPlayerWon: false
         });
       }
@@ -2859,7 +3370,10 @@
         const payload = {
           group: targetGroup, cycleId: activeCycle, playersInSession: exactCount,
           winnerName: w.playerName || "Jwè a", winnerCode: w.code || generateOwnerSecretCode(),
-          winnerPhone: w.playerPhone || "", prizeAmount: prizeNum.toLocaleString() + " Gdes",
+          winnerPhone: w.playerPhone || "",
+          referralEmployeeId: w.referralEmployeeId || "owner",
+          clientThreadId: w.clientThreadId || "",
+          prizeAmount: prizeNum.toLocaleString() + " Gdes",
           prizeAmountWords: amountToWordsHT(prizeNum), realPlayerWon: w.realPlayerWon === true,
           announcedAtIso: dtProof.iso,
           announcedAtLabel: dtProof.label,
@@ -2969,14 +3483,14 @@
       const shootBtn = document.getElementById('shoot-btn-3d');
       if (shootBtn) { shootBtn.disabled = true; shootBtn.classList.remove('active-shoot'); }
 
-      const shotAttemptIndex = 3 - chances;
+      const shotAttemptIndex = 3 - chances; // 0 = Chans 1, 1 = Chans 2, 2 = Chans 3
       chances--;
       syncChancesIconsUI();
       if (chances === 0) hasUserLostAllChances = true;
       saveActiveShootingCheckpoint();
 
       const shotCycleId = validatedPlayerCycleId || localCycle;
-      await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
+      const designatedInfo = await ensureSystemDesignatedWinnerForGroup(userGroup, shotCycleId);
       const { exactCount, blockData } = await getStrictActiveSessionPlayers(userGroup, shotCycleId);
       const userCode = String(validatedPlayerCode || "").trim().toUpperCase();
 
@@ -2984,16 +3498,28 @@
         (forceWinnersEnabled && exactCount >= 1) ||
         (isStrictEligiblePlayerCount(exactCount) && blockData.sessionWinnerCode && String(blockData.sessionWinnerCode).trim().toUpperCase() === userCode);
 
+      // Lojik 1 SÈL BOUYEN oaza pou gayan deziye a:
+      // - Chwazi 1 chans sèlman (0, 1 oswa 2) oaza.
+      // - Depi li fin fè 1 bouyen, li PA KA genyen nan lòt chans yo ankò.
+      // - Lòt chans yo fòse pèdi kèlkeswa pozisyon an.
+      let activeWinIndex = designatedWinChanceIndex;
+      if (designatedInfo && typeof designatedInfo.winChanceIndex === "number") {
+        activeWinIndex = designatedInfo.winChanceIndex;
+        designatedWinChanceIndex = activeWinIndex;
+      } else if (typeof blockData.sessionWinnerWinChanceIndex === "number") {
+        activeWinIndex = blockData.sessionWinnerWinChanceIndex;
+        designatedWinChanceIndex = activeWinIndex;
+      }
+
       let isGoal = false;
       if (isDesignatedWinner && !hasScoredDesignatedGoal) {
-        const isLastChance = chances === 0;
-        if (shotAttemptIndex === designatedWinChanceIndex || isLastChance) {
+        if (shotAttemptIndex === activeWinIndex) {
           isGoal = true;
           hasScoredDesignatedGoal = true;
         }
       }
 
-      shotResultsHistory.push({ pos: currentPos, chance: shotAttemptIndex + 1, isGoal });
+      shotResultsHistory.push({ pos: currentPos, chance: shotAttemptIndex + 1, isGoal, activeWinIndex: activeWinIndex + 1 });
       saveActiveShootingCheckpoint();
       recordPlayerShotOrEnd(false);
 
