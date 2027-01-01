@@ -78,7 +78,7 @@
       border-radius: 15px; overflow: hidden; box-shadow: 0 5px 20px rgba(255, 215, 0, 0.3);
     }
 
-    /* Koreksyon 5 pozisyon kache anba lè ekran elaji */
+    /* Ekran elaji: espas anba ase pou tout 3 ranje (1-15) parèt san mask */
     #game-arena.full-screen-mode {
       position: fixed;
       top: 0; left: 0;
@@ -89,7 +89,7 @@
       border: none;
       border-radius: 0;
       z-index: 1000;
-      padding-bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
     }
 
     .live-indicator {
@@ -114,30 +114,30 @@
     .ball-icon { width: 18px; height: 18px; background: radial-gradient(circle at 5px 5px, #ff8c00, #d2691e); border-radius: 50%; border: 1px solid #000; }
     .ball-icon.off { opacity: 0.2; }
 
-    /* Gri 5x3 (15 pozisyon) toujou vizib e pa janm kache anba */
+    /* Gri 5x3 (15 pozisyon) monte pi wo lè ekran elaji pou 11-15 pa janm koupe */
     .pos-grid-5x3 {
       position: absolute;
       left: 50%;
-      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
       width: min(96%, 460px);
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      grid-template-rows: repeat(3, 28px);
-      gap: 6px 7px;
+      grid-template-rows: repeat(3, 26px);
+      gap: 5px 6px;
       z-index: 32;
       padding: 6px 7px;
       border-radius: 14px;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 215, 0, 0.45);
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 215, 0, 0.55);
       backdrop-filter: blur(3px);
     }
 
     #game-arena.full-screen-mode .pos-grid-5x3 {
-      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-      grid-template-rows: repeat(3, 27px);
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      grid-template-rows: repeat(3, 25px);
       gap: 5px 6px;
-      width: min(97%, 500px);
+      width: min(96%, 490px);
     }
 
     .pos-btn-3d {
@@ -147,7 +147,7 @@
       touch-action: manipulation; -webkit-tap-highlight-color: transparent;
       transition: transform 0.14s ease;
     }
-    .pos-btn-3d.active { background: radial-gradient(circle, #ff4500, #dc3545); color: #fff; transform: scale(1.1); }
+    .pos-btn-3d.active { background: radial-gradient(circle, #ff4500, #dc3545); color: #fff; transform: scale(1.08); }
 
     .shoot-btn-3d {
       position: absolute; bottom: 132px; left: 15px;
@@ -157,7 +157,7 @@
       touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     }
     #game-arena.full-screen-mode .shoot-btn-3d {
-      bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(174px + env(safe-area-inset-bottom, 0px));
     }
     .shoot-btn-3d.active-shoot {
       background: linear-gradient(135deg, #ffd700, #ff4500);
@@ -272,16 +272,16 @@
     }
     #music-toggle-btn {
       position: fixed;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      right: 16px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      right: 12px;
       z-index: 10080;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.88);
       color: #ffd700;
       border: 2px solid #ffd700;
       border-radius: 999px;
-      padding: 9px 14px;
+      padding: 7px 12px;
       font-weight: bold;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
       display: none;
@@ -641,7 +641,7 @@
   <div id="winner-banner-modal">
     <div class="winner-box">
       <button class="btn-close-winner-small" onclick="closeWinnerModalForPlayer()">✕ Fèmen</button>
-      <h2 style="color: #ffd700; margin-bottom: 6px; text-align: center; padding-right: 55px;">🏆 GAYAN SESYON AN 🏆</h2>
+      <h2 style="color: #ffd700; margin-bottom: 4px; text-align: center; padding-right: 55px;">🏆 GAYAN SESYON AN 🏆</h2>
       <div id="player-winners-session-meta" style="text-align:center; font-size:11px; color:#00ffcc; margin-bottom:10px;"></div>
       <div id="player-winners-list-container"></div>
     </div>
@@ -1715,20 +1715,32 @@
       return g + " Gdes";
     }
 
+    function getSessionEntriesForModal(targetCycle = null) {
+      const rawEntries = ALL_GROUPS
+        .map(g => ({ grp: g, data: announcedWinnersCache[g] }))
+        .filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
+
+      if (rawEntries.length === 0) return [];
+      const refCycle = targetCycle
+        ? (parseInt(targetCycle, 10) || 0)
+        : Math.max(...rawEntries.map(e => parseInt(e.data.cycleId, 10) || 0));
+
+      return rawEntries.filter(e => (parseInt(e.data.cycleId, 10) || refCycle) === refCycle);
+    }
+
     function renderAllGroupsWinnersUI() {
       const playerContainer = document.getElementById('player-winners-list-container');
       const metaEl = document.getElementById('player-winners-session-meta');
       const quickSummary = document.getElementById('admin-winner-quick-summary');
-      const activeEntries = ALL_GROUPS
-        .map(g => ({ grp: g, data: announcedWinnersCache[g] }))
-        .filter(item => item.data && (parseInt(item.data.playersInSession, 10) || 0) > 0);
+      const activeEntries = getSessionEntriesForModal(activeWinnerCycleId);
 
       if (metaEl) {
         if (activeEntries.length > 0) {
           const first = activeEntries[0].data;
-          metaEl.innerText = `Sesyon #${first.cycleId || activeWinnerCycleId || "---"} • Prèv Dat & Lè: ${first.announcedAtLabel || formatDateTimeProof(new Date()).label}`;
+          const dtLabel = first.announcedAtLabel || formatDateTimeProof(first.timestamp).label;
+          metaEl.innerHTML = `Sesyon #${first.cycleId || activeWinnerCycleId || "---"} • <b>Dat & Lè:</b> ${dtLabel}`;
         } else {
-          metaEl.innerText = "";
+          metaEl.innerHTML = "";
         }
       }
 
@@ -1741,7 +1753,22 @@
               const parsedNum = parseInt(String(data.prizeAmount || "").replace(/\D/g, ''), 10) || 0;
               const safePrizeNum = parsedNum > 0 ? parsedNum : getAnnouncedWinnerPrizeAmount(grp, data.playersInSession || 0);
               const dateProof = data.announcedAtLabel || formatDateTimeProof(data.timestamp).label;
-              return `<div class="winner-group-block"><div class="winner-group-header"><span>🔹 Gwoup ${formatGroupLabel(grp)}</span>${data.paid === true ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}</div><div style="font-size:11px; color:#aaa; margin-bottom:4px;">📅 Prèv Dat & Lè: <span style="color:#fff;">${dateProof}</span></div><div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div><div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div><div><b>KANTITE KÒB LI GAGNE :</b><br><span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span> <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span></div></div>`;
+              return `
+                <div class="winner-group-block">
+                  <div class="winner-group-header">
+                    <span>🔹 Gwoup ${formatGroupLabel(grp)} (Sesyon #${data.cycleId || "---"})</span>
+                    ${data.paid === true ? '<span class="paid-badge" style="margin:0;">✓ PEYE</span>' : '<span style="font-size:11px; color:#00ffcc;">Gayan Sesyon</span>'}
+                  </div>
+                  <div style="font-size:11px; color:#00ffcc; margin-bottom:4px;">📅 <b>Dat & Lè:</b> ${dateProof}</div>
+                  <div style="margin-bottom:4px;"><b>NON GAYAN :</b> <span style="color:#00ffcc;">${winnerName}</span></div>
+                  <div style="margin-bottom:4px;"><b>KÒD LI :</b> <span style="color:#ffd700;">${winnerCode}</span></div>
+                  <div>
+                    <b>KANTITE KÒB LI GAGNE :</b><br>
+                    <span style="color:#ffd700; font-size:15px;"><b>${safePrizeNum.toLocaleString()} Gdes</b></span>
+                    <span style="color:#00ffcc; font-size:12px;">(${amountToWordsHT(safePrizeNum)})</span>
+                  </div>
+                </div>
+              `;
             }).join('');
       }
 
@@ -1810,6 +1837,7 @@
         localStorage.setItem("winner_dismissed_" + g + "_cycle_" + targetCycle, "true");
         announcedWinnersCache[g] = null;
       });
+      activeWinnerCycleId = null;
       renderAllGroupsWinnersUI();
       document.getElementById('winner-banner-modal').style.display = 'none';
       resetLocalPlayerForNewGathering();
@@ -2487,11 +2515,8 @@
     function showAllGroupsWinnersModal(targetCycle = localCycle) {
       const cycleKey = parseInt(targetCycle, 10) || localCycle;
       if (localStorage.getItem("winner_dismissed_cycle_" + cycleKey) === "true") return;
-      const hasAnyWinner = ALL_GROUPS.some(g => {
-        const w = announcedWinnersCache[g];
-        return w && (parseInt(w.playersInSession, 10) || 0) > 0 && (parseInt(w.cycleId, 10) || cycleKey) === cycleKey;
-      });
-      if (!hasAnyWinner) return;
+      const entries = getSessionEntriesForModal(cycleKey);
+      if (entries.length === 0) return;
       activeWinnerCycleId = cycleKey;
       exitArenaBackToSetup();
       renderAllGroupsWinnersUI();
@@ -2512,6 +2537,9 @@
               announcedWinnersCache[targetGrp] = null;
               renderAllGroupsWinnersUI();
               return;
+            }
+            if (!activeWinnerCycleId || dataCycle >= activeWinnerCycleId) {
+              activeWinnerCycleId = dataCycle || activeWinnerCycleId;
             }
             populateWinnerModalsFromData(targetGrp, data);
           } else { announcedWinnersCache[grp] = null; renderAllGroupsWinnersUI(); }
@@ -2626,8 +2654,8 @@
 
       if (btn) {
         const btnRect = btn.getBoundingClientRect();
-        const gridTop = arenaRect.top + arenaRect.height * 0.58;
-        const clampedCenterY = Math.min(btnRect.top - 24, Math.max(arenaRect.height * 0.54 + arenaRect.top, gridTop));
+        const gridTop = arenaRect.top + arenaRect.height * 0.56;
+        const clampedCenterY = Math.min(btnRect.top - 22, Math.max(arenaRect.height * 0.52 + arenaRect.top, gridTop));
         return {
           x: btnRect.left - arenaRect.left + btnRect.width / 2,
           y: clampedCenterY - arenaRect.top
@@ -2638,7 +2666,7 @@
       const row = Math.floor((safePos - 1) / 5);
       return {
         x: arenaRect.width * (0.14 + col * 0.18),
-        y: arenaRect.height * (0.56 + row * 0.08)
+        y: arenaRect.height * (0.54 + row * 0.08)
       };
     }
 
@@ -2660,7 +2688,7 @@
 
     function getHoopPosition() {
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      return { x: isFullScreen ? canvas.width * 0.56 : canvas.width * 0.52, y: isFullScreen ? canvas.height * 0.20 : canvas.height * 0.19, scale: isFullScreen ? 1.32 : 0.96 };
+      return { x: isFullScreen ? canvas.width * 0.56 : canvas.width * 0.52, y: isFullScreen ? canvas.height * 0.19 : canvas.height * 0.19, scale: isFullScreen ? 1.28 : 0.96 };
     }
 
     function generateRandomMissTrajectory(hoop) {
@@ -2715,7 +2743,7 @@
       recordPlayerShotOrEnd(false);
 
       const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-      const s = isFullScreen ? 1.12 : 0.92;
+      const s = isFullScreen ? 1.08 : 0.92;
       const hoop = getHoopPosition();
       const aimDir = Math.max(-0.45, Math.min(0.45, (hoop.x - player.x) / 380));
 
@@ -3084,7 +3112,7 @@
         let py = player.y - player.jumpOffset;
 
         const isFullScreen = document.getElementById('game-arena').classList.contains('full-screen-mode');
-        const s = isFullScreen ? 1.12 : 0.92;
+        const s = isFullScreen ? 1.08 : 0.92;
         const hoop = getHoopPosition();
 
         drawCourtLines(hoop);
